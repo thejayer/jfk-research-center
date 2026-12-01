@@ -73,6 +73,8 @@ FILES=(
   "36_document_topic_map.sql"
   "90_dq_reports.sql"
 )
+# sql/52_entity_topic_counts.sql is a MANUAL apply (Austin's GO). Do not
+# add it to this rebuild list. The app degrades if the table is missing.
 
 if [[ $SKIP_INDEXES -ne 1 ]]; then
   FILES+=("30_search_indexes.sql")

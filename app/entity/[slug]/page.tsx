@@ -21,7 +21,10 @@ import { RelatedMediaPanel } from "@/components/media/related-media-panel";
 import { buildEntityRelationshipPaths } from "@/lib/entity-relationship-paths";
 import { findRelatedMediaAssets } from "@/lib/media-assets";
 
-export const dynamic = "force-dynamic";
+// Public archival HTML. CDN may reuse the page for an hour; recrawls can
+// keep a stale copy for a day. Shared caching is required so crawler
+// recrawls do not re-origin every request.
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,

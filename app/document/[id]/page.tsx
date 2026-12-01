@@ -25,7 +25,10 @@ import { findTimelineEventsForDocument } from "@/lib/timeline-source-bridge";
 import { findRelatedMediaAssets } from "@/lib/media-assets";
 import styles from "@/components/documents/document-reader.module.css";
 
-export const dynamic = "force-dynamic";
+// Public archival HTML. CDN may reuse the page for an hour; recrawls can
+// keep a stale copy for a day. Shared caching is required so crawler
+// recrawls do not re-origin every request. Cookie/auth routes stay uncached.
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,
