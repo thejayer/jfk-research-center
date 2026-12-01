@@ -206,6 +206,10 @@ import {
   type WarehouseTableRef,
 } from "./warehouse-search-sql";
 import { readEntityTopicCounts } from "./entity-topic-counts";
+import {
+  textContainsAlias,
+  windowExcerptAroundAlias,
+} from "./excerpt-window";
 
 const PROJECT = process.env.JFK_BQ_PROJECT || "jfk-vault";
 const DATASET_CURATED = "jfk_curated";
@@ -1545,8 +1549,7 @@ async function loadWarehouseDocument(
     if (!loadedPage) break;
     const e = entities.find((x) => x.entity_id === m.entity_id);
     const aliases = e?.aliases ?? [];
-    const aliasRe = buildAliasRegex(aliases);
-    if (!aliasRe || !aliasRe.test(loadedPage.chunk_text)) continue;
+    if (!textContainsAlias(loadedPage.chunk_text, aliases)) continue;
     mentions.push({
       id: `m-${m.entity_id}-${loadedPage.chunk_id}`,
       documentId: canonicalId,
@@ -2013,26 +2016,8 @@ async function fetchDocumentTopics(id: string): Promise<TopicCard[]> {
   }
 }
 
-function buildAliasRegex(aliases: string[]): RegExp | null {
-  const cleaned = aliases
-    .map((a) => a.trim())
-    .filter((a) => a.length >= 2)
-    .map((a) => a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  if (cleaned.length === 0) return null;
-  return new RegExp(`\\b(${cleaned.join("|")})\\b`, "i");
-}
-
 function truncateAround(text: string, aliases: string[], budget: number): string {
-  const re = buildAliasRegex(aliases);
-  if (!re) return text.slice(0, budget);
-  const match = re.exec(text);
-  if (!match) return text.slice(0, budget);
-  const idx = match.index;
-  const half = Math.floor(budget / 2);
-  const start = Math.max(0, idx - half);
-  const end = Math.min(text.length, idx + match[0].length + half);
-  const slice = text.slice(start, end).replace(/\s+/g, " ").trim();
-  return (start > 0 ? "… " : "") + slice + (end < text.length ? " …" : "");
+  return windowExcerptAroundAlias(text, aliases, budget);
 }
 
 // ---------------------------------------------------------------------------

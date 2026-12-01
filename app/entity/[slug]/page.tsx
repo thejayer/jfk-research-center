@@ -24,6 +24,7 @@ import {
   applyHtmlPageCacheControl,
   decideEntityHtmlCache,
 } from "@/lib/html-cache-control";
+import { mentionExcerptsSectionTitle } from "@/lib/excerpt-window";
 
 // Public archival HTML. CDN may reuse the page for an hour; recrawls can
 // keep a stale copy for a day. Shared caching is required so crawler
@@ -301,7 +302,10 @@ export default async function EntityPage({
         <section aria-label="Mention excerpts" style={{ marginTop: 72 }}>
           <SectionHeading
             eyebrow="Excerpts"
-            title="Matched passages"
+            title={mentionExcerptsSectionTitle(
+              data.mentionExcerpts,
+              data.entity.aliases,
+            )}
             description="Short OCR passages drawn directly from the source documents."
           />
           <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
