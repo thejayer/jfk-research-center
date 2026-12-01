@@ -92,7 +92,10 @@ Before enabling or changing warehouse-backed behavior, confirm:
 `jfk_curated.entity_topic_counts` (sql/52) is **not** part of the default
 warehouse rebuild. After entity/topic map rebuilds, refresh it with
 `scripts/apply_entity_topic_counts.sh` (dry-run default; `--apply` after the
-256 MiB cap gate). Last measured apply billed ~120 MiB (cap 256 MiB).
+256 MiB cap gate). Measured apply 2026-12-01 10:49 AM CT, job
+`bqjob_r53e7e4f5de1eda80_000001a23283166e_1`: 120 MiB billed, 276 rows
+(cap 256 MiB). The next apply rebuilds clustering to `entity_id, topic_slug`.
+Staging COPY then DROP is not atomic; a re-run heals leftover staging.
 `rebuild_warehouse.sh --apply-counts` is opt-in. The GitHub workflow is
 dispatch-only; merging does not apply SQL and does not enable the weekly
 schedule. Do not run it from `deploy.yml` or push-to-main.

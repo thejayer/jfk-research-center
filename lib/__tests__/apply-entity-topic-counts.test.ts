@@ -55,22 +55,50 @@ fi
 
 payload="\${args[*]} \${stdin}"
 
+is_show=0
 is_dry=0
 has_cap=0
+table_id=""
 for a in "\${args[@]}"; do
+  if [[ "$a" == "show" ]]; then is_show=1; fi
   if [[ "$a" == "--dry_run" ]]; then is_dry=1; fi
   if [[ "$a" == --maximum_bytes_billed=* ]]; then has_cap=1; fi
+  if [[ "$a" == *:* ]]; then table_id="$a"; fi
 done
-echo "DRY \$is_dry CAP \$has_cap" >> "$LOG"
+echo "SHOW \$is_show DRY \$is_dry CAP \$has_cap TABLE \$table_id" >> "$LOG"
+
+if [[ "$is_show" -eq 1 ]]; then
+  ident="\${table_id#*:}"
+  if [[ -n "\${BQ_STUB_SHOW_FAIL:-}" ]]; then
+    echo "BigQuery error in show operation: \${BQ_STUB_SHOW_FAIL}" >&2
+    exit 1
+  fi
+  if [[ "\${BQ_STUB_NOT_FOUND:-}" == *"|\$ident|"* ]]; then
+    echo "BigQuery error in show operation: Not found: Table \${table_id}" >&2
+    exit 1
+  fi
+  mtime="1"
+  IFS=',' read -ra pairs <<< "\${BQ_STUB_MTIMES:-}"
+  for pair in "\${pairs[@]}"; do
+    key="\${pair%%=*}"
+    val="\${pair#*=}"
+    if [[ "$key" == "\$ident" ]]; then
+      mtime="\$val"
+    fi
+  done
+  echo "SHOW_JSON lastModifiedTime=\$mtime ident=\$ident" >> "$LOG"
+  python3 -c "import json; print(json.dumps({'kind': 'bigquery#table', 'id': '\$table_id', 'lastModifiedTime': str('\$mtime')}))"
+  exit 0
+fi
 
 if [[ "\${BQ_STUB_FAIL_REAL:-0}" != "0" && "$is_dry" -eq 0 ]]; then
   echo "stub bq failing real job" >&2
   exit "\${BQ_STUB_FAIL_REAL}"
 fi
 
-if [[ "$payload" == *INFORMATION_SCHEMA* ]]; then
-  echo "\${BQ_STUB_TABLES_JSON:-[]}"
-  exit 0
+if [[ "$payload" == *"DROP TABLE"* && "\${BQ_STUB_FAIL_DROP:-0}" != "0" ]]; then
+  echo "BigQuery error in query operation: DROP failed" >&2
+  exit 1
 fi
 
 if [[ "$payload" == *"SELECT COUNT(*) AS n"* ]]; then
@@ -94,6 +122,10 @@ next_bytes() {
 }
 
 if [[ "$is_dry" -eq 1 ]]; then
+  if [[ "\${BQ_STUB_DRY_RUN_EMPTY:-0}" != "0" ]]; then
+    echo "\${BQ_STUB_DRY_RUN_JSON:-{}}"
+    exit 0
+  fi
   bytes="$(next_bytes)"
   python3 -c "import json; print(json.dumps({'statistics':{'query':{'totalBytesProcessed': str('\$bytes')}}}))"
   exit 0
@@ -170,30 +202,25 @@ select 1 from \`jfk-vault.jfk_mvp.cia_docs\`;
   return file;
 }
 
-function tablesJson(opts: {
+const SQL_52_SOURCE_TABLES = 12;
+const APPLY_EXTRA_JOBS = 2; // COUNT staging + COPY swap
+
+function mtimesEnv(opts: {
   countsMs?: number | null;
   entityMapMs?: number;
   topicMs?: number;
-}): string {
-  const rows: Array<Record<string, unknown>> = [];
-  if (opts.countsMs != null) {
-    rows.push({
-      table_schema: "jfk_curated",
-      table_name: "entity_topic_counts",
-      last_modified_time: String(opts.countsMs),
-    });
+}): { BQ_STUB_MTIMES: string; BQ_STUB_NOT_FOUND: string } {
+  const pairs = [
+    `jfk_curated.jfk_document_entity_map=${opts.entityMapMs ?? 100}`,
+    `jfk_mvp.cia_docs=${opts.topicMs ?? 90}`,
+  ];
+  let notFound = "";
+  if (opts.countsMs == null) {
+    notFound = "|jfk_curated.entity_topic_counts|";
+  } else {
+    pairs.unshift(`jfk_curated.entity_topic_counts=${opts.countsMs}`);
   }
-  rows.push({
-    table_schema: "jfk_curated",
-    table_name: "jfk_document_entity_map",
-    last_modified_time: String(opts.entityMapMs ?? 100),
-  });
-  rows.push({
-    table_schema: "jfk_mvp",
-    table_name: "cia_docs",
-    last_modified_time: String(opts.topicMs ?? 90),
-  });
-  return JSON.stringify(rows);
+  return { BQ_STUB_MTIMES: pairs.join(","), BQ_STUB_NOT_FOUND: notFound };
 }
 
 describe("apply_entity_topic_counts.sh", () => {
@@ -207,8 +234,13 @@ describe("apply_entity_topic_counts.sh", () => {
       dir,
     );
     expect(result.status).toBe(0);
-    expect(result.stdout).toContain(`processed=1 estimated=${BYTES_FLOOR}`);
-    expect(result.stdout).toContain(`dry-run total estimated bytes=${BYTES_FLOOR}`);
+    expect(result.stdout).toContain(`processed=1 tables=${SQL_52_SOURCE_TABLES}`);
+    expect(result.stdout).toContain(
+      `estimated=${BYTES_FLOOR * SQL_52_SOURCE_TABLES}`,
+    );
+    expect(result.stdout).toContain(
+      `dry-run total estimated bytes=${BYTES_FLOOR * (SQL_52_SOURCE_TABLES + APPLY_EXTRA_JOBS)}`,
+    );
     expect(result.stdout).toMatch(/dry-run only; live table untouched/);
     expect(result.log).toContain("--dry_run");
     expect(result.log).not.toContain(`--maximum_bytes_billed=${BYTES_CAP}`);
@@ -230,7 +262,9 @@ describe("apply_entity_topic_counts.sh", () => {
     );
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("dry-run: 2 statement(s)");
-    expect(result.stdout).toContain(`dry-run total estimated bytes=${BYTES_FLOOR * 2}`);
+    expect(result.stdout).toContain(
+      `dry-run total estimated bytes=${BYTES_FLOOR * (2 + APPLY_EXTRA_JOBS)}`,
+    );
     const dryRuns = result.log.split("-----").filter((block) =>
       block.includes("--dry_run"),
     );
@@ -250,8 +284,8 @@ describe("apply_entity_topic_counts.sh", () => {
     );
     expect(result.status).not.toBe(0);
     expect(result.stderr).toMatch(/ABORT: estimated billed bytes/);
-    expect(result.stderr).toContain(String(MIB_200 * 2));
     expect(result.stderr).toContain(String(BYTES_CAP));
+    expect(Number(result.stderr.match(/estimated billed bytes (\d+)/)?.[1])).toBeGreaterThan(BYTES_CAP);
     expect(result.log).not.toContain("COPY");
     expect(result.log).not.toContain("entity_topic_counts_staging");
     const realJobs = result.log.split("-----").filter((block) => {
@@ -267,17 +301,19 @@ describe("apply_entity_topic_counts.sh", () => {
       APPLY_SH,
       ["--sql-file", SQL_52, "--skip-if-fresh", "--apply"],
       {
-        BQ_STUB_TABLES_JSON: tablesJson({ countsMs: 500, entityMapMs: 200, topicMs: 100 }),
+        ...mtimesEnv({ countsMs: 500, entityMapMs: 200, topicMs: 100 }),
         BQ_STUB_DRY_RUN_BYTES: String(MIB_120),
       },
       dir,
     );
     expect(result.status).toBe(0);
     expect(result.stdout).toMatch(/skip-if-fresh:.*no-op/);
-    expect(result.log).toContain("INFORMATION_SCHEMA");
+    expect(result.log).toContain("SHOW_JSON lastModifiedTime=");
+    expect(result.log).toContain("show");
+    expect(result.log).not.toContain("INFORMATION_SCHEMA");
     expect(result.log).not.toContain("--dry_run");
     expect(result.log).not.toContain("COPY");
-    expect(result.log).toContain(`--maximum_bytes_billed=${BYTES_CAP}`);
+    expect(result.log).not.toContain(`--maximum_bytes_billed=${BYTES_CAP}`);
   });
 
   it("continues past skip-if-fresh when the table is missing or stale", () => {
@@ -287,7 +323,7 @@ describe("apply_entity_topic_counts.sh", () => {
       APPLY_SH,
       ["--sql-file", SQL_52, "--skip-if-fresh", "--dry-run"],
       {
-        BQ_STUB_TABLES_JSON: tablesJson({ countsMs: null, entityMapMs: 200 }),
+        ...mtimesEnv({ countsMs: null, entityMapMs: 200 }),
         BQ_STUB_DRY_RUN_BYTES: String(MIB_120),
       },
       dir,
@@ -303,7 +339,7 @@ describe("apply_entity_topic_counts.sh", () => {
       APPLY_SH,
       ["--sql-file", SQL_52, "--skip-if-fresh", "--dry-run"],
       {
-        BQ_STUB_TABLES_JSON: tablesJson({ countsMs: 50, entityMapMs: 200, topicMs: 300 }),
+        ...mtimesEnv({ countsMs: 50, entityMapMs: 200, topicMs: 300 }),
         BQ_STUB_DRY_RUN_BYTES: String(MIB_120),
       },
       staleDir,
@@ -400,7 +436,7 @@ describe("apply_entity_topic_counts.sh", () => {
     const missing = runBash(
       APPLY_SH,
       ["--check-freshness"],
-      { BQ_STUB_TABLES_JSON: tablesJson({ countsMs: null }) },
+      { ...mtimesEnv({ countsMs: null }) },
       missingDir,
     );
     expect(missing.status).toBe(11);
@@ -412,7 +448,7 @@ describe("apply_entity_topic_counts.sh", () => {
     const stale = runBash(
       APPLY_SH,
       ["--check-freshness"],
-      { BQ_STUB_TABLES_JSON: tablesJson({ countsMs: 1, entityMapMs: 9 }) },
+      { ...mtimesEnv({ countsMs: 1, entityMapMs: 9 }) },
       staleDir,
     );
     expect(stale.status).toBe(10);
@@ -422,11 +458,100 @@ describe("apply_entity_topic_counts.sh", () => {
     const fresh = runBash(
       APPLY_SH,
       ["--check-freshness"],
-      { BQ_STUB_TABLES_JSON: tablesJson({ countsMs: 20, entityMapMs: 9, topicMs: 8 }) },
+      { ...mtimesEnv({ countsMs: 20, entityMapMs: 9, topicMs: 8 }) },
       freshDir,
     );
     expect(fresh.status).toBe(0);
     expect(fresh.stdout).toMatch(/at least as new as source maps/);
+    expect(fresh.log).toContain("SHOW_JSON lastModifiedTime=");
+    expect(fresh.log).not.toContain("INFORMATION_SCHEMA");
+  });
+
+  it("fails closed on bq show errors other than Not found (never treats them as fresh)", () => {
+    const deniedDir = tempDir("jfk-etc-denied-");
+    writeStub(deniedDir);
+    const denied = runBash(
+      APPLY_SH,
+      ["--sql-file", SQL_52, "--skip-if-fresh", "--apply"],
+      {
+        ...mtimesEnv({ countsMs: 500, entityMapMs: 1 }),
+        BQ_STUB_SHOW_FAIL: "Access Denied: table entity_topic_counts",
+        BQ_STUB_DRY_RUN_BYTES: String(MIB_120),
+      },
+      deniedDir,
+    );
+    expect(denied.status).not.toBe(0);
+    expect(denied.status).not.toBe(10);
+    expect(denied.status).not.toBe(11);
+    expect(denied.stderr).toMatch(/Access Denied|bq show failed/i);
+    expect(denied.stdout).not.toMatch(/skip-if-fresh:.*no-op/);
+    expect(denied.log).not.toContain("COPY");
+
+    const fivexxDir = tempDir("jfk-etc-5xx-");
+    writeStub(fivexxDir);
+    const fivexx = runBash(
+      APPLY_SH,
+      ["--check-freshness"],
+      {
+        ...mtimesEnv({ countsMs: 500 }),
+        BQ_STUB_SHOW_FAIL: "backendError: 503",
+      },
+      fivexxDir,
+    );
+    expect(fivexx.status).toBe(1);
+    expect(fivexx.stdout).not.toMatch(/at least as new as source maps/);
+  });
+
+  it("fails closed when dry-run omits totalBytesProcessed", () => {
+    const dir = tempDir("jfk-etc-nullbytes-");
+    writeStub(dir);
+    const result = runBash(
+      APPLY_SH,
+      ["--sql-file", SQL_52, "--apply"],
+      {
+        BQ_STUB_DRY_RUN_EMPTY: "1",
+        BQ_STUB_DRY_RUN_JSON: '{"statistics":{"query":{}}}',
+      },
+      dir,
+    );
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/could not parse totalBytesProcessed/);
+    expect(result.log).not.toContain("COPY");
+  });
+
+  it("warns instead of exiting 1 when post-swap DROP fails, and a re-run heals leftover staging", () => {
+    const dir = tempDir("jfk-etc-drop-");
+    writeStub(dir);
+    const first = runBash(
+      APPLY_SH,
+      ["--sql-file", SQL_52, "--apply"],
+      {
+        BQ_STUB_DRY_RUN_BYTES: String(MIB_120),
+        BQ_STUB_ROW_COUNT: "276",
+        BQ_STUB_FAIL_DROP: "1",
+      },
+      dir,
+    );
+    expect(first.status, first.stderr).toBe(0);
+    expect(first.stderr).toMatch(/DROP of staging .* failed after live COPY/);
+    expect(first.stdout).toContain("applied entity_topic_counts rows=276");
+    expect(first.log).toMatch(/\bCOPY\b/);
+
+    writeFileSync(path.join(dir, "bq.log"), "");
+    const second = runBash(
+      APPLY_SH,
+      ["--sql-file", SQL_52, "--apply"],
+      {
+        BQ_STUB_DRY_RUN_BYTES: String(MIB_120),
+        BQ_STUB_ROW_COUNT: "276",
+        BQ_STUB_FAIL_DROP: "0",
+      },
+      dir,
+    );
+    expect(second.status, second.stderr).toBe(0);
+    expect(second.log).toContain("entity_topic_counts_staging");
+    expect(second.log).toMatch(/\bCOPY\b/);
+    expect(second.log).toContain("DROP TABLE");
   });
 
   it("writes billed bytes and row counts to GITHUB_STEP_SUMMARY", () => {
@@ -446,7 +571,8 @@ describe("apply_entity_topic_counts.sh", () => {
     expect(result.status, result.stderr).toBe(0);
     const body = readFileSync(summary, "utf8");
     expect(body).toContain("applied");
-    expect(body).toContain(String(MIB_120));
+    expect(body).toContain("120 MiB");
+    expect(body).toContain("bqjob_r53e7e4f5de1eda80_000001a23283166e_1");
     expect(body).toContain("276");
     expect(body).toContain("256");
   });
@@ -521,6 +647,8 @@ describe("entity_topic_counts workflow isolation", () => {
     expect(applyWf).toContain("JFK_ENTITY_TOPIC_COUNTS_SCHEDULE");
     expect(applyWf).toContain("defaults off");
     expect(applyWf).toContain("--skip-if-fresh");
+    expect(applyWf).toContain("cancel-in-progress: false");
+    expect(applyWf).toContain("group: jfk-entity-topic-counts");
     expect(applyWf).toContain("jfk-deployer@jfk-vault.iam.gserviceaccount.com");
     expect(applyWf).toContain(
       "workloadIdentityPools/github/providers/thejayer-jfk-research-center",
@@ -533,13 +661,23 @@ describe("entity_topic_counts workflow isolation", () => {
     expect(costMonitor).toContain("--check-freshness");
     expect(costMonitor).not.toMatch(/apply_entity_topic_counts\.sh[^\n]*--apply/);
     expect(costMonitor).not.toContain("--apply-counts");
+    expect(costMonitor).toContain("::warning title=entity_topic_counts stale");
+    expect(costMonitor).toContain("::warning title=entity_topic_counts missing");
+    expect(costMonitor).toContain("warning until the weekly apply schedule is enabled");
+    expect(costMonitor).toMatch(/bq freshness check exited \$status[\s\S]*exit 1/);
   });
 
-  it("apply script documents the 120 MiB measurement and 256 MiB cap", () => {
+  it("apply script documents the measured job, lastModifiedTime, and per-table floor", () => {
+    expect(applySh).toContain("bqjob_r53e7e4f5de1eda80_000001a23283166e_1");
     expect(applySh).toContain("120 MiB");
     expect(applySh).toContain("268435456");
     expect(applySh).toContain("10 MiB");
     expect(applySh).toContain("276 rows");
+    expect(applySh).toContain("lastModifiedTime");
     expect(applySh).toContain("jfk_document_entity_map");
+    expect(applySh).not.toContain("INFORMATION_SCHEMA.TABLES");
+    expect(applySh).toContain("not atomic");
+    expect(applyWf).toContain("cancel-in-progress: false");
+    expect(applyWf).toContain("group: jfk-entity-topic-counts");
   });
 });

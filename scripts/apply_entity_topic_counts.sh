@@ -17,21 +17,32 @@
 #   Project is jfk-vault only.
 #
 # Cost:
-#   Last measured apply billed ~120 MiB. Cap is 256 MiB
-#   (--maximum_bytes_billed=268435456). Each sql/52 statement is
-#   dry-run separately (a script-level dry_run undercounts). Estimated
-#   billed bytes per statement = max(processed, 10 MiB floor). Abort
-#   non-zero if the sum exceeds 256 MiB.
+#   Measured apply 2026-12-01 10:49 AM CT, job
+#   bqjob_r53e7e4f5de1eda80_000001a23283166e_1: 120 MiB billed, 276 rows.
+#   Cap is 256 MiB (--maximum_bytes_billed=268435456). Each sql/52
+#   statement is dry-run separately (a script-level dry_run undercounts).
+#   Estimated billed bytes per statement = max(processed, 10 MiB ×
+#   referenced tables). sql/52 reads 12 tables (11 jfk_mvp.*_docs +
+#   jfk_document_entity_map). The gate also adds 10 MiB each for the
+#   COUNT and COPY swap jobs. Missing/null totalBytesProcessed fails
+#   closed. Abort non-zero if the sum exceeds 256 MiB.
 #
 # Rows:
-#   Last apply produced 276 rows. Default bounds 50–2000 (configurable).
+#   Measured apply produced 276 rows (job above). Default bounds 50–2000.
 #   Empty or out-of-range staging aborts without touching live.
+#
+# Swap:
+#   Staging CTAS, then CREATE OR REPLACE TABLE live COPY staging, then
+#   DROP staging. That is not atomic. If DROP fails after COPY, live
+#   already has the new data; leftover staging is overwritten on re-run.
 #
 # Freshness:
 #   --skip-if-fresh no-ops when entity_topic_counts exists and is at
-#   least as new as jfk_document_entity_map and the jfk_mvp.*_docs
-#   topic maps named in sql/52. --check-freshness is the cost-monitor
-#   probe (exit 0 fresh, 10 stale, 11 missing).
+#   least as new as the source maps in sql/52. mtime comes from
+#   `bq show --format=json` lastModifiedTime (epoch ms, free). Not found
+#   => missing/stale. Any other bq error => fail non-zero; never treat
+#   as fresh. --check-freshness is the cost-monitor probe (exit 0 fresh,
+#   10 stale, 11 missing, 1 bq error).
 
 set -euo pipefail
 
@@ -50,8 +61,18 @@ MAX_ROWS="${ENTITY_TOPIC_COUNTS_MAX_ROWS:-2000}"
 BYTES_CAP="${ENTITY_TOPIC_COUNTS_BYTES_CAP:-268435456}"   # 256 MiB
 BYTES_FLOOR="${ENTITY_TOPIC_COUNTS_BYTES_FLOOR:-10485760}" # 10 MiB
 LIVE_TABLE="entity_topic_counts"
-STAGING_TABLE="${ENTITY_TOPIC_COUNTS_STAGING_TABLE:-entity_topic_counts_staging}"
+# Dataset is hardcoded to match sql/52. No JFK_BQ_DATASET override: a
+# dest-only override would rebuild into a different dataset than the
+# CTAS sources. Staging name is unique per Actions run so a leftover
+# table cannot collide with a concurrent local apply.
 CURATED_DATASET="jfk_curated"
+if [[ -n "${ENTITY_TOPIC_COUNTS_STAGING_TABLE:-}" ]]; then
+  STAGING_TABLE="$ENTITY_TOPIC_COUNTS_STAGING_TABLE"
+elif [[ -n "${GITHUB_RUN_ID:-}" ]]; then
+  STAGING_TABLE="entity_topic_counts_staging_${GITHUB_RUN_ID}"
+else
+  STAGING_TABLE="entity_topic_counts_staging"
+fi
 
 BQ_BIN="${BQ_BIN:-bq}"
 BQ_LOCATION="${BQ_LOCATION:-US}"
@@ -120,9 +141,10 @@ if not starts:
     if match:
         print(match.group(1))
         raise SystemExit(0)
-    print(text)
+    print("")
     raise SystemExit(0)
-data = json.loads(text[min(starts):])
+decoder = json.JSONDecoder()
+data, _end = decoder.raw_decode(text[min(starts):])
 path = sys.argv[1]
 cur = data
 for part in path.split("."):
@@ -138,7 +160,10 @@ for part in path.split("."):
     if cur is None:
         break
 if cur is None or cur == "":
-    print("0" if path.endswith("totalBytesProcessed") or path.endswith("n") else "")
+    if path.endswith("totalBytesProcessed"):
+        print("")
+    else:
+        print("0" if path.endswith("n") else "")
 else:
     print(cur)
 ' "$1"
@@ -223,6 +248,24 @@ for dataset, table in seen:
 PY
 }
 
+count_referenced_tables() {
+  python3 -c '
+import re, sys
+sql = sys.stdin.read()
+dest = None
+m = re.search(r"create\s+or\s+replace\s+table\s+`([^`]+)`", sql, re.I)
+if m:
+    dest = m.group(1)
+seen = []
+for t in re.finditer(r"`([A-Za-z0-9_-]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+)`", sql):
+    fqn = t.group(1)
+    if fqn == dest or fqn in seen:
+        continue
+    seen.append(fqn)
+print(len(seen))
+'
+}
+
 append_summary() {
   if [[ -z "${GITHUB_STEP_SUMMARY:-}" ]]; then
     cat >/dev/null
@@ -257,7 +300,8 @@ write_summary() {
       echo "| Row count | — |"
     fi
     echo
-    echo "Last measured apply billed ~120 MiB. Cap 256 MiB."
+    echo "Measured apply 2026-12-01 10:49 AM CT, job \`bqjob_r53e7e4f5de1eda80_000001a23283166e_1\`: 120 MiB billed, 276 rows. Cap 256 MiB."
+    echo "COPY then DROP is not atomic; re-run heals leftover staging. Next apply rebuilds with CLUSTER BY entity_id, topic_slug."
     echo "Merge does not apply SQL. Runtime GO is \`--apply\` or workflow_dispatch \`apply=true\`."
   } | append_summary
 }
@@ -273,81 +317,120 @@ emit_output() {
   fi
 }
 
-parse_table_times() {
+# bq show JSON uses lastModifiedTime as an epoch-ms string. Not found
+# is the only error that means missing. Access denied, quota, 5xx, or a
+# successful show without lastModifiedTime must fail closed (never fresh).
+parse_show_mtime() {
   python3 -c '
 import json, sys
-live = sys.argv[1]
 text = sys.stdin.read()
-start = text.find("[")
+start = text.find("{")
 if start < 0:
-    raise SystemExit("expected JSON array of INFORMATION_SCHEMA rows")
-rows = json.loads(text[start:])
-counts_ms = None
-source_ms = []
-for row in rows:
-    name = row.get("table_name") or row.get("TABLE_NAME")
-    raw = row.get("last_modified_time", row.get("LAST_MODIFIED_TIME"))
-    if raw is None or raw == "":
-        ms = None
-    else:
-        ms = int(raw)
-    if name == live:
-        counts_ms = ms
-    else:
-        source_ms.append(ms)
-max_source = max((ms for ms in source_ms if ms is not None), default=None)
-print("missing" if counts_ms is None else counts_ms)
-print("none" if max_source is None else max_source)
-' "$LIVE_TABLE"
+    raise SystemExit("expected JSON object from bq show")
+data = json.loads(text[start:])
+val = data.get("lastModifiedTime")
+if val is None or val == "":
+    raise SystemExit("bq show JSON missing lastModifiedTime")
+print(int(val))
+'
 }
 
-freshness_query() {
-  local sources
-  mapfile -t sources < <(extract_source_tables)
-  python3 - "$PROJECT" "${sources[@]}" <<'PY'
-import sys
-project = sys.argv[1]
-sources = sys.argv[2:]
-by_dataset = {}
-for item in sources:
-    dataset, table = item.split(".", 1)
-    by_dataset.setdefault(dataset, []).append(table)
-parts = []
-for dataset, tables in by_dataset.items():
-    listed = ", ".join("'" + t + "'" for t in tables)
-    parts.append(
-        f"SELECT table_schema, table_name, last_modified_time\n"
-        f"  FROM `{project}.{dataset}.INFORMATION_SCHEMA.TABLES`\n"
-        f" WHERE table_name IN ({listed})"
-    )
-live = (
-    f"SELECT table_schema, table_name, last_modified_time\n"
-    f"  FROM `{project}.jfk_curated.INFORMATION_SCHEMA.TABLES`\n"
-    f" WHERE table_name = 'entity_topic_counts'"
-)
-print(live + "\nUNION ALL\n" + "\nUNION ALL\n".join(parts))
-PY
+show_table_mtime() {
+  local ident="$1"
+  local out status ms
+  # Keep -e off for the whole probe. Not found is 11; any other failure
+  # is 1. Callers must inspect the status (never `|| true` into "fresh").
+  set +e
+  out="$("$BQ_BIN" show \
+    --project_id="$PROJECT" \
+    --headless \
+    --quiet \
+    --format=json \
+    "${PROJECT}:${ident}" 2>&1)"
+  status=$?
+  if [[ $status -ne 0 ]]; then
+    if printf '%s' "$out" | grep -qi 'not found'; then
+      echo "NOT_FOUND"
+      return 11
+    fi
+    printf '%s\n' "$out" >&2
+    return 1
+  fi
+  ms="$(printf '%s\n' "$out" | parse_show_mtime)"
+  status=$?
+  if [[ $status -ne 0 || -z "$ms" ]]; then
+    echo "bq show for ${PROJECT}:${ident} did not return lastModifiedTime" >&2
+    printf '%s\n' "$out" >&2
+    return 1
+  fi
+  echo "$ms"
+  return 0
 }
 
 check_freshness() {
-  local raw counts_ms sources_ms
-  raw="$(freshness_query | run_bq_capped json)"
-  readarray -t _times < <(printf '%s\n' "$raw" | parse_table_times)
-  counts_ms="${_times[0]}"
-  sources_ms="${_times[1]}"
-  if [[ "$counts_ms" == "missing" ]]; then
+  local live_ident="${CURATED_DATASET}.${LIVE_TABLE}"
+  local live_ms live_st source ident ms st max_source have_source
+  local sources
+
+  set +e
+  live_ms="$(show_table_mtime "$live_ident")"
+  live_st=$?
+  if [[ $live_st -eq 1 ]]; then
+    echo "bq show failed for ${PROJECT}:${live_ident}" >&2
+    return 1
+  fi
+  if [[ $live_st -eq 11 ]]; then
     echo "entity_topic_counts is missing" >&2
     return 11
   fi
-  if [[ "$sources_ms" == "none" ]]; then
+  if [[ $live_st -ne 0 ]]; then
+    echo "bq show for ${PROJECT}:${live_ident} failed (exit $live_st)" >&2
+    return 1
+  fi
+  if ! [[ "$live_ms" =~ ^[0-9]+$ ]]; then
+    echo "bq show for ${PROJECT}:${live_ident} returned a non-integer lastModifiedTime" >&2
+    return 1
+  fi
+
+  mapfile -t sources < <(extract_source_tables)
+  max_source=0
+  have_source=0
+  for source in "${sources[@]}"; do
+    ident="$source"
+    set +e
+    ms="$(show_table_mtime "$ident")"
+    st=$?
+    if [[ $st -eq 1 ]]; then
+      echo "bq show failed for ${PROJECT}:${ident}" >&2
+      return 1
+    fi
+    if [[ $st -eq 11 ]]; then
+      echo "source map ${PROJECT}:${ident} is missing; treating entity_topic_counts as stale" >&2
+      return 10
+    fi
+    if [[ $st -ne 0 ]]; then
+      echo "bq show for ${PROJECT}:${ident} failed (exit $st)" >&2
+      return 1
+    fi
+    if ! [[ "$ms" =~ ^[0-9]+$ ]]; then
+      echo "bq show for ${PROJECT}:${ident} returned a non-integer lastModifiedTime" >&2
+      return 1
+    fi
+    have_source=1
+    if (( ms > max_source )); then
+      max_source=$ms
+    fi
+  done
+
+  if [[ $have_source -eq 0 ]]; then
     echo "source map tables were not found; treating entity_topic_counts as stale" >&2
     return 10
   fi
-  if (( counts_ms >= sources_ms )); then
-    echo "entity_topic_counts is at least as new as source maps (counts_ms=$counts_ms sources_ms=$sources_ms)"
+  if (( live_ms >= max_source )); then
+    echo "entity_topic_counts is at least as new as source maps (counts_ms=$live_ms sources_ms=$max_source)"
     return 0
   fi
-  echo "entity_topic_counts is stale (counts_ms=$counts_ms sources_ms=$sources_ms)" >&2
+  echo "entity_topic_counts is stale (counts_ms=$live_ms sources_ms=$max_source)" >&2
   return 10
 }
 
@@ -419,21 +502,36 @@ for i in "${!STATEMENTS[@]}"; do
   fi
   processed="$(printf '%s\n' "$dry_out" | json_extract statistics.query.totalBytesProcessed)"
   if ! [[ "$processed" =~ ^[0-9]+$ ]]; then
-    echo "could not parse totalBytesProcessed from dry-run output:" >&2
+    echo "could not parse totalBytesProcessed from dry-run output (missing/null fails closed):" >&2
     printf '%s\n' "$dry_out" >&2
     STATUS="bq-error"
     write_summary "$STATUS" "$ESTIMATED_BYTES" 0 ""
     emit_output
     exit 1
   fi
-  estimated="$processed"
-  if (( estimated < BYTES_FLOOR )); then
-    estimated="$BYTES_FLOOR"
+  n_tables="$(printf '%s\n' "$stmt" | count_referenced_tables)"
+  if ! [[ "$n_tables" =~ ^[0-9]+$ ]]; then
+    echo "could not count referenced tables for statement $((i + 1))" >&2
+    STATUS="bq-error"
+    write_summary "$STATUS" "$ESTIMATED_BYTES" 0 ""
+    emit_output
+    exit 1
   fi
-  echo "    processed=$processed estimated=$estimated (floor=$BYTES_FLOOR)"
+  if (( n_tables < 1 )); then
+    n_tables=1
+  fi
+  floor=$((BYTES_FLOOR * n_tables))
+  estimated="$processed"
+  if (( estimated < floor )); then
+    estimated="$floor"
+  fi
+  echo "    processed=$processed tables=$n_tables floor=$floor estimated=$estimated"
   ESTIMATED_BYTES=$((ESTIMATED_BYTES + estimated))
 done
 
+# COUNT staging + COPY swap each bill at least the 10 MiB per-query floor.
+ESTIMATED_BYTES=$((ESTIMATED_BYTES + BYTES_FLOOR + BYTES_FLOOR))
+echo "dry-run added COUNT+COPY floors=$((BYTES_FLOOR * 2))"
 echo "dry-run total estimated bytes=$ESTIMATED_BYTES cap=$BYTES_CAP (256 MiB)"
 
 if (( ESTIMATED_BYTES > BYTES_CAP )); then
@@ -550,7 +648,13 @@ if [[ $swap_status -ne 0 ]]; then
 fi
 
 echo "==> drop staging after successful swap"
+set +e
 printf 'DROP TABLE IF EXISTS %s\n' "$STAGING_FQN" | run_bq_capped none
+drop_status=$?
+set -e
+if [[ $drop_status -ne 0 ]]; then
+  echo "warning: DROP of staging $STAGING_FQN failed after live COPY; leftover staging is harmless and a re-run overwrites it" >&2
+fi
 STAGING_CREATED=0
 trap - EXIT
 

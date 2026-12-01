@@ -212,18 +212,16 @@ jobs:
               echo "- entity_topic_counts: present and fresh" >> "$GITHUB_STEP_SUMMARY"
               ;;
             10)
-              echo "::error title=entity_topic_counts stale::jfk_curated.entity_topic_counts is older than jfk_document_entity_map or the topic map tables. Run Apply entity topic counts with apply=true after map rebuilds. Merge does not apply SQL."
-              echo "- entity_topic_counts: **stale**" >> "$GITHUB_STEP_SUMMARY"
-              exit 1
+              echo "::warning title=entity_topic_counts stale::jfk_curated.entity_topic_counts is older than jfk_document_entity_map or the topic map tables. Run Apply entity topic counts with apply=true after map rebuilds. Merge does not apply SQL. This is a warning until the weekly apply schedule is enabled."
+              echo "- entity_topic_counts: **stale** (warning until schedule is enabled)" >> "$GITHUB_STEP_SUMMARY"
               ;;
             11)
-              echo "::error title=entity_topic_counts missing::jfk_curated.entity_topic_counts is missing. Entity topic chips stay empty until sql/52 is applied with scripts/apply_entity_topic_counts.sh."
-              echo "- entity_topic_counts: **missing**" >> "$GITHUB_STEP_SUMMARY"
-              exit 1
+              echo "::warning title=entity_topic_counts missing::jfk_curated.entity_topic_counts is missing. Entity topic chips stay empty until sql/52 is applied with scripts/apply_entity_topic_counts.sh. This is a warning until the weekly apply schedule is enabled."
+              echo "- entity_topic_counts: **missing** (warning until schedule is enabled)" >> "$GITHUB_STEP_SUMMARY"
               ;;
             *)
-              echo "::error title=entity_topic_counts check failed::bq freshness check exited $status"
+              echo "::error title=entity_topic_counts check failed::bq freshness check exited $status (not a Not-found miss)"
               echo "- entity_topic_counts: **bq error** (exit $status)" >> "$GITHUB_STEP_SUMMARY"
-              exit "$status"
+              exit 1
               ;;
           esac

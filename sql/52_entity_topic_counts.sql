@@ -26,7 +26,7 @@
 --     `entity_id = @slug` stays at the on-demand 10 MiB floor even if
 --     clustering is a no-op (three thin columns).
 --
--- Dependencies (source maps; skip-if-fresh compares last_modified_time):
+-- Dependencies (source maps; skip-if-fresh compares bq show lastModifiedTime):
 --   - jfk_curated.jfk_document_entity_map (sql/13)
 --   - jfk_mvp.*_docs from sql/21 + sql/21b
 --     (same 11 slugs as lib/warehouse.ts MVP_QUERYABLE_TOPIC_SLUGS)
@@ -35,8 +35,13 @@
 --   - physical-evidence is not an MVP docs table; omit it.
 --   - No Vertex / no new GCP product.
 --   - Refresh after entity/topic map rebuilds with the apply script.
---     Last measured apply billed ~120 MiB (cap 256 MiB). Last apply
---     produced 276 rows (script default bounds 50–2000).
+--     Measured apply 2026-12-01 10:49 AM CT, job
+--     bqjob_r53e7e4f5de1eda80_000001a23283166e_1: 120 MiB billed, 276
+--     rows (cap 256 MiB; default bounds 50–2000). That live table is
+--     CLUSTER BY entity_id. This file now clusters by entity_id,
+--     topic_slug, so the next apply rebuilds rather than matching the
+--     live layout.
+--   - Staging COPY then DROP is not atomic; re-run heals leftover staging.
 --   - The app caches a missing-table miss for ~15 minutes so a not-yet-
 --     applied warehouse does not retry this table on every request.
 --
