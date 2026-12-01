@@ -160,6 +160,10 @@ describe("bundle boundaries for HTML cache-control", () => {
       path.join(process.cwd(), "middleware.ts"),
       "utf8",
     );
+    const apply = readFileSync(
+      path.join(process.cwd(), "lib/html-cache-control-apply.ts"),
+      "utf8",
+    );
     const instrumentation = readFileSync(
       path.join(process.cwd(), "instrumentation.ts"),
       "utf8",
@@ -169,8 +173,10 @@ describe("bundle boundaries for HTML cache-control", () => {
     expect(helper).not.toMatch(/from ["']next\/headers["']/);
     expect(middleware).toContain('from "@/lib/html-cache-control"');
     expect(middleware).not.toContain("html-cache-control-apply");
+    expect(middleware).not.toContain("html-cache-control-node-patch");
+    expect(apply).toContain("html-cache-control-node-patch");
     expect(instrumentation).not.toMatch(/from ["']node:http["']/);
-    expect(instrumentation).toContain("webpackIgnore: true");
+    expect(instrumentation).not.toMatch(/from ["']http["']/);
   });
 });
 
