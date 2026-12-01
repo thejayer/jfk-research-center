@@ -5,6 +5,7 @@
  */
 
 import "server-only";
+import { unstable_noStore as noStore } from "next/cache";
 import {
   htmlCacheControlForPage,
   type HtmlPageCacheKind,
@@ -33,6 +34,9 @@ export function applyHtmlPageCacheControl(kind: HtmlPageCacheKind): string {
  * Throws nothing; callers should `return <ArchiveNotFound />`.
  */
 export function applyHtmlNotFoundResponse(): boolean {
+  // These routes export revalidate=3600. Returning ArchiveNotFound as a
+  // successful page render would otherwise let ISR cache a 404 as a 200.
+  noStore();
   applyHtmlPageCacheControl("not-found");
   const applied = setHtmlResponseStatus(404);
   if (!applied) {

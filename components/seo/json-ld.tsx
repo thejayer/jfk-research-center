@@ -1,3 +1,5 @@
+import { serializeJsonLd } from "@/lib/json-ld-serialize";
+
 type JsonLdValue = Record<string, unknown> | ReadonlyArray<Record<string, unknown>>;
 
 export function JsonLd({ data }: { data: JsonLdValue }) {
@@ -8,7 +10,7 @@ export function JsonLd({ data }: { data: JsonLdValue }) {
         <script
           key={index}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(graph) }}
         />
       ))}
     </>

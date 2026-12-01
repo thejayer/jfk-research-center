@@ -83,6 +83,26 @@ describe("production HTML Cache-Control and status", () => {
     expect(response.body).toContain("not in the archive");
   }, 60_000);
 
+  it("returns HTTP 404 and no-store for a missing topic, including a warm request", async () => {
+    const cold = await fetchHtml("/topic/definitely-not-a-topic");
+    const warm = await fetchHtml("/topic/definitely-not-a-topic");
+    expect(cold.status).toBe(404);
+    expect(warm.status).toBe(404);
+    expect(cold.cacheControl).toBe(PRIVATE_NO_STORE_CACHE_CONTROL);
+    expect(warm.cacheControl).toBe(PRIVATE_NO_STORE_CACHE_CONTROL);
+    expect(cold.body).toContain("not in the archive");
+  }, 60_000);
+
+  it("keeps a warm missing-document 404 at 404 with no-store", async () => {
+    const pathname = "/document/warm-404-not-a-real-id";
+    const cold = await fetchHtml(pathname);
+    const warm = await fetchHtml(pathname);
+    expect(cold.status).toBe(404);
+    expect(warm.status).toBe(404);
+    expect(cold.cacheControl).toBe(PRIVATE_NO_STORE_CACHE_CONTROL);
+    expect(warm.cacheControl).toBe(PRIVATE_NO_STORE_CACHE_CONTROL);
+  }, 60_000);
+
   it("keeps degraded entity HTML at 200 with no-store", async () => {
     const response = await fetchHtml(`/entity/${MOCK_DEGRADED_ENTITY_SLUG}`);
     expect(response.status).toBe(200);

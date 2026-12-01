@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PUBLIC_SITE_ORIGIN, SITE_NAME } from "../constants";
+import { serializeJsonLd } from "../json-ld-serialize";
 import {
   absoluteUrl,
   breadcrumbListJsonLd,
@@ -192,6 +193,33 @@ describe("JSON-LD", () => {
     });
     expect(article["@type"]).toBe("ScholarlyArticle");
     expect(article.additionalType).toBe("https://schema.org/ArchiveComponent");
+  });
+
+  it("escapes </script> and other HTML/JS breakouts in the script body", () => {
+    const payload = {
+      name: "CIA memo </script><script>alert(1)</script>",
+      description: "Oswald & Ruby\u2028next\u2029line",
+    };
+    const html = serializeJsonLd(payload);
+    expect(html).not.toContain("<");
+    expect(html).not.toContain(">");
+    expect(html).not.toContain("&");
+    expect(html).not.toContain("\u2028");
+    expect(html).not.toContain("\u2029");
+    expect(html).toContain("\\u003c/script\\u003e");
+    expect(html).toContain("\\u0026");
+    expect(html).toContain("\\u2028");
+    expect(html).toContain("\\u2029");
+    expect(JSON.parse(html)).toEqual(payload);
+
+    const component = readFileSync(
+      path.join(ROOT, "components/seo/json-ld.tsx"),
+      "utf8",
+    );
+    expect(component).toContain("serializeJsonLd(graph)");
+    expect(component).not.toMatch(
+      /dangerouslySetInnerHTML=\{\{ __html: JSON\.stringify/,
+    );
   });
 });
 

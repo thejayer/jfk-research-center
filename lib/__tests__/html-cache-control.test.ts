@@ -203,6 +203,9 @@ describe("bundle boundaries for HTML cache-control", () => {
     expect(helper).not.toContain("rememberHtmlCacheControl");
     expect(helper).not.toContain("pendingHtmlCacheControl");
     expect(middlewareSource).toContain('from "@/lib/html-cache-control"');
+    expect(middlewareSource).toContain('"/document/:path*"');
+    expect(middlewareSource).toContain('"/entity/:path*"');
+    expect(middlewareSource).toContain('"/topic/:path*"');
     expect(middlewareSource).not.toContain("html-cache-control-apply");
     expect(middlewareSource).not.toContain("html-cache-control-response");
     expect(middlewareSource).not.toContain("html-cache-control-node-patch");
@@ -214,6 +217,7 @@ describe("bundle boundaries for HTML cache-control", () => {
     expect(response).toContain("__jfkHtmlCacheControl");
     expect(response).toContain("setHtmlResponseStatus");
     expect(apply).toContain("applyHtmlNotFoundResponse");
+    expect(apply).toContain("unstable_noStore");
     expect(response).not.toContain("ServerResponse.prototype");
     expect(instrumentation).not.toMatch(/from ["']node:http["']/);
     expect(instrumentation).not.toMatch(/from ["']http["']/);

@@ -299,6 +299,7 @@ export const config = {
     "/api/document/:path*",
     "/entity/:path*",
     "/api/entity/:path*",
+    "/topic/:path*",
     "/compare/:path*",
     "/api/compare/:path*",
     "/api/v1/:path*",
