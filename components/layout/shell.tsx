@@ -18,8 +18,10 @@ export function Shell({ children }: { children: ReactNode }) {
         background: "var(--bg)",
       }}
     >
-      <MastheadStrip />
-      <SiteHeader />
+      <header>
+        <MastheadStrip />
+        <SiteHeader />
+      </header>
       <main style={{ flex: 1 }}>{children}</main>
       <SiteFooter />
       <KeyboardShortcuts />

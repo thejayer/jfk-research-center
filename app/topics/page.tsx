@@ -13,12 +13,14 @@ import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { formatNumber } from "@/lib/format";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/topics",
   title: "Topics",
   description:
     "Cross-cutting subjects for browsing the JFK Assassination Records Collection: investigations, agencies, and pivotal locations.",
-};
+});
 
 export const dynamic = "force-dynamic";
 

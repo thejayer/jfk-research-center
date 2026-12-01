@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import { fetchEntityCooccurrence } from "@/lib/api-client";
 import { CaseLinkChart } from "@/components/graph/case-link-chart";
 import { parseCaseLinkChartUrlState } from "@/lib/case-link-chart-url";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/graph",
   title: "Case link chart",
   description:
     "Investigation-style link chart of people, agencies, places, concepts, and official media connected across JFK records.",
-};
+});
 
 export default async function GraphPage({
   searchParams,

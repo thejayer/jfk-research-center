@@ -59,7 +59,7 @@ export function SearchResultCard({
         <TrustStatusStrip doc={document} compact />
       </div>
 
-      <h3
+      <h2
         className={styles.resultCardTitle}
       >
         <Link
@@ -68,7 +68,7 @@ export function SearchResultCard({
             __html: highlightHTML(document.title, terms),
           }}
         />
-      </h3>
+      </h2>
 
       {document.snippet && (
         <p
@@ -81,6 +81,7 @@ export function SearchResultCard({
 
       {matchReasons.length > 0 && (
         <div
+          role="group"
           aria-label="Why this result matched"
           className={styles.reasonGrid}
         >

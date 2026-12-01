@@ -180,7 +180,7 @@ const MOBILE_GROUPS: NavGroup[] = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<MenuKey | null>(null);
-  const headerRef = useRef<HTMLElement | null>(null);
+  const headerRef = useRef<HTMLDivElement | null>(null);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -233,14 +233,15 @@ export function SiteHeader() {
   };
 
   return (
-    <header className={styles.header} ref={headerRef}>
+    <div className={styles.header} ref={headerRef}>
       <div className={`container ${styles.inner}`}>
-        <Link href="/" className={styles.brand} aria-label="JFK Research Center home">
+        <Link href="/" className={styles.brand}>
           <Logo />
           <span className={styles.brandText}>
             <span className={styles.brandLine}>JFK Research Center</span>
             <span className={styles.brandSub}>Archival Study / MVP</span>
           </span>
+          <span className="sr-only">home</span>
         </Link>
 
         <nav className={styles.nav} aria-label="Primary">
@@ -347,7 +348,7 @@ export function SiteHeader() {
           ))}
         </nav>
       )}
-    </header>
+    </div>
   );
 }
 

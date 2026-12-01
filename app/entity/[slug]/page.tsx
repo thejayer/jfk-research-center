@@ -20,9 +20,20 @@ import { ResearchHistoryTracker } from "@/components/research/research-history-t
 import { RelatedMediaPanel } from "@/components/media/related-media-panel";
 import { buildEntityRelationshipPaths } from "@/lib/entity-relationship-paths";
 import { findRelatedMediaAssets } from "@/lib/media-assets";
-import { applyHtmlPageCacheControl } from "@/lib/html-cache-control-apply";
+import { ArchiveNotFound } from "@/components/layout/archive-not-found";
+import {
+  applyHtmlNotFoundResponse,
+  applyHtmlPageCacheControl,
+} from "@/lib/html-cache-control-apply";
 import { decideEntityHtmlCache } from "@/lib/html-cache-control";
 import { mentionExcerptsSectionTitle } from "@/lib/excerpt-window";
+import { JsonLd } from "@/components/seo/json-ld";
+import {
+  breadcrumbListJsonLd,
+  entityJsonLd,
+  entitySeoMetadata,
+  notFoundMetadata,
+} from "@/lib/seo";
 
 // Public archival HTML. CDN may reuse the page for an hour; recrawls can
 // keep a stale copy for a day. Shared caching is required so crawler
@@ -40,11 +51,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const data = await fetchEntity(slug);
-  if (!data) return { title: "Entity not found" };
-  return {
-    title: data.entity.name,
-    description: data.entity.summary,
-  };
+  if (!data) return notFoundMetadata();
+  return entitySeoMetadata(data.entity);
 }
 
 export default async function EntityPage({
@@ -67,8 +75,11 @@ export default async function EntityPage({
     fetchStatus: "fulfilled",
     entity: data,
   });
+  if (!data) {
+    if (!applyHtmlNotFoundResponse()) notFound();
+    return <ArchiveNotFound />;
+  }
   applyHtmlPageCacheControl(cache.kind);
-  if (!data) notFound();
 
   const searchHref = `/search?q=${encodeURIComponent(data.entity.name)}&mode=mention`;
   const documentsHref = `/search?entity=${encodeURIComponent(data.entity.slug)}`;
@@ -84,6 +95,16 @@ export default async function EntityPage({
 
   return (
     <div className="container" style={{ paddingBottom: 96 }}>
+      <JsonLd
+        data={[
+          breadcrumbListJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Entities", path: "/entities" },
+            { name: data.entity.name, path: data.entity.href },
+          ]),
+          entityJsonLd(data.entity),
+        ]}
+      />
       <ResearchHistoryTracker
         item={{
           type: "entity",

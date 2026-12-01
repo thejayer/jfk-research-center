@@ -17,6 +17,7 @@ import { SaveResearchButton } from "@/components/research/save-research-button";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
 import { SourceReliabilityBadge } from "@/components/research/source-reliability-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { notFoundMetadata, publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -45,12 +46,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const timeline = await fetchCaseTimeline();
   const packet = findTimelineEventPacket(timeline.events, id);
-  if (!packet) return { title: "Timeline event not found" };
+  if (!packet) return notFoundMetadata();
 
-  return {
+  return publicPageMetadata({
+    path: timelineEventPacketHref(packet.event),
     title: `${packet.event.title} | Timeline event`,
     description: packet.event.description,
-  };
+  });
 }
 
 export default async function TimelineEventPage({ params }: Props) {

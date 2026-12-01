@@ -83,12 +83,179 @@ describe("production HTML Cache-Control and status", () => {
     expect(response.body).toContain("not in the archive");
   }, 60_000);
 
+  it("returns HTTP 404 and no-store for a missing topic, including a warm request", async () => {
+    const cold = await fetchHtml("/topic/definitely-not-a-topic");
+    const warm = await fetchHtml("/topic/definitely-not-a-topic");
+    expect(cold.status).toBe(404);
+    expect(warm.status).toBe(404);
+    expect(cold.cacheControl).toBe(PRIVATE_NO_STORE_CACHE_CONTROL);
+    expect(warm.cacheControl).toBe(PRIVATE_NO_STORE_CACHE_CONTROL);
+    expect(cold.body).toContain("not in the archive");
+  }, 60_000);
+
+  it("keeps a warm missing-document 404 at 404 with no-store", async () => {
+    const pathname = "/document/warm-404-not-a-real-id";
+    const cold = await fetchHtml(pathname);
+    const warm = await fetchHtml(pathname);
+    expect(cold.status).toBe(404);
+    expect(warm.status).toBe(404);
+    expect(cold.cacheControl).toBe(PRIVATE_NO_STORE_CACHE_CONTROL);
+    expect(warm.cacheControl).toBe(PRIVATE_NO_STORE_CACHE_CONTROL);
+  }, 60_000);
+
   it("keeps degraded entity HTML at 200 with no-store", async () => {
     const response = await fetchHtml(`/entity/${MOCK_DEGRADED_ENTITY_SLUG}`);
     expect(response.status).toBe(200);
     expect(response.cacheControl).toBe(PRIVATE_NO_STORE_CACHE_CONTROL);
   }, 60_000);
+
+  it("sends the public CDN header on a complete topic page", async () => {
+    const response = await fetchHtml("/topic/warren-commission");
+    expect(response.status).toBe(200);
+    expect(response.cacheControl).toBe(PUBLIC_HTML_CACHE_CONTROL);
+  }, 60_000);
+
+  it("keeps search and admin HTML uncacheable", async () => {
+    const search = await fetchHtml("/search?q=oswald");
+    const admin = await fetchHtml("/admin/login");
+    expect(search.status).toBe(200);
+    expect(admin.status).toBe(200);
+    expect(search.cacheControl).toMatch(/no-store/);
+    expect(admin.cacheControl).toMatch(/no-store|no-cache|private/i);
+  }, 60_000);
+
+  it("emits a self canonical and page-specific OG tags on public catalog pages", async () => {
+    const home = await fetchHtml("/");
+    const document = await fetchHtml("/document/wc-report-1964");
+    const entity = await fetchHtml("/entity/oswald");
+    const topic = await fetchHtml("/topic/warren-commission");
+
+    expect(canonical(home.body)?.replace(/\/$/, "")).toBe("https://researchjfk.ai");
+    expect(metaProperty(home.body, "og:url")?.replace(/\/$/, "")).toBe(
+      "https://researchjfk.ai",
+    );
+    expect(metaProperty(document.body, "og:url")).toBe(
+      "https://researchjfk.ai/document/wc-report-1964",
+    );
+    expect(canonical(document.body)).toBe(
+      "https://researchjfk.ai/document/wc-report-1964",
+    );
+    expect(metaProperty(document.body, "og:title")).toMatch(/Warren Commission/i);
+    expect(metaProperty(entity.body, "og:title")).toMatch(/Lee Harvey Oswald/);
+    expect(canonical(entity.body)).toBe("https://researchjfk.ai/entity/oswald");
+    expect(canonical(topic.body)).toBe(
+      "https://researchjfk.ai/topic/warren-commission",
+    );
+    expect(metaProperty(topic.body, "og:title")).toMatch(/Warren Commission/i);
+    expect(jsonLdTypes(document.body)).toEqual(
+      expect.arrayContaining(["ScholarlyArticle", "BreadcrumbList", "WebSite"]),
+    );
+    expect(jsonLdTypes(entity.body)).toEqual(
+      expect.arrayContaining(["Person", "BreadcrumbList", "WebSite"]),
+    );
+  }, 60_000);
+
+  it("keeps search and admin noindex without a homepage canonical", async () => {
+    const search = await fetchHtml("/search?q=oswald");
+    const admin = await fetchHtml("/admin/login");
+    expect(robots(search.body)).toMatch(/noindex/);
+    expect(robots(admin.body)).toMatch(/noindex/);
+    expect(canonical(search.body)).not.toBe("https://researchjfk.ai");
+    expect(canonical(admin.body)).not.toBe("https://researchjfk.ai");
+    expect(titleOf(admin.body)).toMatch(/^Admin\b/);
+  }, 60_000);
+
+  it("gives 404s a Page not found title, noindex, archive h1, and no homepage canonical", async () => {
+    const missingPath = await fetchHtml("/arc11-missing-page-20261201");
+    const missingDocument = await fetchHtml("/document/ARC11-NOT-A-REAL-ID");
+    for (const response of [missingPath, missingDocument]) {
+      expect(response.status).toBe(404);
+      expect(titleOf(response.body)).toMatch(/Page not found · JFK Research Center/);
+      expect(robots(response.body)).toMatch(/noindex/);
+      expect(canonical(response.body)).not.toBe("https://researchjfk.ai");
+      expect(response.body).toContain("The page you requested is not in the archive.");
+    }
+    expect(h1(missingPath.body)).toBe(
+      "The page you requested is not in the archive.",
+    );
+    expect(h1(missingDocument.body)).toBe(
+      "The page you requested is not in the archive.",
+    );
+  }, 60_000);
 });
+
+function titleOf(html: string): string {
+  return decode(html.match(/<title>([^<]*)<\/title>/i)?.[1] ?? "");
+}
+
+function canonical(html: string): string | null {
+  return (
+    html.match(
+      /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i,
+    )?.[1] ??
+    html.match(
+      /<link[^>]+href=["']([^"']+)["'][^>]+rel=["']canonical["']/i,
+    )?.[1] ??
+    null
+  );
+}
+
+function metaProperty(html: string, property: string): string | null {
+  const escaped = property.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return (
+    html.match(
+      new RegExp(
+        `<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']*)["']`,
+        "i",
+      ),
+    )?.[1] ??
+    html.match(
+      new RegExp(
+        `<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["']${escaped}["']`,
+        "i",
+      ),
+    )?.[1] ??
+    null
+  );
+}
+
+function robots(html: string): string {
+  return metaProperty(html, "robots") ?? "";
+}
+
+function h1(html: string): string {
+  const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? html;
+  const match = main.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+  return decode(
+    match?.[1]?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() ?? "",
+  );
+}
+
+function jsonLdTypes(html: string): string[] {
+  const types: string[] = [];
+  const re = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(html))) {
+    try {
+      const parsed = JSON.parse(match[1] ?? "") as { "@type"?: string | string[] };
+      const value = parsed["@type"];
+      if (Array.isArray(value)) types.push(...value);
+      else if (typeof value === "string") types.push(value);
+    } catch {
+      // Ignore non-JSON script bodies.
+    }
+  }
+  return types;
+}
+
+function decode(value: string): string {
+  return value
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
 
 async function fetchHtml(pathname: string): Promise<{
   status: number;

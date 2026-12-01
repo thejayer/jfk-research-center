@@ -6,12 +6,14 @@ import { OpenQuestionsArticleBody } from "@/components/open-questions/article-bo
 import { OpenQuestionsTopicCardLink } from "@/components/open-questions/topic-card";
 import { TENSION_ORDER, tensionLabel } from "@/components/open-questions/tension-labels";
 import { formatNumber } from "@/lib/format";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/open-questions",
   title: "Open Questions",
   description:
     "Unresolved threads, contradictions, and redaction patterns in the JFK Assassination Records Collection, surfaced across every record the warehouse indexes.",
-};
+});
 
 export const dynamic = "force-dynamic";
 

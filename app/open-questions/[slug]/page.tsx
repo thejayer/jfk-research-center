@@ -17,6 +17,7 @@ import {
 import { formatNumber } from "@/lib/format";
 import layout from "@/components/ui/two-column.module.css";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
+import { notFoundMetadata, publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -27,11 +28,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const data = await fetchOpenQuestionsTopic(slug);
-  if (!data) return { title: "Open Questions not found" };
-  return {
+  if (!data) return notFoundMetadata();
+  return publicPageMetadata({
+    path: `/open-questions/${encodeURIComponent(slug)}`,
     title: `Open Questions: ${data.title}`,
     description: `Unresolved threads and contradictions in the ${data.title} records of the JFK Assassination Records Collection.`,
-  };
+  });
 }
 
 export default async function OpenQuestionsTopicPage({

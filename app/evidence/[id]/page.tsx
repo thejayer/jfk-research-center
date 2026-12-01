@@ -8,6 +8,7 @@ import { ResearchContextPanel } from "@/components/research/research-context-pan
 import { SaveResearchButton } from "@/components/research/save-research-button";
 import { formatDate, formatNumber } from "@/lib/format";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
+import { notFoundMetadata, publicPageMetadata } from "@/lib/seo";
 import styles from "@/components/evidence/evidence-workspace.module.css";
 
 export const dynamic = "force-dynamic";
@@ -36,11 +37,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const data = await fetchPhysicalEvidenceItem(id);
-  if (!data) return { title: "Evidence item not found" };
-  return {
+  if (!data) return notFoundMetadata();
+  return publicPageMetadata({
+    path: data.href,
     title: data.shortName,
     description: data.shortDescription,
-  };
+  });
 }
 
 export default async function EvidenceItemPage({

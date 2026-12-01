@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CorrectionsForm } from "@/components/corrections/corrections-form";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/corrections",
   title: "Report a correction",
   description:
     "Flag a factual error in an entity bio, timeline event, AI summary, or document on the JFK Research Center.",
-};
+});
 
 const SURFACES: Array<{ value: string; label: string }> = [
   { value: "entity_bio", label: "Entity biography" },

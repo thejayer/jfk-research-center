@@ -15,14 +15,16 @@ import {
   StatGrid,
   type AboutNavItem,
 } from "../about-components";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/about/methodology",
   title: "Methodology",
   description:
     "How the JFK Research Center ingests, indexes, and generates analysis over the JFK Assassination Records Collection.",
-};
+});
 
 const NAV_ITEMS: AboutNavItem[] = [
   {

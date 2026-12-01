@@ -10,14 +10,16 @@ import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { formatNumber } from "@/lib/format";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/established-facts",
   title: "Established Facts",
   description:
     "Catalog of settled and well-supported findings in the JFK assassination case, drawn from the Warren Commission, HSCA, Church Committee, ARRB, and independent review panels.",
-};
+});
 
 const CONFIDENCE_ORDER: EstablishedFactConfidence[] = [
   "Settled",

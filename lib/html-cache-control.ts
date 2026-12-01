@@ -1,5 +1,5 @@
 /**
- * Cache-Control for anonymous entity and document HTML.
+ * Cache-Control for anonymous entity, document, and topic HTML.
  *
  * This module is imported by Edge middleware, so it must stay free of
  * Node builtins (http, fs, and similar) and of next/headers.
@@ -11,13 +11,14 @@
  * renders stay no-store.
  *
  * Values for complete HTML:
- *   s-maxage=3600 — origin is revalidated at most hourly. Entity/document
- *     HTML only changes when curated warehouse tables are rebuilt.
+ *   s-maxage=3600 — origin is revalidated at most hourly. Entity/document/
+ *     topic HTML only changes when curated warehouse tables are rebuilt.
  *   stale-while-revalidate=86400 — recrawls can keep hitting CDN for a
  *     day after expiry while one origin refresh runs in the background.
  *
- * Do not apply the public header to /api/*, /admin, cookie/auth
- * responses, 404s, 5xx, or degraded entity pages.
+ * Do not apply the public header to /api/*, /admin, /search, cookie/auth
+ * responses, 404s, 5xx, or degraded entity pages. Homepage HTML stays
+ * no-store while it is force-dynamic.
  */
 
 export const PUBLIC_HTML_CACHE_CONTROL =
@@ -40,32 +41,39 @@ export type DocumentHtmlCacheInput = {
   document: object | null;
 };
 
+export type TopicHtmlCacheInput = {
+  fetchStatus: "fulfilled" | "rejected";
+  topic: object | null;
+};
+
 /**
- * Shared-cache header for a completed anonymous entity/document page, or
- * null when the path is not HTML that may ever be stored by Cloud CDN.
+ * Shared-cache header for a completed anonymous entity/document/topic page,
+ * or null when the path is not HTML that may ever be stored by Cloud CDN.
  */
 export function publicHtmlCacheControl(pathname: string): string | null {
-  return isEntityOrDocumentHtmlPath(pathname)
+  return isPublicArchivalHtmlPath(pathname)
     ? PUBLIC_HTML_CACHE_CONTROL
     : null;
 }
 
 /**
- * Middleware default for entity/document HTML: never public, because the
+ * Middleware default for archival HTML: never public, because the
  * status and completeness are not known yet.
  */
 export function middlewareHtmlCacheControl(pathname: string): string | null {
-  return isEntityOrDocumentHtmlPath(pathname)
+  return isPublicArchivalHtmlPath(pathname)
     ? PRIVATE_NO_STORE_CACHE_CONTROL
     : null;
 }
 
-export function isEntityOrDocumentHtmlPath(pathname: string): boolean {
+export function isPublicArchivalHtmlPath(pathname: string): boolean {
   if (pathname.startsWith("/api/") || pathname === "/api") return false;
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return false;
+  if (pathname === "/search" || pathname.startsWith("/search/")) return false;
   return (
     pathMatchesPrefix(pathname, "/entity") ||
-    pathMatchesPrefix(pathname, "/document")
+    pathMatchesPrefix(pathname, "/document") ||
+    pathMatchesPrefix(pathname, "/topic")
   );
 }
 
@@ -119,6 +127,32 @@ export function decideDocumentHtmlCache(input: DocumentHtmlCacheInput): {
     };
   }
   if (!input.document) {
+    return {
+      action: "not-found",
+      kind: "not-found",
+      cacheControl: htmlCacheControlForPage("not-found"),
+    };
+  }
+  return {
+    action: "render",
+    kind: "complete",
+    cacheControl: htmlCacheControlForPage("complete"),
+  };
+}
+
+export function decideTopicHtmlCache(input: TopicHtmlCacheInput): {
+  action: "render" | "not-found" | "error";
+  kind: HtmlPageCacheKind;
+  cacheControl: string;
+} {
+  if (input.fetchStatus === "rejected") {
+    return {
+      action: "error",
+      kind: "error",
+      cacheControl: htmlCacheControlForPage("error"),
+    };
+  }
+  if (!input.topic) {
     return {
       action: "not-found",
       kind: "not-found",

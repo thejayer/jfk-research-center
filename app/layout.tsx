@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Shell } from "@/components/layout/shell";
+import { JsonLd } from "@/components/seo/json-ld";
+import { PUBLIC_SITE_ORIGIN, SITE_NAME } from "@/lib/constants";
+import { SITE_DESCRIPTION, websiteJsonLd } from "@/lib/seo";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -10,17 +13,22 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: "JFK Research Center",
-    template: "%s · JFK Research Center",
+    default: SITE_NAME,
+    template: `%s · ${SITE_NAME}`,
   },
-  description:
-    "An editorial archive for researching the assassination of President John F. Kennedy, built on records from the U.S. National Archives Catalog.",
-  metadataBase: new URL("https://researchjfk.ai"),
+  description: SITE_DESCRIPTION,
+  metadataBase: new URL(PUBLIC_SITE_ORIGIN),
   openGraph: {
-    title: "JFK Research Center",
-    description:
-      "Search, browse, and read primary-source records related to the assassination of President John F. Kennedy.",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
     type: "website",
+    siteName: SITE_NAME,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
   },
   icons: {
     icon: "/favicon.svg",
@@ -59,6 +67,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
+        <JsonLd data={websiteJsonLd()} />
         <Shell>{children}</Shell>
       </body>
     </html>

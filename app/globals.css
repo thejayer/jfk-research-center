@@ -167,6 +167,18 @@ a:hover {
   text-underline-offset: 2px;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Prose contexts: WCAG 2.2 requires a non-color affordance that
    distinguishes links from surrounding text. Paragraphs, note boxes,
    muted descriptive rows, list items, and the dealey disclaimer all

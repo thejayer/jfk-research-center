@@ -69,3 +69,54 @@ export function setHtmlResponseCacheControl(cacheControl: string): boolean {
   store.res.setHeader("Cache-Control", cacheControl);
   return true;
 }
+
+/**
+ * Pin the HTTP status before Next.js flushes a successful page render.
+ * Used for missing archival records: render the 404 UI as HTML (so crawlers
+ * see the heading) without throwing notFound(), which in this App Router
+ * setup sends the body as an RSC payload with no <h1>.
+ */
+export function setHtmlResponseStatus(status: number): boolean {
+  const store = htmlCacheGlobal().als.getStore();
+  if (!store || store.res.headersSent) return false;
+  lockResponseStatus(store.res, status);
+  return true;
+}
+
+type LockedResponse = ServerResponse & { __jfkLockedStatus?: number };
+
+function lockResponseStatus(res: ServerResponse, status: number): void {
+  const locked = res as LockedResponse;
+  if (locked.__jfkLockedStatus != null) {
+    locked.__jfkLockedStatus = status;
+    if (status === 404) locked.statusMessage = "Not Found";
+    return;
+  }
+  locked.__jfkLockedStatus = status;
+  locked.statusCode = status;
+  if (status === 404) locked.statusMessage = "Not Found";
+
+  Object.defineProperty(res, "statusCode", {
+    configurable: true,
+    enumerable: true,
+    get: () => locked.__jfkLockedStatus ?? status,
+    set: (next: number) => {
+      if (typeof next === "number" && next >= 500) {
+        locked.__jfkLockedStatus = next;
+      }
+    },
+  });
+
+  const originalWriteHead = res.writeHead.bind(res);
+  res.writeHead = ((
+    defaultStatus?: unknown,
+    ...rest: unknown[]
+  ) => {
+    const current = locked.__jfkLockedStatus ?? status;
+    if (typeof defaultStatus === "number") {
+      const next = defaultStatus >= 500 ? defaultStatus : current;
+      return originalWriteHead(next, ...(rest as []));
+    }
+    return originalWriteHead(defaultStatus as never, ...(rest as []));
+  }) as ServerResponse["writeHead"];
+}

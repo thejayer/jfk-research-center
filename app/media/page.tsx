@@ -16,14 +16,16 @@ import {
 } from "@/components/media/media-asset-card";
 import { Badge } from "@/components/ui/badge";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/media",
   title: "Official media",
   description:
     "Rights-aware index of official JFK Library photographs and media candidates for the JFK Research Center.",
-};
+});
 
 const storageKeys = [
   "metadata_only",

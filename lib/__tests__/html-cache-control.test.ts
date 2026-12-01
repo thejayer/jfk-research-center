@@ -7,6 +7,7 @@ import {
   PUBLIC_HTML_CACHE_CONTROL,
   decideDocumentHtmlCache,
   decideEntityHtmlCache,
+  decideTopicHtmlCache,
   htmlCacheControlForPage,
   middlewareHtmlCacheControl,
   publicHtmlCacheControl,
@@ -38,6 +39,9 @@ describe("public HTML cache-control", () => {
       PUBLIC_HTML_CACHE_CONTROL,
     );
     expect(publicHtmlCacheControl("/document/124-10190-10075")).toBe(
+      PUBLIC_HTML_CACHE_CONTROL,
+    );
+    expect(publicHtmlCacheControl("/topic/warren-commission")).toBe(
       PUBLIC_HTML_CACHE_CONTROL,
     );
   });
@@ -75,6 +79,16 @@ describe("HTML page Cache-Control after the outcome is known", () => {
       kind: "complete",
       cacheControl: PUBLIC_HTML_CACHE_CONTROL,
     });
+    expect(
+      decideTopicHtmlCache({
+        fetchStatus: "fulfilled",
+        topic: { slug: "warren-commission" },
+      }),
+    ).toEqual({
+      action: "render",
+      kind: "complete",
+      cacheControl: PUBLIC_HTML_CACHE_CONTROL,
+    });
   });
 
   it("keeps 404 HTML private, no-store", () => {
@@ -95,6 +109,13 @@ describe("HTML page Cache-Control after the outcome is known", () => {
       kind: "not-found",
       cacheControl: PRIVATE_NO_STORE_CACHE_CONTROL,
     });
+    expect(
+      decideTopicHtmlCache({ fetchStatus: "fulfilled", topic: null }),
+    ).toEqual({
+      action: "not-found",
+      kind: "not-found",
+      cacheControl: PRIVATE_NO_STORE_CACHE_CONTROL,
+    });
   });
 
   it("keeps 5xx HTML private, no-store", () => {
@@ -108,6 +129,13 @@ describe("HTML page Cache-Control after the outcome is known", () => {
     });
     expect(
       decideDocumentHtmlCache({ fetchStatus: "rejected", document: null }),
+    ).toEqual({
+      action: "error",
+      kind: "error",
+      cacheControl: PRIVATE_NO_STORE_CACHE_CONTROL,
+    });
+    expect(
+      decideTopicHtmlCache({ fetchStatus: "rejected", topic: null }),
     ).toEqual({
       action: "error",
       kind: "error",
@@ -175,6 +203,9 @@ describe("bundle boundaries for HTML cache-control", () => {
     expect(helper).not.toContain("rememberHtmlCacheControl");
     expect(helper).not.toContain("pendingHtmlCacheControl");
     expect(middlewareSource).toContain('from "@/lib/html-cache-control"');
+    expect(middlewareSource).toContain('"/document/:path*"');
+    expect(middlewareSource).toContain('"/entity/:path*"');
+    expect(middlewareSource).toContain('"/topic/:path*"');
     expect(middlewareSource).not.toContain("html-cache-control-apply");
     expect(middlewareSource).not.toContain("html-cache-control-response");
     expect(middlewareSource).not.toContain("html-cache-control-node-patch");
@@ -184,6 +215,9 @@ describe("bundle boundaries for HTML cache-control", () => {
     expect(response).toContain("AsyncResource");
     expect(response).toContain("globalThis");
     expect(response).toContain("__jfkHtmlCacheControl");
+    expect(response).toContain("setHtmlResponseStatus");
+    expect(apply).toContain("applyHtmlNotFoundResponse");
+    expect(apply).toContain("unstable_noStore");
     expect(response).not.toContain("ServerResponse.prototype");
     expect(instrumentation).not.toMatch(/from ["']node:http["']/);
     expect(instrumentation).not.toMatch(/from ["']http["']/);
@@ -199,7 +233,7 @@ describe("bundle boundaries for HTML cache-control", () => {
   });
 });
 
-describe("entity and document HTML routes", () => {
+describe("entity, document, and topic HTML routes", () => {
   const entityPage = readFileSync(
     path.join(process.cwd(), "app/entity/[slug]/page.tsx"),
     "utf8",
@@ -208,10 +242,15 @@ describe("entity and document HTML routes", () => {
     path.join(process.cwd(), "app/document/[id]/page.tsx"),
     "utf8",
   );
+  const topicPage = readFileSync(
+    path.join(process.cwd(), "app/topic/[slug]/page.tsx"),
+    "utf8",
+  );
 
   it.each([
     ["entity", entityPage],
     ["document", documentPage],
+    ["topic", topicPage],
   ])("%s HTML applies Cache-Control only after the outcome is known", (
     _label,
     source,
@@ -227,13 +266,25 @@ describe("entity and document HTML routes", () => {
   it("entity HTML treats a rejected fetch as 5xx and a missing slug as 404", () => {
     expect(entityPage).toContain('applyHtmlPageCacheControl("error")');
     expect(entityPage).toContain("decideEntityHtmlCache");
+    expect(entityPage).toContain("applyHtmlNotFoundResponse");
+    expect(entityPage).toContain("ArchiveNotFound");
     expect(entityPage).toContain("notFound()");
   });
 
   it("document HTML throws on a rejected fetch instead of caching it as 404", () => {
     expect(documentPage).toContain("decideDocumentHtmlCache");
     expect(documentPage).toContain("throw documentResult.reason");
+    expect(documentPage).toContain("applyHtmlNotFoundResponse");
+    expect(documentPage).toContain("ArchiveNotFound");
     expect(documentPage).toContain("notFound()");
+  });
+
+  it("topic HTML treats a rejected fetch as 5xx and a missing slug as 404", () => {
+    expect(topicPage).toContain('applyHtmlPageCacheControl("error")');
+    expect(topicPage).toContain("decideTopicHtmlCache");
+    expect(topicPage).toContain("applyHtmlNotFoundResponse");
+    expect(topicPage).toContain("ArchiveNotFound");
+    expect(topicPage).toContain("notFound()");
   });
 
   it("does not stream a loading shell above the 404 / cache decision", () => {
@@ -243,22 +294,32 @@ describe("entity and document HTML routes", () => {
     expect(
       existsSync(path.join(process.cwd(), "app/document/[id]/loading.tsx")),
     ).toBe(false);
+    expect(
+      existsSync(path.join(process.cwd(), "app/topic/[slug]/loading.tsx")),
+    ).toBe(false);
   });
 });
 
 describe("middleware Cache-Control on public HTML", () => {
-  it("defaults entity and document HTML to no-store before the status is known", async () => {
+  it("defaults entity, document, and topic HTML to no-store before the status is known", async () => {
     const entity = await middleware(htmlRequest("/entity/oswald"));
     const document = await middleware(
       htmlRequest("/document/124-10190-10075"),
     );
+    const topic = await middleware(htmlRequest("/topic/warren-commission"));
     expect(entity.headers.get("cache-control")).toBe(
       PRIVATE_NO_STORE_CACHE_CONTROL,
     );
     expect(document.headers.get("cache-control")).toBe(
       PRIVATE_NO_STORE_CACHE_CONTROL,
     );
+    expect(topic.headers.get("cache-control")).toBe(
+      PRIVATE_NO_STORE_CACHE_CONTROL,
+    );
     expect(middlewareHtmlCacheControl("/entity/oswald")).toBe(
+      PRIVATE_NO_STORE_CACHE_CONTROL,
+    );
+    expect(middlewareHtmlCacheControl("/topic/cia")).toBe(
       PRIVATE_NO_STORE_CACHE_CONTROL,
     );
   });

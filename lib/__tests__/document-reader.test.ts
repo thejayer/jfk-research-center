@@ -110,7 +110,7 @@ describe("document page fetch alignment", () => {
     expect(metadata).toContain("searchParams");
     expect(metadata).toContain("parseChunkParam(resolvedSearchParams.chunk)");
     expect(metadata).toContain("fetchDocument(id, parseChunkParam");
-    expect(metadata).toContain("displayDocumentTitle");
+    expect(metadata).toContain("documentSeoMetadata");
     expect(source).toContain("fetchDocument(id, requestedChunk)");
   });
 

@@ -6,14 +6,16 @@ import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { formatNumber } from "@/lib/format";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/bibliography",
   title: "Bibliography",
   description:
     "Allowlisted citation registry for primary-source and reference works the site draws from, with Bluebook, Chicago, and APA formats for each.",
-};
+});
 
 const TYPE_LABEL: Record<CitationType, string> = {
   WC: "Warren Commission",
