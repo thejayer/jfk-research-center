@@ -53,8 +53,9 @@ Initial rate windows:
 These are starting points, not contractual public quotas.
 
 Production also keeps the existing Cloud Run / middleware cost gates and Cloud
-Armor throttle on `/api/v1/documents`. Those sit in front of this layer; do
-not remove them.
+Armor (`jfk-search-armor` p803 meta-webindexer throttle and p900
+search/document/entity path throttle; see `docs/cloud-armor.md`). Those sit in
+front of this layer; do not remove Cloud Armor or the load balancer.
 
 ## Key Model
 

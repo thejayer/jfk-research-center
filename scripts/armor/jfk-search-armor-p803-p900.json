@@ -1,0 +1,41 @@
+{
+  "policy": "jfk-search-armor",
+  "project": "jfk-vault",
+  "appliedLiveAt": "2026-12-01T10:06:00-06:00",
+  "appliedLiveNote": "Exact live Cloud Armor rules for the scope-4 sync. Applied live on policy jfk-search-armor (project jfk-vault) at 10:06 AM CT Dec 1 2026. This JSON is a repo sync of those two rules only. Do not apply from CI. Do not invent other priorities. Do not delete the policy, backend, or HTTPS load balancer.",
+  "ssrJa4Exclusions": [
+    "t13d5912h1_a33745022dd6_dbd39dd1d406",
+    "t13d5911h1_a33745022dd6_1f22a2ca17c4"
+  ],
+  "rules": {
+    "803": {
+      "priority": 803,
+      "action": "throttle",
+      "rateLimit": {
+        "count": 2,
+        "intervalSec": 60
+      },
+      "enforceOnKey": "TLS_JA4_FINGERPRINT",
+      "exceedAction": "deny(429)",
+      "conformAction": "allow",
+      "preview": false,
+      "description": "Throttle meta-webindexer / JA4 t13d3111h2_e8f1e7e78f70_5ac7197df9d2 at 2/60s. Exclude facebookexternalhit, Cloud Run SSR JA4s, and HTTP/3 q13d0312h3_ prefix. Applied live 2026-12-01 10:06 CT.",
+      "expression": "(request.headers['user-agent'].lower().contains('meta-webindexer') || origin.tls_ja4_fingerprint == 't13d3111h2_e8f1e7e78f70_5ac7197df9d2') && !request.headers['user-agent'].lower().contains('facebookexternalhit') && origin.tls_ja4_fingerprint != 't13d5912h1_a33745022dd6_dbd39dd1d406' && origin.tls_ja4_fingerprint != 't13d5911h1_a33745022dd6_1f22a2ca17c4' && !origin.tls_ja4_fingerprint.startsWith('q13d0312h3_')"
+    },
+    "900": {
+      "priority": 900,
+      "action": "throttle",
+      "rateLimit": {
+        "count": 20,
+        "intervalSec": 60
+      },
+      "enforceOnKey": "TLS_JA4_FINGERPRINT",
+      "exceedAction": "deny(429)",
+      "conformAction": "allow",
+      "preview": false,
+      "description": "JA4 throttle 20/60s on search/document/evidence/entity/topic/timeline HTML+API. Exclude Cloud Run SSR JA4s. Path regex synced live 2026-12-01 10:06 CT.",
+      "pathRegex": "^/api/search|^/api/document|^/api/evidence|^/api/entity|^/search|^/document|^/evidence|^/entity|^/entities|^/topic|^/topics|^/timeline",
+      "expression": "request.path.matches('^/api/search|^/api/document|^/api/evidence|^/api/entity|^/search|^/document|^/evidence|^/entity|^/entities|^/topic|^/topics|^/timeline') && origin.tls_ja4_fingerprint != 't13d5912h1_a33745022dd6_dbd39dd1d406' && origin.tls_ja4_fingerprint != 't13d5911h1_a33745022dd6_1f22a2ca17c4'"
+    }
+  }
+}
