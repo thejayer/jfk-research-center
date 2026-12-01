@@ -3,12 +3,14 @@ import Link from "next/link";
 import { RESEARCH_PATHS } from "@/lib/research-paths";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/research-paths",
   title: "Research paths",
   description:
     "Curated starting points through the JFK Research Center: Oswald, Ruby, FBI records, Warren Commission, and CE 399.",
-};
+});
 
 export default function ResearchPathsPage() {
   return (

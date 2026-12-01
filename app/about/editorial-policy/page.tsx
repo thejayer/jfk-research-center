@@ -11,14 +11,16 @@ import {
   StatGrid,
   type AboutNavItem,
 } from "../about-components";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/about/editorial-policy",
   title: "Editorial policy",
   description:
     "The editorial posture of the JFK Research Center: neutrality, source allowlist, AI disclosure, and corrections process.",
-};
+});
 
 const NAV_ITEMS: AboutNavItem[] = [
   {

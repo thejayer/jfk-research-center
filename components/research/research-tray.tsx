@@ -93,13 +93,13 @@ export function ResearchTray() {
         type="button"
         className="research-tray-trigger"
         aria-label={`Research tray, ${savedItemLabel}`}
-        aria-controls="research-tray-dialog"
+        aria-controls={open ? "research-tray-dialog" : undefined}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
         <BookmarkIcon />
-        <span>Research tray</span>
+        <span>Research tray </span>
         <strong aria-hidden="true">{mounted ? items.length : 0}</strong>
       </button>
 
@@ -137,7 +137,7 @@ export function ResearchTray() {
 
             {items.length > 0 ? (
               <>
-                <div className="research-tray-summary" aria-label="Saved item counts">
+                <div className="research-tray-summary" role="group" aria-label="Saved item counts">
                   {Array.from(counts.entries()).map(([type, count]) => (
                     <span key={type}>
                       {savedResearchTypeLabel(type)}{" "}

@@ -29,22 +29,18 @@ import { ResearchHistoryTracker } from "@/components/research/research-history-t
 import { MediaAssetCard } from "@/components/media/media-asset-card";
 import styles from "@/components/search/search-workspace.module.css";
 import { isSemanticSearchDisabled } from "@/lib/cost-controls";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/search",
   title: "Search",
   description:
     "Search JFK record titles, descriptions, and the ABBYY OCR subset of the indexed collection.",
-  robots: {
-    index: false,
-    follow: false,
-    googleBot: {
-      index: false,
-      follow: false,
-    },
-  },
-};
+  index: false,
+  follow: false,
+});
 
 export default async function SearchPage({
   searchParams,
@@ -346,7 +342,7 @@ function SearchHero({
             and open-question lanes without losing the query or active filters.{" "}
             {ocrCoverageSentence(manifest)}
           </p>
-          <div className={styles.heroActions} aria-label="Suggested searches">
+          <div className={styles.heroActions} role="group" aria-label="Suggested searches">
             <span className="muted">Try</span>
             {quickLinks.map(([label, href]) => (
               <Link key={href} href={href} className={styles.quickLink}>

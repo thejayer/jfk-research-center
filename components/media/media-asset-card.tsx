@@ -51,7 +51,7 @@ export function MediaAssetCard({
         overflow: "hidden",
       }}
     >
-      <Link href={href} aria-label={`Open ${asset.title}`} style={previewStyle}>
+      <Link href={href} style={previewStyle}>
         {asset.localImagePath ? (
           <img
             src={asset.localImagePath}
@@ -80,6 +80,7 @@ export function MediaAssetCard({
             </div>
           </div>
         )}
+        <span className="sr-only">{asset.title}</span>
       </Link>
       <div style={{ padding: compact ? 14 : 16, display: "grid", gap: 11 }}>
         <MediaStatusBadges asset={asset} />

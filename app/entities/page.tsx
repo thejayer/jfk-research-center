@@ -4,14 +4,16 @@ import { EntityExplorer } from "@/components/entities/entity-explorer";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LinkButton } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/entities",
   title: "Entities",
   description:
     "People and organizations whose records structure every JFK inquiry: defendants, investigators, witnesses, and the agencies that hold the files.",
-};
+});
 
 export default async function EntitiesIndexPage() {
   const entities = await fetchEntities();

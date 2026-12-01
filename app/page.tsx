@@ -12,9 +12,17 @@ import { SearchBar } from "@/components/search/search-bar";
 import { formatDate, formatNumber } from "@/lib/format";
 import { RESEARCH_PATHS } from "@/lib/research-paths";
 import { ContinueResearchPanel } from "@/components/research/continue-research-panel";
+import { publicPageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
+import { SITE_NAME } from "@/lib/constants";
 import styles from "./home.module.css";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = publicPageMetadata({
+  path: "/",
+  title: { absolute: SITE_NAME },
+  description: SITE_DESCRIPTION,
+});
 
 export default async function HomePage() {
   const [homeResult, timelineResult] = await Promise.allSettled([
@@ -90,7 +98,7 @@ function HomepageHero() {
             />
           </div>
 
-          <div className={styles.heroChips} aria-label="Suggested searches">
+          <div className={styles.heroChips} role="group" aria-label="Suggested searches">
             <span>Try</span>
             {suggestions.map(([label, href]) => (
               <Link key={href} href={href} className={styles.queryChip}>
@@ -273,7 +281,6 @@ function EntryRoutesSection({
             key={route.href}
             href={route.href}
             className={`surface-card ${styles.routeCard}`}
-            aria-label={`${route.action}: ${route.title}`}
           >
             <span className={styles.routeTop}>
               <span className="eyebrow">{route.label}</span>

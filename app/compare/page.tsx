@@ -7,16 +7,18 @@ import { formatDate } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LinkButton } from "@/components/ui/button";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 const DEFAULT_RECORD_ID = "oswald-201-file-vol1";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/compare",
   title: "Compare Releases",
   description:
     "Foundation view for comparing JFK record versions across public release sets.",
-};
+});
 
 export default async function ComparePage({
   searchParams,

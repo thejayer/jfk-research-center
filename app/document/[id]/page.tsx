@@ -23,8 +23,19 @@ import { buildDocumentReadingGuide } from "@/lib/document-reading-guide";
 import type { SavedResearchInput } from "@/lib/saved-research";
 import { findTimelineEventsForDocument } from "@/lib/timeline-source-bridge";
 import { findRelatedMediaAssets } from "@/lib/media-assets";
-import { applyHtmlPageCacheControl } from "@/lib/html-cache-control-apply";
+import { ArchiveNotFound } from "@/components/layout/archive-not-found";
+import {
+  applyHtmlNotFoundResponse,
+  applyHtmlPageCacheControl,
+} from "@/lib/html-cache-control-apply";
 import { decideDocumentHtmlCache } from "@/lib/html-cache-control";
+import { JsonLd } from "@/components/seo/json-ld";
+import {
+  breadcrumbListJsonLd,
+  documentJsonLd,
+  documentSeoMetadata,
+  notFoundMetadata,
+} from "@/lib/seo";
 import styles from "@/components/documents/document-reader.module.css";
 
 // Public archival HTML. CDN may reuse the page for an hour; recrawls can
@@ -46,11 +57,8 @@ export async function generateMetadata({
   const { id } = await params;
   const resolvedSearchParams = await searchParams;
   const data = await fetchDocument(id, parseChunkParam(resolvedSearchParams.chunk));
-  if (!data) return { title: "Document not found" };
-  return {
-    title: displayDocumentTitle(data.document),
-    description: data.document.description ?? undefined,
-  };
+  if (!data) return notFoundMetadata();
+  return documentSeoMetadata(data.document);
 }
 
 export default async function DocumentPage({
@@ -73,12 +81,18 @@ export default async function DocumentPage({
     document:
       documentResult.status === "fulfilled" ? documentResult.value : null,
   });
-  applyHtmlPageCacheControl(cache.kind);
-  if (documentResult.status === "rejected") throw documentResult.reason;
+  if (documentResult.status === "rejected") {
+    applyHtmlPageCacheControl("error");
+    throw documentResult.reason;
+  }
   const data = documentResult.value;
   const timeline = timelineResult.status === "fulfilled" ? timelineResult.value : null;
   const media = mediaResult.status === "fulfilled" ? mediaResult.value : null;
-  if (!data) notFound();
+  if (!data) {
+    if (!applyHtmlNotFoundResponse()) notFound();
+    return <ArchiveNotFound />;
+  }
+  applyHtmlPageCacheControl(cache.kind);
   const timelineEvents = timeline
     ? findTimelineEventsForDocument(timeline.events, data.document)
     : [];
@@ -111,6 +125,15 @@ export default async function DocumentPage({
 
   return (
     <div className={`container ${styles.page}`}>
+      <JsonLd
+        data={[
+          breadcrumbListJsonLd([
+            { name: "Home", path: "/" },
+            { name: displayDocumentTitle(data.document), path: data.document.href },
+          ]),
+          documentJsonLd(data.document),
+        ]}
+      />
       <ResearchHistoryTracker
         item={researchItem}
       />

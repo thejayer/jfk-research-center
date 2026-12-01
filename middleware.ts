@@ -98,9 +98,13 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith("/admin/") ||
     pathname.startsWith("/api/admin/");
   if (!isAdmin) {
-    return costSignals
-      ? nextResponseWithCostSignals(req, costSignals)
-      : NextResponse.next();
+    if (costSignals) return nextResponseWithCostSignals(req, costSignals);
+    const response = NextResponse.next();
+    const htmlCacheControl = middlewareHtmlCacheControl(pathname);
+    if (htmlCacheControl) {
+      response.headers.set("cache-control", htmlCacheControl);
+    }
+    return response;
   }
 
   const isLogin =

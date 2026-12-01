@@ -4,14 +4,16 @@ import { fetchPhysicalEvidenceIndex } from "@/lib/api-client";
 import type { PhysicalEvidenceCategory } from "@/lib/api-types";
 import { formatNumber } from "@/lib/format";
 import styles from "@/components/evidence/evidence-workspace.module.css";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/evidence",
   title: "Physical evidence",
   description:
     "Catalog of the physical evidence in the JFK assassination case, including ballistic, firearm, photographic, medical, documentary, clothing, and environmental items.",
-};
+});
 
 const CATEGORY_LABELS: Record<PhysicalEvidenceCategory, string> = {
   ballistic: "Ballistic",

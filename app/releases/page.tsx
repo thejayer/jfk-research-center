@@ -14,14 +14,16 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { SourceReliabilityBadge } from "@/components/research/source-reliability-badge";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/releases",
   title: "Release Explorer",
   description:
     "Browse JFK Assassination Records release batches by year, corpus status, source links, and representative records.",
-};
+});
 
 type ReleasesSearchParams = Record<string, string | string[] | undefined>;
 

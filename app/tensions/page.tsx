@@ -14,12 +14,14 @@ import {
 } from "@/components/open-questions/tension-labels";
 import { SourceReliabilityBadge } from "@/components/research/source-reliability-badge";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/tensions",
   title: "Tension Map",
   description:
     "A neutral map of contradictions, timing issues, record gaps, and unresolved research leads in the JFK Research Center archive.",
-};
+});
 
 export const dynamic = "force-dynamic";
 

@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ROADMAP, type RoadmapStatus } from "@/lib/roadmap";
 import { AboutHero, BackLink, ArrowRightIcon } from "../about-components";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/about/roadmap",
   title: "Roadmap",
   description:
     "Shipped, in-progress, and planned surfaces of the JFK Research Center.",
-};
+});
 
 const STATUS_LABEL: Record<RoadmapStatus, string> = {
   shipped: "Shipped",

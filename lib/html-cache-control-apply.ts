@@ -12,6 +12,7 @@ import {
 import {
   bindHtmlCacheControlContext,
   setHtmlResponseCacheControl,
+  setHtmlResponseStatus,
 } from "./html-cache-control-response";
 
 export function applyHtmlPageCacheControl(kind: HtmlPageCacheKind): string {
@@ -24,4 +25,20 @@ export function applyHtmlPageCacheControl(kind: HtmlPageCacheKind): string {
     );
   }
   return cacheControl;
+}
+
+/**
+ * Missing entity/document/topic records: keep HTTP 404 and no-store, but
+ * return the archive 404 UI from the page so the heading is in the HTML.
+ * Throws nothing; callers should `return <ArchiveNotFound />`.
+ */
+export function applyHtmlNotFoundResponse(): boolean {
+  applyHtmlPageCacheControl("not-found");
+  const applied = setHtmlResponseStatus(404);
+  if (!applied) {
+    console.error(
+      "[html-cache-control] HTTP 404 not applied (headers already sent or missing request context)",
+    );
+  }
+  return applied;
 }

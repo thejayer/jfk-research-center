@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { fetchDealeyPlazaWitnesses } from "@/lib/api-client";
 import { DealeyPlazaMap } from "@/components/dealey-plaza/dealey-plaza-map";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/dealey-plaza",
   title: "Dealey Plaza — interactive witness map",
   description:
     "Schematic map of 1963 Dealey Plaza with witness positions plotted from each witness's own statement. All reported shot origins are shown without color emphasis on any single hypothesis.",
-};
+});
 
 export default async function DealeyPlazaPage() {
   const data = await fetchDealeyPlazaWitnesses();

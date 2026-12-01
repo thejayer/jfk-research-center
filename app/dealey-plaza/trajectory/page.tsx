@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TrajectorySandbox } from "@/components/dealey-plaza/trajectory-sandbox";
 import { fetchHistoricalDealeyPlazaWitnesses } from "@/lib/api-client";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/dealey-plaza/trajectory",
   title: "Dealey Plaza, 1963 — reconstruction and trajectory sandbox",
   description:
     "Explore a source-informed 1963 Dealey Plaza reconstruction and compare provisional straight-line trajectory assumptions.",
-};
+});
 
 export default async function DealeyPlazaTrajectoryPage() {
   const historicalWitnessPayload = await fetchHistoricalDealeyPlazaWitnesses();

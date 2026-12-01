@@ -19,8 +19,27 @@ import layout from "@/components/ui/two-column.module.css";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
 import { RelatedMediaPanel } from "@/components/media/related-media-panel";
 import { findRelatedMediaAssets } from "@/lib/media-assets";
+import { ArchiveNotFound } from "@/components/layout/archive-not-found";
+import {
+  applyHtmlNotFoundResponse,
+  applyHtmlPageCacheControl,
+} from "@/lib/html-cache-control-apply";
+import { decideTopicHtmlCache } from "@/lib/html-cache-control";
+import { JsonLd } from "@/components/seo/json-ld";
+import {
+  breadcrumbListJsonLd,
+  notFoundMetadata,
+  publicPageMetadata,
+} from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Public archival HTML. CDN may reuse the page for an hour; recrawls can
+// keep a stale copy for a day. Shared caching is required so crawler
+// recrawls do not re-origin every request.
+//
+// No loading.tsx: a streaming shell would flush HTTP 200 / no-store before
+// fetchTopic finishes, so notFound() and the public Cache-Control header
+// could not be applied.
+export const revalidate = 3600;
 
 function hasTopicBody(topic: TopicDetail): boolean {
   return Boolean(topic.aiSummary || topic.aiArticle || topic.description);
@@ -33,18 +52,20 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   if (slug === "physical-evidence") {
-    return {
+    return publicPageMetadata({
+      path: "/evidence",
       title: "Physical Evidence",
       description:
         "Curated catalog of physical evidence in the JFK assassination case; see /evidence.",
-    };
+    });
   }
   const data = await fetchTopic(slug);
-  if (!data) return { title: "Topic not found" };
-  return {
+  if (!data) return notFoundMetadata();
+  return publicPageMetadata({
+    path: data.topic.href,
     title: data.topic.title,
     description: data.topic.summary,
-  };
+  });
 }
 
 export default async function TopicPage({
@@ -59,10 +80,21 @@ export default async function TopicPage({
     fetchTopic(slug),
     fetchMediaIndex(),
   ]);
-  if (topicResult.status === "rejected") throw topicResult.reason;
+  if (topicResult.status === "rejected") {
+    applyHtmlPageCacheControl("error");
+    throw topicResult.reason;
+  }
   const data = topicResult.value;
   const media = mediaResult.status === "fulfilled" ? mediaResult.value : null;
-  if (!data) notFound();
+  const cache = decideTopicHtmlCache({
+    fetchStatus: "fulfilled",
+    topic: data,
+  });
+  if (!data) {
+    if (!applyHtmlNotFoundResponse()) notFound();
+    return <ArchiveNotFound />;
+  }
+  applyHtmlPageCacheControl(cache.kind);
 
   const topicSearchHref = `/search?topic=${encodeURIComponent(data.topic.slug)}`;
   const archiveSearchHref = `/search?q=${encodeURIComponent(data.topic.title)}&mode=document`;
@@ -76,6 +108,13 @@ export default async function TopicPage({
 
   return (
     <div className="container" style={{ paddingBottom: 96 }}>
+      <JsonLd
+        data={breadcrumbListJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Topics", path: "/topics" },
+          { name: data.topic.title, path: data.topic.href },
+        ])}
+      />
       <ResearchHistoryTracker
         item={{
           type: "topic",

@@ -16,6 +16,7 @@ import {
 import { RelatedMediaPanel } from "@/components/media/related-media-panel";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { notFoundMetadata, publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -26,11 +27,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const asset = await fetchMediaAsset(id);
-  if (!asset) return { title: "Media asset not found" };
-  return {
+  if (!asset) return notFoundMetadata();
+  return publicPageMetadata({
+    path: mediaAssetHref(asset.id),
     title: asset.title,
     description: asset.description,
-  };
+  });
 }
 
 export default async function MediaAssetPage({

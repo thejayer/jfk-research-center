@@ -8,14 +8,16 @@ import { DallasView } from "@/components/timeline/dallas-view";
 import { ListView } from "@/components/timeline/list-view";
 import { ZoomableTimeline } from "@/components/timeline/zoomable-timeline";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
+  path: "/timeline",
   title: "Timeline",
   description:
     "Case-wide timeline from 1939 to present: Oswald biography, Cold War context, Nov 22-25 1963 hour-by-hour, investigative milestones, and declassification releases.",
-};
+});
 
 type View = "zoom" | "list" | "dallas";
 
