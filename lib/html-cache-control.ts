@@ -5,8 +5,10 @@
  * Node builtins (http, fs, and similar) and of next/headers.
  *
  * Middleware cannot see the eventual status, so it defaults those routes
- * to private, no-store. The page applies the public CDN header only after
- * a complete 200. 404, 5xx, and degraded renders stay no-store.
+ * to private, no-store. The page overwrites that header only after a
+ * complete 200, and only because these routes are non-streaming (no
+ * loading.tsx / Suspense above the decision). 404, 5xx, and degraded
+ * renders stay no-store.
  *
  * Values for complete HTML:
  *   s-maxage=3600 — origin is revalidated at most hourly. Entity/document
@@ -17,8 +19,6 @@
  * Do not apply the public header to /api/*, /admin, cookie/auth
  * responses, 404s, 5xx, or degraded entity pages.
  */
-
-import { JFK_REQUEST_ID_HEADER } from "./cost-request";
 
 export const PUBLIC_HTML_CACHE_CONTROL =
   "public, s-maxage=3600, stale-while-revalidate=86400";
@@ -39,8 +39,6 @@ export type DocumentHtmlCacheInput = {
   fetchStatus: "fulfilled" | "rejected";
   document: object | null;
 };
-
-const pendingHtmlCacheControl = new Map<string, string>();
 
 /**
  * Shared-cache header for a completed anonymous entity/document page, or
@@ -132,37 +130,6 @@ export function decideDocumentHtmlCache(input: DocumentHtmlCacheInput): {
     kind: "complete",
     cacheControl: htmlCacheControlForPage("complete"),
   };
-}
-
-export function rememberHtmlCacheControl(
-  requestId: string,
-  cacheControl: string,
-): void {
-  if (!requestId) return;
-  pendingHtmlCacheControl.set(requestId, cacheControl);
-}
-
-export function peekHtmlCacheControl(
-  requestId: string | undefined | null,
-): string | undefined {
-  if (!requestId) return undefined;
-  return pendingHtmlCacheControl.get(requestId);
-}
-
-export function clearHtmlCacheControl(
-  requestId: string | undefined | null,
-): void {
-  if (!requestId) return;
-  pendingHtmlCacheControl.delete(requestId);
-}
-
-export function requestIdFromNodeHeaders(
-  headers: Record<string, unknown> | undefined,
-): string | undefined {
-  const raw = headers?.[JFK_REQUEST_ID_HEADER];
-  if (typeof raw === "string" && raw) return raw;
-  if (Array.isArray(raw) && typeof raw[0] === "string") return raw[0];
-  return undefined;
 }
 
 function pathMatchesPrefix(pathname: string, prefix: string): boolean {

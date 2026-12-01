@@ -1,25 +1,27 @@
 /**
- * Server-only: records Cache-Control after an entity/document HTML
+ * Server-only: writes Cache-Control after an entity/document HTML
  * render outcome is known. Do not import this from middleware or client
- * components — it uses `next/headers` and the Node http patch.
+ * components — it uses Node's http.Server request context.
  */
 
 import "server-only";
-import { headers } from "next/headers";
-import { JFK_REQUEST_ID_HEADER } from "./cost-request";
 import {
   htmlCacheControlForPage,
-  rememberHtmlCacheControl,
   type HtmlPageCacheKind,
 } from "./html-cache-control";
-import { ensureHtmlCacheControlPatch } from "./html-cache-control-node-patch";
+import {
+  bindHtmlCacheControlContext,
+  setHtmlResponseCacheControl,
+} from "./html-cache-control-response";
 
-export async function applyHtmlPageCacheControl(
-  kind: HtmlPageCacheKind,
-): Promise<string> {
-  ensureHtmlCacheControlPatch();
+export function applyHtmlPageCacheControl(kind: HtmlPageCacheKind): string {
+  bindHtmlCacheControlContext();
   const cacheControl = htmlCacheControlForPage(kind);
-  const requestId = (await headers()).get(JFK_REQUEST_ID_HEADER);
-  if (requestId) rememberHtmlCacheControl(requestId, cacheControl);
+  if (!setHtmlResponseCacheControl(cacheControl)) {
+    console.error(
+      "[html-cache-control] Cache-Control not applied (headers already sent or missing request context)",
+      { kind, cacheControl },
+    );
+  }
   return cacheControl;
 }

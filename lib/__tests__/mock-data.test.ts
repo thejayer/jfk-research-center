@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  MOCK_DEGRADED_ENTITY_SLUG,
   buildCompareResponse,
   buildDocumentResponse,
   buildEntityCooccurrence,
+  buildEntityResponse,
   buildSearchResponse,
 } from "../mock-data";
 
@@ -259,6 +261,18 @@ describe("buildEntityCooccurrence", () => {
     for (const node of response.nodes) {
       expect(node.degree).toBe(peersById.get(node.id)?.size ?? 0);
     }
+  });
+});
+
+describe("buildEntityResponse", () => {
+  it("marks the sql/52-missing fixture as degraded without listing a new catalog entity", () => {
+    const degraded = buildEntityResponse(MOCK_DEGRADED_ENTITY_SLUG);
+    const oswald = buildEntityResponse("oswald");
+    expect(degraded?.topicCountsUnavailable).toBe(true);
+    expect(degraded?.relatedTopics).toEqual([]);
+    expect(oswald?.topicCountsUnavailable).toBeFalsy();
+    expect((oswald?.relatedTopics.length ?? 0) > 0).toBe(true);
+    expect(buildEntityResponse("definitely-not-an-entity")).toBeNull();
   });
 });
 

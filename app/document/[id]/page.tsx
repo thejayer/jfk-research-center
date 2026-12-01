@@ -30,6 +30,10 @@ import styles from "@/components/documents/document-reader.module.css";
 // Public archival HTML. CDN may reuse the page for an hour; recrawls can
 // keep a stale copy for a day. Shared caching is required so crawler
 // recrawls do not re-origin every request. Cookie/auth routes stay uncached.
+//
+// No loading.tsx: a streaming shell would flush HTTP 200 / no-store before
+// fetchDocument finishes, so notFound() and the public Cache-Control header
+// could not be applied.
 export const revalidate = 3600;
 
 export async function generateMetadata({
@@ -69,7 +73,7 @@ export default async function DocumentPage({
     document:
       documentResult.status === "fulfilled" ? documentResult.value : null,
   });
-  await applyHtmlPageCacheControl(cache.kind);
+  applyHtmlPageCacheControl(cache.kind);
   if (documentResult.status === "rejected") throw documentResult.reason;
   const data = documentResult.value;
   const timeline = timelineResult.status === "fulfilled" ? timelineResult.value : null;
