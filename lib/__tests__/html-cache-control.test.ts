@@ -1,20 +1,17 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import {
   PRIVATE_NO_STORE_CACHE_CONTROL,
   PUBLIC_HTML_CACHE_CONTROL,
-  clearHtmlCacheControl,
   decideDocumentHtmlCache,
   decideEntityHtmlCache,
   htmlCacheControlForPage,
   middlewareHtmlCacheControl,
-  peekHtmlCacheControl,
   publicHtmlCacheControl,
-  rememberHtmlCacheControl,
-  requestIdFromNodeHeaders,
 } from "../html-cache-control";
+import { MOCK_DEGRADED_ENTITY_SLUG } from "../mock-data";
 import { middleware } from "../../middleware";
 
 const BROWSER_UA =
@@ -156,12 +153,16 @@ describe("bundle boundaries for HTML cache-control", () => {
       path.join(process.cwd(), "lib/html-cache-control.ts"),
       "utf8",
     );
-    const middleware = readFileSync(
+    const middlewareSource = readFileSync(
       path.join(process.cwd(), "middleware.ts"),
       "utf8",
     );
     const apply = readFileSync(
       path.join(process.cwd(), "lib/html-cache-control-apply.ts"),
+      "utf8",
+    );
+    const response = readFileSync(
+      path.join(process.cwd(), "lib/html-cache-control-response.ts"),
       "utf8",
     );
     const instrumentation = readFileSync(
@@ -171,12 +172,30 @@ describe("bundle boundaries for HTML cache-control", () => {
     expect(helper).not.toMatch(/from ["']node:http["']/);
     expect(helper).not.toMatch(/from ["']http["']/);
     expect(helper).not.toMatch(/from ["']next\/headers["']/);
-    expect(middleware).toContain('from "@/lib/html-cache-control"');
-    expect(middleware).not.toContain("html-cache-control-apply");
-    expect(middleware).not.toContain("html-cache-control-node-patch");
-    expect(apply).toContain("html-cache-control-node-patch");
+    expect(helper).not.toContain("rememberHtmlCacheControl");
+    expect(helper).not.toContain("pendingHtmlCacheControl");
+    expect(middlewareSource).toContain('from "@/lib/html-cache-control"');
+    expect(middlewareSource).not.toContain("html-cache-control-apply");
+    expect(middlewareSource).not.toContain("html-cache-control-response");
+    expect(middlewareSource).not.toContain("html-cache-control-node-patch");
+    expect(apply).toContain("html-cache-control-response");
+    expect(apply).not.toContain("html-cache-control-node-patch");
+    expect(response).toContain("AsyncLocalStorage");
+    expect(response).toContain("AsyncResource");
+    expect(response).toContain("globalThis");
+    expect(response).toContain("__jfkHtmlCacheControl");
+    expect(response).not.toContain("ServerResponse.prototype");
     expect(instrumentation).not.toMatch(/from ["']node:http["']/);
     expect(instrumentation).not.toMatch(/from ["']http["']/);
+    expect(instrumentation).toContain('NEXT_RUNTIME === "nodejs"');
+    expect(instrumentation).toContain("html-cache-control-response");
+    const nodejsBranch = instrumentation.slice(
+      instrumentation.indexOf('NEXT_RUNTIME === "nodejs"'),
+    );
+    expect(nodejsBranch).toContain("html-cache-control-response");
+    expect(
+      existsSync(path.join(process.cwd(), "lib/html-cache-control-node-patch.ts")),
+    ).toBe(false);
   });
 });
 
@@ -202,6 +221,7 @@ describe("entity and document HTML routes", () => {
     expect(source).toContain('from "@/lib/html-cache-control-apply"');
     expect(source).toContain("applyHtmlPageCacheControl");
     expect(source).not.toMatch(/["']no-cache["']/);
+    expect(source).toContain("No loading.tsx");
   });
 
   it("entity HTML treats a rejected fetch as 5xx and a missing slug as 404", () => {
@@ -214,6 +234,15 @@ describe("entity and document HTML routes", () => {
     expect(documentPage).toContain("decideDocumentHtmlCache");
     expect(documentPage).toContain("throw documentResult.reason");
     expect(documentPage).toContain("notFound()");
+  });
+
+  it("does not stream a loading shell above the 404 / cache decision", () => {
+    expect(
+      existsSync(path.join(process.cwd(), "app/entity/[slug]/loading.tsx")),
+    ).toBe(false);
+    expect(
+      existsSync(path.join(process.cwd(), "app/document/[id]/loading.tsx")),
+    ).toBe(false);
   });
 });
 
@@ -248,26 +277,14 @@ describe("middleware Cache-Control on public HTML", () => {
   });
 });
 
-describe("pending HTML Cache-Control for the Node response", () => {
-  afterEach(() => {
-    clearHtmlCacheControl("req-complete");
-    clearHtmlCacheControl("req-404");
-  });
-
-  it("remembers the complete-200 public header until the response is sent", () => {
-    rememberHtmlCacheControl("req-complete", PUBLIC_HTML_CACHE_CONTROL);
-    expect(peekHtmlCacheControl("req-complete")).toBe(
-      PUBLIC_HTML_CACHE_CONTROL,
+describe("mock degraded entity fixture", () => {
+  it("is not listed as a catalog entity", () => {
+    expect(MOCK_DEGRADED_ENTITY_SLUG).toBe("degraded-sql52");
+    const mockData = readFileSync(
+      path.join(process.cwd(), "lib/mock-data.ts"),
+      "utf8",
     );
-    expect(
-      requestIdFromNodeHeaders({ "x-jfk-request-id": "req-complete" }),
-    ).toBe("req-complete");
-  });
-
-  it("remembers no-store for a 404 HTML response", () => {
-    rememberHtmlCacheControl("req-404", PRIVATE_NO_STORE_CACHE_CONTROL);
-    expect(peekHtmlCacheControl("req-404")).toBe(
-      PRIVATE_NO_STORE_CACHE_CONTROL,
-    );
+    expect(mockData).toContain("topicCountsUnavailable: true");
+    expect(mockData).toContain("MOCK_DEGRADED_ENTITY_SLUG");
   });
 });

@@ -27,6 +27,10 @@ import { mentionExcerptsSectionTitle } from "@/lib/excerpt-window";
 // Public archival HTML. CDN may reuse the page for an hour; recrawls can
 // keep a stale copy for a day. Shared caching is required so crawler
 // recrawls do not re-origin every request.
+//
+// No loading.tsx: a streaming shell would flush HTTP 200 / no-store before
+// fetchEntity finishes, so notFound() and the public Cache-Control header
+// could not be applied.
 export const revalidate = 3600;
 
 export async function generateMetadata({
@@ -54,7 +58,7 @@ export default async function EntityPage({
     fetchMediaIndex(),
   ]);
   if (entityResult.status === "rejected") {
-    await applyHtmlPageCacheControl("error");
+    applyHtmlPageCacheControl("error");
     throw entityResult.reason;
   }
   const data = entityResult.value;
@@ -63,7 +67,7 @@ export default async function EntityPage({
     fetchStatus: "fulfilled",
     entity: data,
   });
-  await applyHtmlPageCacheControl(cache.kind);
+  applyHtmlPageCacheControl(cache.kind);
   if (!data) notFound();
 
   const searchHref = `/search?q=${encodeURIComponent(data.entity.name)}&mode=mention`;

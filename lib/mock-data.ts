@@ -1747,21 +1747,24 @@ export function buildEntityCooccurrence({
   );
 }
 
+/** Mock-only slug: complete oswald payload with sql/52 marked missing. */
+export const MOCK_DEGRADED_ENTITY_SLUG = "degraded-sql52";
+
 export function buildEntityResponse(slug: string): EntityResponse | null {
-  const entity = getEntity(slug);
+  const sourceSlug = slug === MOCK_DEGRADED_ENTITY_SLUG ? "oswald" : slug;
+  const entity = getEntity(sourceSlug);
   if (!entity) return null;
 
-  const topDocuments = DOCUMENT_SEEDS.filter((d) => d.entities.includes(slug))
+  const topDocuments = DOCUMENT_SEEDS.filter((d) => d.entities.includes(sourceSlug))
     .slice(0, 8)
     .map(documentToCard);
 
-  const mentions = MENTION_SEEDS.filter((m) => m.entitySlugs.includes(slug)).slice(
-    0,
-    10,
-  );
+  const mentions = MENTION_SEEDS.filter((m) =>
+    m.entitySlugs.includes(sourceSlug),
+  ).slice(0, 10);
 
   const relatedTopicSet = new Set<string>();
-  for (const d of DOCUMENT_SEEDS.filter((d) => d.entities.includes(slug))) {
+  for (const d of DOCUMENT_SEEDS.filter((d) => d.entities.includes(sourceSlug))) {
     d.topics.forEach((t) => relatedTopicSet.add(t));
   }
   const relatedTopics = Array.from(relatedTopicSet)
@@ -1771,9 +1774,9 @@ export function buildEntityResponse(slug: string): EntityResponse | null {
     .map(topicToCard);
 
   const relatedEntitySet = new Set<string>();
-  for (const d of DOCUMENT_SEEDS.filter((d) => d.entities.includes(slug))) {
+  for (const d of DOCUMENT_SEEDS.filter((d) => d.entities.includes(sourceSlug))) {
     d.entities.forEach((e) => {
-      if (e !== slug) relatedEntitySet.add(e);
+      if (e !== sourceSlug) relatedEntitySet.add(e);
     });
   }
   const relatedEntities = Array.from(relatedEntitySet)
@@ -1782,17 +1785,19 @@ export function buildEntityResponse(slug: string): EntityResponse | null {
     .slice(0, 6)
     .map(entityToCard);
 
-  const timeline = slug === "oswald" ? OSWALD_TIMELINE : [];
+  const timeline = sourceSlug === "oswald" ? OSWALD_TIMELINE : [];
+  const degraded = slug === MOCK_DEGRADED_ENTITY_SLUG;
 
   return {
     entity,
     timeline,
-    relatedTopics,
+    relatedTopics: degraded ? [] : relatedTopics,
     relatedEntities,
     topDocuments,
     mentionExcerpts: mentions,
     sources: [],
     facts: [],
+    ...(degraded ? { topicCountsUnavailable: true } : {}),
   };
 }
 
