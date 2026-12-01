@@ -96,10 +96,11 @@ OCR reads still use a partitioned page job when needed. Repeats of the same
 `document_id` + `?chunk=` reuse the in-process payload. 404s and warehouse failures are not cached.
 
 The in-app limiter is intentionally cheap and per Cloud Run instance. Keep it
-enabled, but use Cloud Armor or an upstream edge limit as the durable perimeter
-if traffic spikes continue. The current project has no shared limiter backend
-provisioned, so this remains an infrastructure follow-up rather than an
-application configuration switch.
+enabled. Cloud Armor policy `jfk-search-armor` is the durable edge perimeter:
+p803 throttles meta-webindexer / crawler JA4 `t13d3111h2_e8f1e7e78f70_5ac7197df9d2`
+at 2/60s, and p900 throttles search/document/entity/topic/timeline paths at
+20/60s per TLS JA4 fingerprint. See `docs/cloud-armor.md`. Do not remove
+Cloud Armor or the HTTPS load balancer.
 
 ## Document records index
 

@@ -22,6 +22,7 @@ import {
   normalizeRequestId,
   validateInternalRequestMarker,
 } from "@/lib/cost-request";
+import { middlewareHtmlCacheControl } from "@/lib/html-cache-control";
 
 type CostRateLimitBucket = {
   count: number;
@@ -198,6 +199,10 @@ function nextResponseWithCostSignals(
   });
   if (!isPubliclyCacheableCostApi(req.nextUrl.pathname)) {
     response.headers.set(JFK_REQUEST_ID_HEADER, signals.requestId);
+  }
+  const htmlCacheControl = middlewareHtmlCacheControl(req.nextUrl.pathname);
+  if (htmlCacheControl) {
+    response.headers.set("cache-control", htmlCacheControl);
   }
   return response;
 }

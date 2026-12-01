@@ -24,6 +24,10 @@ import {
   buildTitleSearchSql,
   buildDocumentTopicCountSql,
   buildDocumentTopicSlugsSql,
+  buildEntityDocumentCountSql,
+  buildEntityDocumentsSql,
+  buildEntityMentionSnippetSql,
+  buildEntityTopicCountsSql,
   sortTopicSlugsByDisplayOrder,
   buildTopicMembershipSql,
   literalDocumentIds,
@@ -40,6 +44,8 @@ import {
   sqlSelectsStarFromRecords,
   sqlUsesOcrTokenTable,
   sqlUsesDocumentTopicMap,
+  sqlUsesEntityTopicCounts,
+  sqlRegexScansTextChunks,
   sqlExistsScansMvpTopicDocs,
   sqlUsesPagedOcrTables,
   sqlHasOcrPagePartitionFilter,
@@ -428,6 +434,26 @@ describe("warehouse search SQL cost envelope", () => {
     expect(sql).toContain("SELECT document_id, 'cia' AS topic_slug");
     expect(sql).not.toMatch(/SELECT\s+\*/i);
     expect(sqlMentionsOcrChunks(sql)).toBe(false);
+  });
+
+  it("loads entity-page mentions from card excerpts, never a regex chunk scan", () => {
+    const sql = buildEntityMentionSnippetSql(tables, ["104-10004-10143"]);
+    expect(sqlUsesCardExcerpts(sql)).toBe(true);
+    expect(sqlRegexScansTextChunks(sql)).toBe(false);
+    expect(sqlMentionsOcrChunks(sql)).toBe(false);
+  });
+
+  it("reads entity topic counts from the precomputed table", () => {
+    const sql = buildEntityTopicCountsSql(tables);
+    expect(sqlUsesEntityTopicCounts(sql)).toBe(true);
+    expect(sqlReferencedTableNames(sql)).toEqual(["entity_topic_counts"]);
+    expect(sqlReferencedTableNames(buildEntityDocumentsSql(tables))).toEqual([
+      "jfk_document_entity_map",
+      "jfk_records",
+    ]);
+    expect(sqlReferencedTableNames(buildEntityDocumentCountSql(tables))).toEqual(
+      ["jfk_document_entity_map"],
+    );
   });
 
   it("uses cheap COUNT(*) corpus topic aggregates instead of exploding MVP rows", () => {

@@ -23,9 +23,14 @@ import { buildDocumentReadingGuide } from "@/lib/document-reading-guide";
 import type { SavedResearchInput } from "@/lib/saved-research";
 import { findTimelineEventsForDocument } from "@/lib/timeline-source-bridge";
 import { findRelatedMediaAssets } from "@/lib/media-assets";
+import { applyHtmlPageCacheControl } from "@/lib/html-cache-control-apply";
+import { decideDocumentHtmlCache } from "@/lib/html-cache-control";
 import styles from "@/components/documents/document-reader.module.css";
 
-export const dynamic = "force-dynamic";
+// Public archival HTML. CDN may reuse the page for an hour; recrawls can
+// keep a stale copy for a day. Shared caching is required so crawler
+// recrawls do not re-origin every request. Cookie/auth routes stay uncached.
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,
@@ -59,7 +64,14 @@ export default async function DocumentPage({
     fetchCaseTimeline(),
     fetchMediaIndex(),
   ]);
-  const data = documentResult.status === "fulfilled" ? documentResult.value : null;
+  const cache = decideDocumentHtmlCache({
+    fetchStatus: documentResult.status,
+    document:
+      documentResult.status === "fulfilled" ? documentResult.value : null,
+  });
+  await applyHtmlPageCacheControl(cache.kind);
+  if (documentResult.status === "rejected") throw documentResult.reason;
+  const data = documentResult.value;
   const timeline = timelineResult.status === "fulfilled" ? timelineResult.value : null;
   const media = mediaResult.status === "fulfilled" ? mediaResult.value : null;
   if (!data) notFound();

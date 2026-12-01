@@ -9,7 +9,7 @@ const warehouseSource = readFileSync(
 describe("document topic warehouse path", () => {
   it("does not EXISTS-scan jfk_mvp topic copies on document open", () => {
     const start = warehouseSource.indexOf("async function getThinTopicCountsCached");
-    const end = warehouseSource.indexOf("function buildAliasRegex");
+    const end = warehouseSource.indexOf("function truncateAround");
     expect(start).toBeGreaterThan(0);
     expect(end).toBeGreaterThan(start);
     const fetchTopics = warehouseSource.slice(start, end);

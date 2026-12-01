@@ -187,6 +187,10 @@ import {
   sortTopicSlugsByDisplayOrder,
   buildDocumentSearchCountSql,
   buildDocumentSearchSql,
+  buildEntityDocumentCountSql,
+  buildEntityDocumentsSql,
+  buildEntityMentionSnippetSql,
+  buildEntityTopicCountsSql,
   buildFilterOnlyDocumentsSql,
   buildIdentifierSearchSql,
   buildMentionSearchCountSql,
@@ -201,6 +205,11 @@ import {
   type TopicTableRef,
   type WarehouseTableRef,
 } from "./warehouse-search-sql";
+import { readEntityTopicCounts } from "./entity-topic-counts";
+import {
+  textContainsAlias,
+  windowExcerptAroundAlias,
+} from "./excerpt-window";
 
 const PROJECT = process.env.JFK_BQ_PROJECT || "jfk-vault";
 const DATASET_CURATED = "jfk_curated";
@@ -1055,6 +1064,45 @@ export async function fetchAllEntities(): Promise<EntityCard[]> {
 // ENTITY
 // ---------------------------------------------------------------------------
 
+type EntityMentionSnippet = {
+  document_id: string;
+  excerpt: string;
+  chunk_order: number | null;
+  page_label: string | null;
+};
+
+async function fetchEntityMentionSnippets(
+  documentIds: string[],
+): Promise<{
+  snippets: Map<string, EntityMentionSnippet>;
+  unavailable: boolean;
+}> {
+  if (documentIds.length === 0) {
+    return { snippets: new Map(), unavailable: false };
+  }
+  try {
+    const rows = await query<EntityMentionSnippet>(
+      buildEntityMentionSnippetSql(WAREHOUSE_TABLES, documentIds),
+    );
+    return {
+      snippets: new Map(
+        rows
+          .filter((row) => row.document_id && row.excerpt)
+          .map((row) => [row.document_id, row]),
+      ),
+      unavailable: false,
+    };
+  } catch (error) {
+    if (isBigQueryNotFound(error) || isBigQueryBytesBilledExceeded(error)) {
+      console.warn(
+        "[warehouse] search_ocr_card_excerpts unavailable; entity mentions use title/description (no regex scan)",
+      );
+      return { snippets: new Map(), unavailable: true };
+    }
+    throw error;
+  }
+}
+
 export async function fetchEntity(slug: string): Promise<EntityResponse | null> {
   if (useMockData()) return buildEntityResponse(slug);
 
@@ -1062,21 +1110,13 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
   const entity = entities.find((e) => e.entity_id === slug);
   if (!entity) return null;
 
-  const [docRows, entityDocCount, coOccurrence, sourceRows, factRows, timelineRows] = await Promise.all([
+  const [docRows, entityDocCount, coOccurrence, sourceRows, factRows, timelineRows, topicCountsRead] = await Promise.all([
     query<RecordRow & { confidence: ConfidenceLevel; match_source: string; score: number }>(
-      `SELECT r.*, m.confidence, m.match_source, m.score
-         FROM \`${PROJECT}.${DATASET_CURATED}.jfk_records\` r
-         JOIN \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\` m
-           USING (document_id)
-        WHERE m.entity_id = @slug
-        ORDER BY m.score DESC, r.start_date DESC
-        LIMIT 12`,
+      buildEntityDocumentsSql(WAREHOUSE_TABLES),
       { slug },
     ),
     query<{ n: number }>(
-      `SELECT COUNT(*) AS n
-         FROM \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\`
-        WHERE entity_id = @slug`,
+      buildEntityDocumentCountSql(WAREHOUSE_TABLES),
       { slug },
     ),
     query<{ entity_id: string; n: number }>(
@@ -1134,7 +1174,13 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
         ORDER BY event_date, event_time_local NULLS FIRST`,
       { slug },
     ).catch(() => []),
+    readEntityTopicCounts(
+      query,
+      buildEntityTopicCountsSql(WAREHOUSE_TABLES),
+      slug,
+    ),
   ]);
+  const topicCoOccurrence = topicCountsRead.rows;
 
   const sources: EntitySource[] = sourceRows.map((s) => ({
     label: s.label,
@@ -1176,36 +1222,12 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
 
   const docCount = entityDocCount[0]?.n ?? 0;
 
-  // Pull real OCR passages for this entity across its top documents.
-  const ocrExcerpts = await query<{
-    document_id: string;
-    chunk_id: string;
-    chunk_order: number;
-    chunk_text: string;
-    page_label: string | null;
-  }>(
-    `WITH alias_regex AS (
-       SELECT (SELECT STRING_AGG(
-                  REGEXP_REPLACE(alias, r'([.\\\\+*?\\[\\]{}()|^$])', r'\\\\\\1'),
-                  '|')
-                 FROM \`${PROJECT}.${DATASET_CURATED}.jfk_entities\` e,
-                 UNNEST(e.aliases) alias
-                 WHERE e.entity_id = @slug) AS alternation
-     ),
-     ranked AS (
-       SELECT
-         c.document_id, c.chunk_id, c.chunk_order, c.chunk_text, c.page_label,
-         ROW_NUMBER() OVER (PARTITION BY c.document_id ORDER BY c.chunk_order) AS rn
-       FROM \`${PROJECT}.${DATASET_CURATED}.jfk_text_chunks\` c, alias_regex
-       WHERE c.source_type IN ('abbyy_ocr', 'docai_ocr')
-         AND REGEXP_CONTAINS(LOWER(c.chunk_text), CONCAT(r'\\b(', alternation, r')\\b'))
-     )
-     SELECT document_id, chunk_id, chunk_order, chunk_text, page_label
-       FROM ranked WHERE rn = 1
-      LIMIT 12`,
-    { slug },
+  // Precomputed OCR windows for the entity-map documents. Never regex-scan
+  // the fat chunk table; if sql/34 is missing, fall back to title/description.
+  const mentionSnippets = await fetchEntityMentionSnippets(
+    docRows.slice(0, 10).map((row) => row.document_id),
   );
-  const excerptByDoc = new Map(ocrExcerpts.map((e) => [e.document_id, e]));
+  const excerptByDoc = mentionSnippets.snippets;
 
   const mentionExcerpts: MentionExcerpt[] = docRows.slice(0, 10).map((r) => {
     const ocr = excerptByDoc.get(r.document_id);
@@ -1215,7 +1237,7 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
         documentId: r.document_id,
         documentTitle: recordDisplayTitle(r),
         documentHref: documentReaderHref(r.document_id, ocr.chunk_order),
-        excerpt: truncateAround(ocr.chunk_text, entity.aliases, 260),
+        excerpt: truncateAround(ocr.excerpt, entity.aliases, 260),
         matchedTerms: entity.aliases.slice(0, 3),
         confidence: (r.confidence as ConfidenceLevel) ?? "low",
         source: "ocr",
@@ -1248,23 +1270,7 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
     })
     .filter((e): e is EntityCard => !!e);
 
-  // Topic relation: count topic-table membership for this entity's documents.
-  const topicCoOccurrence = await Promise.all(
-    MVP_QUERYABLE_TOPIC_SLUGS.map(async (topicSlug) => {
-      const t = TOPIC_CATALOG[topicSlug]!;
-      const rows = await query<{ n: number }>(
-        `SELECT COUNT(*) AS n
-           FROM \`${PROJECT}.${DATASET_MVP}.${t.mvpTable}\` t
-           JOIN \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\` m
-             USING (document_id)
-          WHERE m.entity_id = @slug`,
-        { slug },
-      );
-      return { slug: topicSlug, n: rows[0]?.n ?? 0 };
-    }),
-  );
   const relatedTopics: TopicCard[] = topicCoOccurrence
-    .filter((t) => t.n > 0)
     .sort((a, b) => b.n - a.n)
     .slice(0, 5)
     .map((t) => topicToCard(t.slug, t.n));
@@ -1278,6 +1284,8 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
     mentionExcerpts,
     sources,
     facts,
+    topicCountsUnavailable: topicCountsRead.unavailable,
+    mentionExcerptsFellBack: mentionSnippets.unavailable,
   };
 }
 
@@ -1541,8 +1549,7 @@ async function loadWarehouseDocument(
     if (!loadedPage) break;
     const e = entities.find((x) => x.entity_id === m.entity_id);
     const aliases = e?.aliases ?? [];
-    const aliasRe = buildAliasRegex(aliases);
-    if (!aliasRe || !aliasRe.test(loadedPage.chunk_text)) continue;
+    if (!textContainsAlias(loadedPage.chunk_text, aliases)) continue;
     mentions.push({
       id: `m-${m.entity_id}-${loadedPage.chunk_id}`,
       documentId: canonicalId,
@@ -2009,26 +2016,8 @@ async function fetchDocumentTopics(id: string): Promise<TopicCard[]> {
   }
 }
 
-function buildAliasRegex(aliases: string[]): RegExp | null {
-  const cleaned = aliases
-    .map((a) => a.trim())
-    .filter((a) => a.length >= 2)
-    .map((a) => a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  if (cleaned.length === 0) return null;
-  return new RegExp(`\\b(${cleaned.join("|")})\\b`, "i");
-}
-
 function truncateAround(text: string, aliases: string[], budget: number): string {
-  const re = buildAliasRegex(aliases);
-  if (!re) return text.slice(0, budget);
-  const match = re.exec(text);
-  if (!match) return text.slice(0, budget);
-  const idx = match.index;
-  const half = Math.floor(budget / 2);
-  const start = Math.max(0, idx - half);
-  const end = Math.min(text.length, idx + match[0].length + half);
-  const slice = text.slice(start, end).replace(/\s+/g, " ").trim();
-  return (start > 0 ? "… " : "") + slice + (end < text.length ? " …" : "");
+  return windowExcerptAroundAlias(text, aliases, budget);
 }
 
 // ---------------------------------------------------------------------------

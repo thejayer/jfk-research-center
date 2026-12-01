@@ -42,7 +42,7 @@ flowchart LR
   api --> guards[Per-query cost guards and caches]
 ```
 
-Warehouse SQL lives in `sql/`. Runtime guards live in `middleware.ts` and `lib/cost-controls.ts`.
+Warehouse SQL lives in `sql/`. Runtime guards live in `middleware.ts` and `lib/cost-controls.ts`. Live Cloud Armor p803 / p900 rules are recorded in `docs/cloud-armor.md`.
 
 ## Data sources
 

@@ -46,6 +46,13 @@ Disallow: /admin
 Disallow: /admin/
 Crawl-delay: 10
 
+User-agent: meta-webindexer
+Disallow: /document/
+Disallow: /entity/
+Disallow: /search
+Disallow: /api/
+Disallow: /evidence/
+
 User-agent: *
 Disallow: /api/
 Disallow: /search

@@ -83,6 +83,14 @@ describe("public/robots.txt", () => {
     });
   });
 
+  it("blocks meta-webindexer from expensive HTML and API surfaces", () => {
+    const group = groupFor("meta-webindexer");
+    expect(group.rules).toEqual({
+      disallow: ["/document/", "/entity/", "/search", "/api/", "/evidence/"],
+    });
+    expect(groups.indexOf(group)).toBeLessThan(groups.indexOf(groupFor("*")));
+  });
+
   it("ends with the apex sitemap line", () => {
     expect(robots.trimEnd().split(/\r?\n/).at(-1)).toBe(
       "Sitemap: https://researchjfk.ai/sitemap.xml",

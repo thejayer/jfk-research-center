@@ -7,7 +7,10 @@
  * mention excerpts come from search_ocr_card_excerpts (sql/34). Document
  * reader pages come from search_ocr_page_meta + search_ocr_pages (sql/35).
  * Document topic chips come from document_topic_map (sql/36), not EXISTS
- * over jfk_mvp.*_docs. The document-page bundle reads jfk_records only;
+ * over jfk_mvp.*_docs. Entity pages read jfk_document_entity_map (sql/13)
+ * plus search_ocr_card_excerpts (sql/34) and entity_topic_counts (sql/52);
+ * they must not REGEXP_CONTAINS jfk_text_chunks or COUNT(*) the MVP
+ * collection copies. The document-page bundle reads jfk_records only;
  * entity/topic/page-meta are hydrated from thin full-table caches.
  * Record jobs select only the card columns — never r.* / release_history.
  */
@@ -106,6 +109,13 @@ export function entityMapTable({ project, curatedDataset }: WarehouseTableRef): 
   return `\`${project}.${curatedDataset}.jfk_document_entity_map\``;
 }
 
+export function entityTopicCountsTable({
+  project,
+  curatedDataset,
+}: WarehouseTableRef): string {
+  return `\`${project}.${curatedDataset}.entity_topic_counts\``;
+}
+
 export function entitiesTable({ project, curatedDataset }: WarehouseTableRef): string {
   return `\`${project}.${curatedDataset}.jfk_entities\``;
 }
@@ -191,6 +201,60 @@ export function buildOcrHitDocumentIdSql(
 ): string {
   return `SELECT document_id
      FROM (${ocrTokenDocumentIdSubquery(tables, tokenCount)})`;
+}
+
+/**
+ * Top documents for an entity page from the precomputed document map.
+ * Card columns only — never r.* / release_history / jfk_text_chunks.
+ */
+export function buildEntityDocumentsSql(tables: WarehouseTableRef): string {
+  return `SELECT ${searchDocumentSelectSql("r")},
+              m.confidence, m.match_source, m.score
+         FROM ${recordsTable(tables)} r
+         JOIN ${entityMapTable(tables)} m
+           USING (document_id)
+        WHERE m.entity_id = @slug
+        ORDER BY m.score DESC, r.start_date DESC
+        LIMIT 12`;
+}
+
+/** Document membership count from the entity map, not OCR. */
+export function buildEntityDocumentCountSql(tables: WarehouseTableRef): string {
+  return `SELECT COUNT(*) AS n
+         FROM ${entityMapTable(tables)}
+        WHERE entity_id = @slug`;
+}
+
+/**
+ * Per-collection counts for one entity. sql/52 is a manual apply; the
+ * read path must degrade when this table is missing rather than COUNT(*)
+ * the full-width jfk_mvp.*_docs copies.
+ */
+export function buildEntityTopicCountsSql(tables: WarehouseTableRef): string {
+  return `SELECT topic_slug AS slug, document_count AS n
+         FROM ${entityTopicCountsTable(tables)}
+        WHERE entity_id = @slug`;
+}
+
+/**
+ * Precomputed OCR windows for entity mention excerpts. Must not scan
+ * jfk_text_chunks / search_ocr_chunks and must not REGEXP_CONTAINS.
+ */
+export function buildEntityMentionSnippetSql(
+  tables: WarehouseTableRef,
+  documentIds: readonly string[] = [],
+): string {
+  const idFilter = sqlDocumentIdInList("document_id", documentIds);
+  if (idFilter === "FALSE") {
+    return `SELECT CAST(NULL AS STRING) AS document_id,
+              CAST(NULL AS STRING) AS excerpt,
+              CAST(NULL AS INT64) AS chunk_order,
+              CAST(NULL AS STRING) AS page_label
+     WHERE FALSE`;
+  }
+  return `SELECT document_id, excerpt, chunk_order, page_label
+     FROM ${ocrCardExcerptsTable(tables)}
+    WHERE ${idFilter}`;
 }
 
 /** OCR snippets for a page of already-selected documents. */
@@ -686,6 +750,15 @@ export function sqlHasOcrPagePartitionFilter(sql: string): boolean {
 
 export function sqlUsesDocumentTopicMap(sql: string): boolean {
   return /document_topic_map/i.test(sql);
+}
+
+export function sqlUsesEntityTopicCounts(sql: string): boolean {
+  return /entity_topic_counts/i.test(sql);
+}
+
+/** True when a job runs a full-table alias regex over OCR bodies. */
+export function sqlRegexScansTextChunks(sql: string): boolean {
+  return /REGEXP_CONTAINS/i.test(sql) && /jfk_text_chunks/i.test(sql);
 }
 
 /**

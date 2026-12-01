@@ -301,6 +301,10 @@ export type EntityResponse = {
   mentionExcerpts: MentionExcerpt[];
   sources: EntitySource[];
   facts: EntityFact[];
+  /** True when sql/52 is missing; related-topic chips are omitted. */
+  topicCountsUnavailable?: boolean;
+  /** True when sql/34 is missing and excerpts fell back to title/description. */
+  mentionExcerptsFellBack?: boolean;
 };
 
 export type TopicReleaseAddendum = {
