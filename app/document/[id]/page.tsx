@@ -23,10 +23,8 @@ import { buildDocumentReadingGuide } from "@/lib/document-reading-guide";
 import type { SavedResearchInput } from "@/lib/saved-research";
 import { findTimelineEventsForDocument } from "@/lib/timeline-source-bridge";
 import { findRelatedMediaAssets } from "@/lib/media-assets";
-import {
-  applyHtmlPageCacheControl,
-  decideDocumentHtmlCache,
-} from "@/lib/html-cache-control";
+import { applyHtmlPageCacheControl } from "@/lib/html-cache-control-apply";
+import { decideDocumentHtmlCache } from "@/lib/html-cache-control";
 import styles from "@/components/documents/document-reader.module.css";
 
 // Public archival HTML. CDN may reuse the page for an hour; recrawls can

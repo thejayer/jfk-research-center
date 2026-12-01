@@ -1,6 +1,9 @@
 /**
  * Cache-Control for anonymous entity and document HTML.
  *
+ * This module is imported by Edge middleware, so it must stay free of
+ * Node builtins (http, fs, and similar) and of next/headers.
+ *
  * Middleware cannot see the eventual status, so it defaults those routes
  * to private, no-store. The page applies the public CDN header only after
  * a complete 200. 404, 5xx, and degraded renders stay no-store.
@@ -15,7 +18,6 @@
  * responses, 404s, 5xx, or degraded entity pages.
  */
 
-import { headers } from "next/headers";
 import { JFK_REQUEST_ID_HEADER } from "./cost-request";
 
 export const PUBLIC_HTML_CACHE_CONTROL =
@@ -161,19 +163,6 @@ export function requestIdFromNodeHeaders(
   if (typeof raw === "string" && raw) return raw;
   if (Array.isArray(raw) && typeof raw[0] === "string") return raw[0];
   return undefined;
-}
-
-/**
- * Records the Cache-Control that instrumentation.ts writes onto the Node
- * response once the HTML outcome is known.
- */
-export async function applyHtmlPageCacheControl(
-  kind: HtmlPageCacheKind,
-): Promise<string> {
-  const cacheControl = htmlCacheControlForPage(kind);
-  const requestId = (await headers()).get(JFK_REQUEST_ID_HEADER);
-  if (requestId) rememberHtmlCacheControl(requestId, cacheControl);
-  return cacheControl;
 }
 
 function pathMatchesPrefix(pathname: string, prefix: string): boolean {

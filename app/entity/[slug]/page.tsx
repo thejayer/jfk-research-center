@@ -20,10 +20,8 @@ import { ResearchHistoryTracker } from "@/components/research/research-history-t
 import { RelatedMediaPanel } from "@/components/media/related-media-panel";
 import { buildEntityRelationshipPaths } from "@/lib/entity-relationship-paths";
 import { findRelatedMediaAssets } from "@/lib/media-assets";
-import {
-  applyHtmlPageCacheControl,
-  decideEntityHtmlCache,
-} from "@/lib/html-cache-control";
+import { applyHtmlPageCacheControl } from "@/lib/html-cache-control-apply";
+import { decideEntityHtmlCache } from "@/lib/html-cache-control";
 import { mentionExcerptsSectionTitle } from "@/lib/excerpt-window";
 
 // Public archival HTML. CDN may reuse the page for an hour; recrawls can

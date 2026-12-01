@@ -150,6 +150,30 @@ describe("HTML page Cache-Control after the outcome is known", () => {
   });
 });
 
+describe("bundle boundaries for HTML cache-control", () => {
+  it("keeps the middleware helper free of Node built-ins and next/headers", () => {
+    const helper = readFileSync(
+      path.join(process.cwd(), "lib/html-cache-control.ts"),
+      "utf8",
+    );
+    const middleware = readFileSync(
+      path.join(process.cwd(), "middleware.ts"),
+      "utf8",
+    );
+    const instrumentation = readFileSync(
+      path.join(process.cwd(), "instrumentation.ts"),
+      "utf8",
+    );
+    expect(helper).not.toMatch(/from ["']node:http["']/);
+    expect(helper).not.toMatch(/from ["']http["']/);
+    expect(helper).not.toMatch(/from ["']next\/headers["']/);
+    expect(middleware).toContain('from "@/lib/html-cache-control"');
+    expect(middleware).not.toContain("html-cache-control-apply");
+    expect(instrumentation).not.toMatch(/from ["']node:http["']/);
+    expect(instrumentation).toContain("webpackIgnore: true");
+  });
+});
+
 describe("entity and document HTML routes", () => {
   const entityPage = readFileSync(
     path.join(process.cwd(), "app/entity/[slug]/page.tsx"),
@@ -169,6 +193,7 @@ describe("entity and document HTML routes", () => {
   ) => {
     expect(source).toContain("export const revalidate = 3600");
     expect(source).not.toMatch(/export const dynamic = ["']force-dynamic["']/);
+    expect(source).toContain('from "@/lib/html-cache-control-apply"');
     expect(source).toContain("applyHtmlPageCacheControl");
     expect(source).not.toMatch(/["']no-cache["']/);
   });
