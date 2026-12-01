@@ -1,0 +1,65 @@
+name: Apply entity topic counts
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Write the live table after the dry-run cap gate. Default is dry-run only. Merge does not apply SQL."
+        type: boolean
+        default: false
+  # WEEKLY --skip-if-fresh SCHEDULE DISABLED. Merge does not enable this.
+  # To enable: uncomment the block below AND set repository variable
+  # JFK_ENTITY_TOPIC_COUNTS_SCHEDULE=1 (defaults off).
+  # schedule:
+  #   - cron: "17 7 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jfk-entity-topic-counts
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    # workflow_dispatch always runs. A schedule trigger (if uncommented)
+    # still requires repo var JFK_ENTITY_TOPIC_COUNTS_SCHEDULE=1.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.JFK_ENTITY_TOPIC_COUNTS_SCHEDULE == '1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      # Same WIF pool/provider + jfk-deployer as deploy.yml. GCP must exist
+      # before this job can succeed. Do not fall back to GCP_SA_KEY.
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: jfk-vault
+          workload_identity_provider: projects/690906762945/locations/global/workloadIdentityPools/github/providers/thejayer-jfk-research-center
+          service_account: jfk-deployer@jfk-vault.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: jfk-vault
+
+      - name: Refresh entity_topic_counts
+        id: counts
+        shell: bash
+        # The apply script writes billed bytes and row counts to
+        # $GITHUB_STEP_SUMMARY and fails the job on cap abort, empty
+        # table, or bq error.
+        run: |
+          set -euo pipefail
+          chmod +x scripts/apply_entity_topic_counts.sh
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            ./scripts/apply_entity_topic_counts.sh --project jfk-vault --skip-if-fresh --apply
+          elif [ "${{ inputs.apply }}" = "true" ]; then
+            ./scripts/apply_entity_topic_counts.sh --project jfk-vault --apply
+          else
+            ./scripts/apply_entity_topic_counts.sh --project jfk-vault --dry-run
+          fi

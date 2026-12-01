@@ -88,3 +88,11 @@ Before enabling or changing warehouse-backed behavior, confirm:
 - search indexes or MVP tables have been rebuilt when relevant;
 - `JFK_DATA_SOURCE`, `JFK_BQ_PROJECT`, and deploy environment variables are set
   intentionally for this repo only.
+
+`jfk_curated.entity_topic_counts` (sql/52) is **not** part of the default
+warehouse rebuild. After entity/topic map rebuilds, refresh it with
+`scripts/apply_entity_topic_counts.sh` (dry-run default; `--apply` after the
+256 MiB cap gate). Last measured apply billed ~120 MiB (cap 256 MiB).
+`rebuild_warehouse.sh --apply-counts` is opt-in. The GitHub workflow is
+dispatch-only; merging does not apply SQL and does not enable the weekly
+schedule. Do not run it from `deploy.yml` or push-to-main.

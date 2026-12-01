@@ -127,12 +127,12 @@ describe("sql/52 entity topic counts", () => {
     "utf8",
   );
 
-  it("is documented as a manual apply that needs Austin's GO", () => {
-    expect(sql).toMatch(/MANUAL APPLY/);
-    expect(sql).toMatch(/Austin's GO/);
+  it("is documented as an explicit apply-script GO, not an automatic rebuild", () => {
+    expect(sql).toMatch(/apply_entity_topic_counts\.sh/);
+    expect(sql).toMatch(/explicit runtime GO/);
     expect(sql).toMatch(/create or replace table `jfk-vault\.jfk_curated\.entity_topic_counts`/i);
-    expect(sql).toMatch(/cluster by entity_id/i);
-    expect(sql).toMatch(/Requires Austin's GO before applying/);
+    expect(sql).toMatch(/cluster by entity_id,\s*topic_slug/i);
+    expect(sql).toMatch(/Merge does not apply SQL/);
   });
 
   it("is not wired into the automatic warehouse rebuild", () => {
@@ -140,7 +140,9 @@ describe("sql/52 entity topic counts", () => {
       path.join(process.cwd(), "scripts/rebuild_warehouse.sh"),
       "utf8",
     );
-    expect(rebuild).toContain("sql/52_entity_topic_counts.sql is a MANUAL apply");
+    expect(rebuild).toContain("sql/52_entity_topic_counts.sql is NOT in FILES");
+    expect(rebuild).toContain("--apply-counts");
+    expect(rebuild).toMatch(/APPLY_COUNTS=0/);
     expect(rebuild).not.toMatch(/"52_entity_topic_counts\.sql"/);
   });
 });

@@ -196,3 +196,34 @@ jobs:
           if [ "$BLOCKS" -ge 10000 ] || [ "$RATE_LIMITS" -ge 10000 ]; then
             echo "::warning title=JFK log count truncated::At least one signal reached the 10,000-entry reporting cap."
           fi
+
+      - name: Check entity_topic_counts freshness
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x scripts/apply_entity_topic_counts.sh
+          set +e
+          ./scripts/apply_entity_topic_counts.sh --project jfk-vault --check-freshness
+          status=$?
+          set -e
+          case "$status" in
+            0)
+              echo "entity_topic_counts is present and at least as new as source maps."
+              echo "- entity_topic_counts: present and fresh" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            10)
+              echo "::error title=entity_topic_counts stale::jfk_curated.entity_topic_counts is older than jfk_document_entity_map or the topic map tables. Run Apply entity topic counts with apply=true after map rebuilds. Merge does not apply SQL."
+              echo "- entity_topic_counts: **stale**" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+              ;;
+            11)
+              echo "::error title=entity_topic_counts missing::jfk_curated.entity_topic_counts is missing. Entity topic chips stay empty until sql/52 is applied with scripts/apply_entity_topic_counts.sh."
+              echo "- entity_topic_counts: **missing**" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+              ;;
+            *)
+              echo "::error title=entity_topic_counts check failed::bq freshness check exited $status"
+              echo "- entity_topic_counts: **bq error** (exit $status)" >> "$GITHUB_STEP_SUMMARY"
+              exit "$status"
+              ;;
+          esac
