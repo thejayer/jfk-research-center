@@ -20,6 +20,10 @@ import { ResearchHistoryTracker } from "@/components/research/research-history-t
 import { RelatedMediaPanel } from "@/components/media/related-media-panel";
 import { buildEntityRelationshipPaths } from "@/lib/entity-relationship-paths";
 import { findRelatedMediaAssets } from "@/lib/media-assets";
+import {
+  applyHtmlPageCacheControl,
+  decideEntityHtmlCache,
+} from "@/lib/html-cache-control";
 
 // Public archival HTML. CDN may reuse the page for an hour; recrawls can
 // keep a stale copy for a day. Shared caching is required so crawler
@@ -50,9 +54,17 @@ export default async function EntityPage({
     fetchEntity(slug),
     fetchMediaIndex(),
   ]);
-  if (entityResult.status === "rejected") throw entityResult.reason;
+  if (entityResult.status === "rejected") {
+    await applyHtmlPageCacheControl("error");
+    throw entityResult.reason;
+  }
   const data = entityResult.value;
   const media = mediaResult.status === "fulfilled" ? mediaResult.value : null;
+  const cache = decideEntityHtmlCache({
+    fetchStatus: "fulfilled",
+    entity: data,
+  });
+  await applyHtmlPageCacheControl(cache.kind);
   if (!data) notFound();
 
   const searchHref = `/search?q=${encodeURIComponent(data.entity.name)}&mode=mention`;

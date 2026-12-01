@@ -18,6 +18,11 @@ export type EntityTopicCountRow = {
   n: number;
 };
 
+export type EntityTopicCountsRead = {
+  rows: EntityTopicCountRow[];
+  unavailable: boolean;
+};
+
 type QueryFn = <T>(
   sql: string,
   params?: Record<string, unknown>,
@@ -47,30 +52,36 @@ export function resetEntityTopicCountsCacheForTests(): void {
 /**
  * Loads per-topic document counts for one entity from the precomputed table.
  *
- * @returns Rows with n > 0, or [] when the table is missing / recently missed.
+ * @returns Rows with n > 0, or empty rows with unavailable=true when the
+ *   table is missing / recently missed.
  */
 export async function readEntityTopicCounts(
   queryFn: QueryFn,
   sql: string,
   slug: string,
   now = Date.now(),
-): Promise<EntityTopicCountRow[]> {
-  if (isEntityTopicCountsTableUnavailable(now)) return [];
+): Promise<EntityTopicCountsRead> {
+  if (isEntityTopicCountsTableUnavailable(now)) {
+    return { rows: [], unavailable: true };
+  }
   try {
     const rows = await queryFn<EntityTopicCountRow>(sql, { slug });
-    return rows
-      .map((row) => ({
-        slug: row.slug,
-        n: Number(row.n) || 0,
-      }))
-      .filter((row) => row.slug && row.n > 0);
+    return {
+      rows: rows
+        .map((row) => ({
+          slug: row.slug,
+          n: Number(row.n) || 0,
+        }))
+        .filter((row) => row.slug && row.n > 0),
+      unavailable: false,
+    };
   } catch (error) {
     if (isBigQueryNotFound(error) || isBigQueryBytesBilledExceeded(error)) {
       console.warn(
         "[warehouse] entity_topic_counts unavailable; related topics empty (no mvp COUNT fallback)",
       );
       markEntityTopicCountsTableUnavailable(now);
-      return [];
+      return { rows: [], unavailable: true };
     }
     throw error;
   }

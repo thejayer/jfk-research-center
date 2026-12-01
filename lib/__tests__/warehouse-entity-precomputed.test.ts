@@ -57,6 +57,8 @@ describe("entity page warehouse path", () => {
   it("degrades missing entity_topic_counts without retrying MVP COUNT joins", () => {
     const fetchEntity = fetchEntitySource();
     expect(fetchEntity).toContain("readEntityTopicCounts");
+    expect(fetchEntity).toContain("topicCountsUnavailable: topicCountsRead.unavailable");
+    expect(fetchEntity).toContain("mentionExcerptsFellBack: mentionSnippets.unavailable");
     expect(fetchEntity).not.toMatch(/SELECT COUNT\(\*\) AS n\s+FROM `\$\{PROJECT\}\.\$\{DATASET_MVP\}/);
     expect(fetchEntity).toContain("no regex scan");
     expect(readFileSync(new URL("../entity-topic-counts.ts", import.meta.url), "utf8")).toContain(

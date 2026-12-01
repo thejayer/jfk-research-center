@@ -1069,23 +1069,31 @@ type EntityMentionSnippet = {
 
 async function fetchEntityMentionSnippets(
   documentIds: string[],
-): Promise<Map<string, EntityMentionSnippet>> {
-  if (documentIds.length === 0) return new Map();
+): Promise<{
+  snippets: Map<string, EntityMentionSnippet>;
+  unavailable: boolean;
+}> {
+  if (documentIds.length === 0) {
+    return { snippets: new Map(), unavailable: false };
+  }
   try {
     const rows = await query<EntityMentionSnippet>(
       buildEntityMentionSnippetSql(WAREHOUSE_TABLES, documentIds),
     );
-    return new Map(
-      rows
-        .filter((row) => row.document_id && row.excerpt)
-        .map((row) => [row.document_id, row]),
-    );
+    return {
+      snippets: new Map(
+        rows
+          .filter((row) => row.document_id && row.excerpt)
+          .map((row) => [row.document_id, row]),
+      ),
+      unavailable: false,
+    };
   } catch (error) {
     if (isBigQueryNotFound(error) || isBigQueryBytesBilledExceeded(error)) {
       console.warn(
         "[warehouse] search_ocr_card_excerpts unavailable; entity mentions use title/description (no regex scan)",
       );
-      return new Map();
+      return { snippets: new Map(), unavailable: true };
     }
     throw error;
   }
@@ -1098,7 +1106,7 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
   const entity = entities.find((e) => e.entity_id === slug);
   if (!entity) return null;
 
-  const [docRows, entityDocCount, coOccurrence, sourceRows, factRows, timelineRows, topicCoOccurrence] = await Promise.all([
+  const [docRows, entityDocCount, coOccurrence, sourceRows, factRows, timelineRows, topicCountsRead] = await Promise.all([
     query<RecordRow & { confidence: ConfidenceLevel; match_source: string; score: number }>(
       buildEntityDocumentsSql(WAREHOUSE_TABLES),
       { slug },
@@ -1168,6 +1176,7 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
       slug,
     ),
   ]);
+  const topicCoOccurrence = topicCountsRead.rows;
 
   const sources: EntitySource[] = sourceRows.map((s) => ({
     label: s.label,
@@ -1211,9 +1220,10 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
 
   // Precomputed OCR windows for the entity-map documents. Never regex-scan
   // the fat chunk table; if sql/34 is missing, fall back to title/description.
-  const excerptByDoc = await fetchEntityMentionSnippets(
+  const mentionSnippets = await fetchEntityMentionSnippets(
     docRows.slice(0, 10).map((row) => row.document_id),
   );
+  const excerptByDoc = mentionSnippets.snippets;
 
   const mentionExcerpts: MentionExcerpt[] = docRows.slice(0, 10).map((r) => {
     const ocr = excerptByDoc.get(r.document_id);
@@ -1270,6 +1280,8 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
     mentionExcerpts,
     sources,
     facts,
+    topicCountsUnavailable: topicCountsRead.unavailable,
+    mentionExcerptsFellBack: mentionSnippets.unavailable,
   };
 }
 

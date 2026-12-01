@@ -1,10 +1,19 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import {
+  PRIVATE_NO_STORE_CACHE_CONTROL,
   PUBLIC_HTML_CACHE_CONTROL,
+  clearHtmlCacheControl,
+  decideDocumentHtmlCache,
+  decideEntityHtmlCache,
+  htmlCacheControlForPage,
+  middlewareHtmlCacheControl,
+  peekHtmlCacheControl,
   publicHtmlCacheControl,
+  rememberHtmlCacheControl,
+  requestIdFromNodeHeaders,
 } from "../html-cache-control";
 import { middleware } from "../../middleware";
 
@@ -17,6 +26,11 @@ function htmlRequest(pathname: string): NextRequest {
     headers: { "user-agent": BROWSER_UA },
   });
 }
+
+const completeEntity = {
+  topicCountsUnavailable: false,
+  mentionExcerptsFellBack: false,
+};
 
 describe("public HTML cache-control", () => {
   it("uses a one-hour shared max-age and a one-day stale-while-revalidate", () => {
@@ -37,6 +51,102 @@ describe("public HTML cache-control", () => {
     expect(publicHtmlCacheControl("/admin")).toBeNull();
     expect(publicHtmlCacheControl("/admin/cost-console")).toBeNull();
     expect(publicHtmlCacheControl("/search")).toBeNull();
+    expect(middlewareHtmlCacheControl("/api/entity/oswald")).toBeNull();
+  });
+});
+
+describe("HTML page Cache-Control after the outcome is known", () => {
+  it("advertises a shared cache only for a complete 200 render", () => {
+    expect(htmlCacheControlForPage("complete")).toBe(PUBLIC_HTML_CACHE_CONTROL);
+    expect(
+      decideEntityHtmlCache({
+        fetchStatus: "fulfilled",
+        entity: completeEntity,
+      }),
+    ).toEqual({
+      action: "render",
+      kind: "complete",
+      cacheControl: PUBLIC_HTML_CACHE_CONTROL,
+    });
+    expect(
+      decideDocumentHtmlCache({
+        fetchStatus: "fulfilled",
+        document: { id: "124-10190-10075" },
+      }),
+    ).toEqual({
+      action: "render",
+      kind: "complete",
+      cacheControl: PUBLIC_HTML_CACHE_CONTROL,
+    });
+  });
+
+  it("keeps 404 HTML private, no-store", () => {
+    expect(htmlCacheControlForPage("not-found")).toBe(
+      PRIVATE_NO_STORE_CACHE_CONTROL,
+    );
+    expect(
+      decideEntityHtmlCache({ fetchStatus: "fulfilled", entity: null }),
+    ).toEqual({
+      action: "not-found",
+      kind: "not-found",
+      cacheControl: PRIVATE_NO_STORE_CACHE_CONTROL,
+    });
+    expect(
+      decideDocumentHtmlCache({ fetchStatus: "fulfilled", document: null }),
+    ).toEqual({
+      action: "not-found",
+      kind: "not-found",
+      cacheControl: PRIVATE_NO_STORE_CACHE_CONTROL,
+    });
+  });
+
+  it("keeps 5xx HTML private, no-store", () => {
+    expect(htmlCacheControlForPage("error")).toBe(PRIVATE_NO_STORE_CACHE_CONTROL);
+    expect(
+      decideEntityHtmlCache({ fetchStatus: "rejected", entity: null }),
+    ).toEqual({
+      action: "error",
+      kind: "error",
+      cacheControl: PRIVATE_NO_STORE_CACHE_CONTROL,
+    });
+    expect(
+      decideDocumentHtmlCache({ fetchStatus: "rejected", document: null }),
+    ).toEqual({
+      action: "error",
+      kind: "error",
+      cacheControl: PRIVATE_NO_STORE_CACHE_CONTROL,
+    });
+  });
+
+  it("keeps degraded entity HTML private, no-store when sql/52 is missing", () => {
+    expect(htmlCacheControlForPage("degraded")).toBe(
+      PRIVATE_NO_STORE_CACHE_CONTROL,
+    );
+    expect(
+      decideEntityHtmlCache({
+        fetchStatus: "fulfilled",
+        entity: {
+          topicCountsUnavailable: true,
+          mentionExcerptsFellBack: false,
+        },
+      }),
+    ).toEqual({
+      action: "render",
+      kind: "degraded",
+      cacheControl: PRIVATE_NO_STORE_CACHE_CONTROL,
+    });
+  });
+
+  it("keeps degraded entity HTML private, no-store when excerpts fell back", () => {
+    expect(
+      decideEntityHtmlCache({
+        fetchStatus: "fulfilled",
+        entity: {
+          topicCountsUnavailable: false,
+          mentionExcerptsFellBack: true,
+        },
+      }).kind,
+    ).toBe("degraded");
   });
 });
 
@@ -53,23 +163,43 @@ describe("entity and document HTML routes", () => {
   it.each([
     ["entity", entityPage],
     ["document", documentPage],
-  ])("%s HTML no longer opts into no-cache force-dynamic", (_label, source) => {
+  ])("%s HTML applies Cache-Control only after the outcome is known", (
+    _label,
+    source,
+  ) => {
     expect(source).toContain("export const revalidate = 3600");
     expect(source).not.toMatch(/export const dynamic = ["']force-dynamic["']/);
+    expect(source).toContain("applyHtmlPageCacheControl");
     expect(source).not.toMatch(/["']no-cache["']/);
-    expect(source).not.toMatch(/["']no-store["']/);
+  });
+
+  it("entity HTML treats a rejected fetch as 5xx and a missing slug as 404", () => {
+    expect(entityPage).toContain('applyHtmlPageCacheControl("error")');
+    expect(entityPage).toContain("decideEntityHtmlCache");
+    expect(entityPage).toContain("notFound()");
+  });
+
+  it("document HTML throws on a rejected fetch instead of caching it as 404", () => {
+    expect(documentPage).toContain("decideDocumentHtmlCache");
+    expect(documentPage).toContain("throw documentResult.reason");
+    expect(documentPage).toContain("notFound()");
   });
 });
 
 describe("middleware Cache-Control on public HTML", () => {
-  it("advertises a shared cache on entity and document HTML", async () => {
+  it("defaults entity and document HTML to no-store before the status is known", async () => {
     const entity = await middleware(htmlRequest("/entity/oswald"));
     const document = await middleware(
       htmlRequest("/document/124-10190-10075"),
     );
-    expect(entity.headers.get("cache-control")).toBe(PUBLIC_HTML_CACHE_CONTROL);
+    expect(entity.headers.get("cache-control")).toBe(
+      PRIVATE_NO_STORE_CACHE_CONTROL,
+    );
     expect(document.headers.get("cache-control")).toBe(
-      PUBLIC_HTML_CACHE_CONTROL,
+      PRIVATE_NO_STORE_CACHE_CONTROL,
+    );
+    expect(middlewareHtmlCacheControl("/entity/oswald")).toBe(
+      PRIVATE_NO_STORE_CACHE_CONTROL,
     );
   });
 
@@ -84,5 +214,29 @@ describe("middleware Cache-Control on public HTML", () => {
     );
     expect(blocked.status).toBe(403);
     expect(blocked.headers.get("cache-control")).toBe("no-store");
+  });
+});
+
+describe("pending HTML Cache-Control for the Node response", () => {
+  afterEach(() => {
+    clearHtmlCacheControl("req-complete");
+    clearHtmlCacheControl("req-404");
+  });
+
+  it("remembers the complete-200 public header until the response is sent", () => {
+    rememberHtmlCacheControl("req-complete", PUBLIC_HTML_CACHE_CONTROL);
+    expect(peekHtmlCacheControl("req-complete")).toBe(
+      PUBLIC_HTML_CACHE_CONTROL,
+    );
+    expect(
+      requestIdFromNodeHeaders({ "x-jfk-request-id": "req-complete" }),
+    ).toBe("req-complete");
+  });
+
+  it("remembers no-store for a 404 HTML response", () => {
+    rememberHtmlCacheControl("req-404", PRIVATE_NO_STORE_CACHE_CONTROL);
+    expect(peekHtmlCacheControl("req-404")).toBe(
+      PRIVATE_NO_STORE_CACHE_CONTROL,
+    );
   });
 });

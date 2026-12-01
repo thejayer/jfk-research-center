@@ -29,10 +29,13 @@ describe("precomputed entity topic counts", () => {
     ]);
     await expect(
       readEntityTopicCounts(queryFn, "SELECT topic_slug", "oswald", 1_000),
-    ).resolves.toEqual([
-      { slug: "cia", n: 12 },
-      { slug: "mexico-city", n: 3 },
-    ]);
+    ).resolves.toEqual({
+      rows: [
+        { slug: "cia", n: 12 },
+        { slug: "mexico-city", n: 3 },
+      ],
+      unavailable: false,
+    });
     expect(queryFn).toHaveBeenCalledTimes(1);
     expect(queryFn).toHaveBeenCalledWith("SELECT topic_slug", { slug: "oswald" });
     expect(isEntityTopicCountsTableUnavailable(1_000)).toBe(false);
@@ -42,13 +45,13 @@ describe("precomputed entity topic counts", () => {
     const queryFn = vi.fn().mockRejectedValue(missingTable);
     await expect(
       readEntityTopicCounts(queryFn, "SELECT topic_slug", "oswald", 1_000),
-    ).resolves.toEqual([]);
+    ).resolves.toEqual({ rows: [], unavailable: true });
     expect(isEntityTopicCountsTableUnavailable(1_000)).toBe(true);
 
     queryFn.mockClear();
     await expect(
       readEntityTopicCounts(queryFn, "SELECT topic_slug", "ruby", 1_000 + 60_000),
-    ).resolves.toEqual([]);
+    ).resolves.toEqual({ rows: [], unavailable: true });
     expect(queryFn).not.toHaveBeenCalled();
 
     expect(
@@ -62,19 +65,19 @@ describe("precomputed entity topic counts", () => {
         "ruby",
         1_000 + ENTITY_TOPIC_COUNTS_TTL_MS,
       ),
-    ).resolves.toEqual([{ slug: "cia", n: 4 }]);
+    ).resolves.toEqual({ rows: [{ slug: "cia", n: 4 }], unavailable: false });
     expect(queryFn).toHaveBeenCalledTimes(1);
   });
 
   it("does not fall back to another query when the table is missing", async () => {
     const queryFn = vi.fn().mockRejectedValue(missingTable);
-    const rows = await readEntityTopicCounts(
+    const result = await readEntityTopicCounts(
       queryFn,
       "SELECT topic_slug FROM entity_topic_counts",
       "oswald",
       5_000,
     );
-    expect(rows).toEqual([]);
+    expect(result).toEqual({ rows: [], unavailable: true });
     expect(queryFn.mock.calls).toEqual([
       ["SELECT topic_slug FROM entity_topic_counts", { slug: "oswald" }],
     ]);
