@@ -120,6 +120,46 @@ advertise a 1-hour shared-cache lifetime and 1-hour stale-while-revalidate, so a
 changed record is stale for at most about 26 hours end to end (24-hour
 in-process cache plus the shared-cache window).
 
+## entity_topic_counts refresh (sql/52)
+
+Do not put the full warehouse rebuild on a timer. After
+`jfk_document_entity_map` and the `jfk_mvp.*_docs` topic maps are rebuilt,
+refresh `jfk_curated.entity_topic_counts` with the apply script only:
+
+```bash
+./scripts/apply_entity_topic_counts.sh --dry-run          # default
+./scripts/apply_entity_topic_counts.sh --apply            # after the dry-run cap gate
+./scripts/apply_entity_topic_counts.sh --skip-if-fresh --apply
+./scripts/rebuild_warehouse.sh --apply-counts             # opt-in; default OFF
+```
+
+- Measured apply **2026-12-01 10:49 AM CT**, job
+  `bqjob_r53e7e4f5de1eda80_000001a23283166e_1`: **120 MiB** billed,
+  **276 rows**. Cap is **256 MiB** (`--maximum_bytes_billed=268435456`).
+  Each statement in `sql/52` is dry-run separately. Estimated bytes per
+  statement are `max(processed, 10 MiB × referenced tables)` (sql/52
+  reads 12 tables). The gate also adds 10 MiB each for the COUNT and
+  COPY swap jobs. Missing/null `totalBytesProcessed` fails closed.
+- Staging must be non-empty and inside 50–2000 rows (configurable) or
+  the script aborts without touching live. `CREATE OR REPLACE TABLE live
+  COPY staging` then `DROP staging` is **not atomic**: if DROP fails,
+  live already has the new data; leftover staging is overwritten on
+  re-run.
+- This file now `CLUSTER BY entity_id, topic_slug`. The 10:49 AM CT
+  apply used `CLUSTER BY entity_id`, so the next apply rebuilds the
+  table rather than matching the live layout.
+- GitHub workflow **Apply entity topic counts** is `workflow_dispatch`
+  only (`apply` boolean, default false). The weekly `--skip-if-fresh`
+  schedule stays **disabled** (commented out; also gated by repo variable
+  `JFK_ENTITY_TOPIC_COUNTS_SCHEDULE`, which defaults off). Merging this
+  workflow does **not** turn on the schedule and does **not** apply SQL.
+  Runs serialize via the `jfk-entity-topic-counts` concurrency group
+  (`cancel-in-progress: false`) plus a per-run staging table name.
+- Never invoked from `deploy.yml` or push-to-main. The daily cost monitor
+  **warns** (does not fail) if the table is missing or older than its
+  source maps until the weekly apply schedule is enabled. A real `bq`
+  error other than Not found still fails the monitor.
+
 ## Automated 24-Hour Monitor
 
 The `JFK 24-hour cost monitor` workflow runs daily at 06:15 UTC and can also be
@@ -130,7 +170,11 @@ current and previous rolling 24-hour windows.
 
 Each run writes a report to the GitHub Actions job summary. A rise in billed GiB
 adds a workflow warning without failing the monitor; deployment health failures
-still fail the job. Log counts are capped at 10,000 entries per signal.
+still fail the job. The monitor **warns** (does not fail) if
+`jfk_curated.entity_topic_counts` is missing or older than
+`jfk_document_entity_map` / the topic maps until the weekly apply schedule
+is enabled. A `bq show` error other than Not found still fails the job.
+Log counts are capped at 10,000 entries per signal.
 
 ## Event Shape
 

@@ -11,7 +11,7 @@
 # Usage:
 #   ./scripts/rebuild_warehouse.sh [--project jfk-vault] \
 #                                  [--skip-indexes] [--skip-summaries] \
-#                                  [--skip-open-questions]
+#                                  [--skip-open-questions] [--apply-counts]
 #
 # The script runs each SQL file with `bq query`; stops on first failure.
 # --skip-summaries omits ALL AI generation (sql/24-29): topic summaries,
@@ -19,6 +19,9 @@
 #   this for local iterations to avoid paying for LLM regeneration.
 # --skip-open-questions omits ONLY sql/27-29 (the ~$30 map-reduce open
 #   questions pipeline) while keeping the cheaper summaries + articles.
+# --apply-counts is default OFF. When passed, runs
+#   scripts/apply_entity_topic_counts.sh --apply after the map rebuild
+#   (dry-run cap gate, then staging swap). sql/52 is never in FILES.
 
 set -euo pipefail
 
@@ -26,6 +29,7 @@ PROJECT="${JFK_BQ_PROJECT:-jfk-vault}"
 SKIP_INDEXES=0
 SKIP_SUMMARIES=0
 SKIP_OPEN_QUESTIONS=0
+APPLY_COUNTS=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -33,12 +37,14 @@ while [[ $# -gt 0 ]]; do
     --skip-indexes)         SKIP_INDEXES=1; shift ;;
     --skip-summaries)       SKIP_SUMMARIES=1; shift ;;
     --skip-open-questions)  SKIP_OPEN_QUESTIONS=1; shift ;;
-    -h|--help)              sed -n '/^# /p' "$0" | head -30; exit 0 ;;
+    --apply-counts)         APPLY_COUNTS=1; shift ;;
+    -h|--help)              sed -n '/^# /p' "$0" | head -36; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
 
-SQL_DIR="$(cd "$(dirname "$0")/../sql" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SQL_DIR="$(cd "$SCRIPT_DIR/../sql" && pwd)"
 
 run_sql() {
   local file="$1"
@@ -73,8 +79,9 @@ FILES=(
   "36_document_topic_map.sql"
   "90_dq_reports.sql"
 )
-# sql/52_entity_topic_counts.sql is a MANUAL apply (Austin's GO). Do not
-# add it to this rebuild list. The app degrades if the table is missing.
+# sql/52_entity_topic_counts.sql is NOT in FILES. Opt-in at the end with
+# --apply-counts (dry-run cap gate then apply). Default is off. Merge
+# does not apply sql/52. The app degrades if the table is missing.
 
 if [[ $SKIP_INDEXES -ne 1 ]]; then
   FILES+=("30_search_indexes.sql")
@@ -99,6 +106,11 @@ fi
 for f in "${FILES[@]}"; do
   run_sql "$SQL_DIR/$f"
 done
+
+if [[ $APPLY_COUNTS -eq 1 ]]; then
+  echo "==> apply entity_topic_counts (sql/52)"
+  "$SCRIPT_DIR/apply_entity_topic_counts.sh" --project "$PROJECT" --apply
+fi
 
 echo "==> all done"
 echo

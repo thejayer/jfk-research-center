@@ -7,21 +7,26 @@
 --   across ~35 entity pages). This table is one row per
 --   (entity_id, topic_slug) so the app is a single clustered lookup.
 --
---   MANUAL APPLY. Do not run from CI, workflow_dispatch, Cloud Build, or
---   scripts/rebuild_warehouse.sh. Requires Austin's GO before applying
---   in the warehouse. Until this table exists, entity pages omit related
---   topic chips (empty list). They must NOT fall back to the
---   per-collection COUNT(*) joins or the regex alias scan of
---   jfk_text_chunks.
+--   APPLY via scripts/apply_entity_topic_counts.sh only. Dry-run is the
+--   default. --apply writes a staging table, checks row bounds, then
+--   swaps live. Do not pipe this file to bq from deploy.yml, push-to-
+--   main, Cloud Build, or the default warehouse rebuild. Opt-in:
+--   rebuild_warehouse.sh --apply-counts (still dry-run gated). Requires
+--   an explicit runtime GO (workflow_dispatch apply=true or --apply).
+--   Merge does not apply SQL and does not enable the weekly schedule.
+--   Until this table exists, entity pages omit related topic chips
+--   (empty list). They must NOT fall back to the per-collection
+--   COUNT(*) joins or the regex alias scan of jfk_text_chunks.
 --
 -- Table:
 --   jfk_curated.entity_topic_counts
 --     entity_id STRING, topic_slug STRING, document_count INT64
 --     One row per (entity_id, topic_slug) with document_count > 0.
---     CLUSTER BY entity_id so `entity_id = @slug` stays at the on-demand
---     10 MiB floor even if clustering is a no-op (three thin columns).
+--     CLUSTER BY entity_id, topic_slug (lookup keys) so
+--     `entity_id = @slug` stays at the on-demand 10 MiB floor even if
+--     clustering is a no-op (three thin columns).
 --
--- Dependencies:
+-- Dependencies (source maps; skip-if-fresh compares bq show lastModifiedTime):
 --   - jfk_curated.jfk_document_entity_map (sql/13)
 --   - jfk_mvp.*_docs from sql/21 + sql/21b
 --     (same 11 slugs as lib/warehouse.ts MVP_QUERYABLE_TOPIC_SLUGS)
@@ -29,7 +34,14 @@
 -- Notes:
 --   - physical-evidence is not an MVP docs table; omit it.
 --   - No Vertex / no new GCP product.
---   - Refresh: re-run this file (CREATE OR REPLACE TABLE ... AS SELECT).
+--   - Refresh after entity/topic map rebuilds with the apply script.
+--     Measured apply 2026-12-01 10:49 AM CT, job
+--     bqjob_r53e7e4f5de1eda80_000001a23283166e_1: 120 MiB billed, 276
+--     rows (cap 256 MiB; default bounds 50–2000). That live table is
+--     CLUSTER BY entity_id. This file now clusters by entity_id,
+--     topic_slug, so the next apply rebuilds rather than matching the
+--     live layout.
+--   - Staging COPY then DROP is not atomic; re-run heals leftover staging.
 --   - The app caches a missing-table miss for ~15 minutes so a not-yet-
 --     applied warehouse does not retry this table on every request.
 --
@@ -37,7 +49,7 @@
 -- the ~145 MiB jfk_text_chunks regex scan and the ~11 MVP COUNT joins.
 
 create or replace table `jfk-vault.jfk_curated.entity_topic_counts`
-cluster by entity_id
+cluster by entity_id, topic_slug
 as
 select m.entity_id, 'warren-commission' as topic_slug, count(*) as document_count
   from `jfk-vault.jfk_mvp.warren_commission_docs` t
