@@ -155,10 +155,14 @@ function runBash(
   stubDir: string,
 ): RunResult {
   const log = env.BQ_STUB_LOG ?? path.join(stubDir, "bq.log");
+  const baseEnv = { ...process.env };
+  delete baseEnv.GITHUB_RUN_ID;
+  delete baseEnv.GITHUB_OUTPUT;
+  delete baseEnv.GITHUB_STEP_SUMMARY;
   const result = spawnSync("bash", [script, ...args], {
     encoding: "utf8",
     env: {
-      ...process.env,
+      ...baseEnv,
       PATH: `${stubDir}:${process.env.PATH ?? ""}`,
       BQ_STUB_LOG: log,
       ...env,
@@ -552,6 +556,31 @@ describe("apply_entity_topic_counts.sh", () => {
     expect(second.log).toContain("entity_topic_counts_staging");
     expect(second.log).toMatch(/\bCOPY\b/);
     expect(second.log).toContain("DROP TABLE");
+  });
+
+  it("names staging with GITHUB_RUN_ID so concurrent applies cannot collide", () => {
+    const dir = tempDir("jfk-etc-runid-");
+    writeStub(dir);
+    const result = runBash(
+      APPLY_SH,
+      ["--sql-file", SQL_52, "--apply"],
+      {
+        BQ_STUB_DRY_RUN_BYTES: String(MIB_120),
+        BQ_STUB_ROW_COUNT: "276",
+        GITHUB_RUN_ID: "999001",
+      },
+      dir,
+    );
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.log).toContain(
+      "create or replace table `jfk-vault.jfk_curated.entity_topic_counts_staging_999001`",
+    );
+    expect(result.log).toContain(
+      "DROP TABLE IF EXISTS `jfk-vault.jfk_curated.entity_topic_counts_staging_999001`",
+    );
+    expect(result.log).not.toContain(
+      "DROP TABLE IF EXISTS `jfk-vault.jfk_curated.entity_topic_counts_staging`",
+    );
   });
 
   it("writes billed bytes and row counts to GITHUB_STEP_SUMMARY", () => {
