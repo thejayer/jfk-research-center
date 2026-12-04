@@ -9,7 +9,10 @@ import {
   buildTrajectoryFrameSample,
 } from "../trajectory-evidence";
 import { TRAJECTORY_PRESETS } from "../trajectory-presets";
-import { SURVEY_WINDOW_ORIGIN } from "../dealey-plaza-survey";
+import {
+  SURVEY_WINDOW_ORIGIN,
+  surveyFrameTrajectory,
+} from "../dealey-plaza-survey";
 
 const NOTE =
   "CE 884 placements are not mapped onto this schematic CE 359 overlay, so none of the 14 frame marks or the survey sightline are drawn here. The 6 that currently project inside the photo (Z161, Z166, Z185, Z186, Z207, Z210) still would not land on the labeled Z313 or underpass. 8 of 14 project outside the photo: Z222, Z225, Z231, Z235, Z240, Z249, Z255, Z313.";
@@ -158,5 +161,65 @@ describe("historical overlay paint", () => {
     for (const point of decision.paintedPoints) {
       expectInImage(point);
     }
+  });
+
+  it("does not paint origin at the Z185 placement", () => {
+    const z185 = surveyFrameTrajectory(185);
+    const knoll = TRAJECTORY_PRESETS.find(
+      (preset) => preset.id === "knoll-candidate-line",
+    )!;
+    for (const target of [z185, knoll.target]) {
+      const decision = decideHistoricalOverlayPaint({
+        origin: z185,
+        target,
+        uncertaintyDegrees: 3.5,
+      });
+      expect(decision.origin.paint).toBe(false);
+      expectNoSurveySightline(decision);
+      expect(decision.paintedPoints).toEqual([]);
+    }
+  });
+
+  it("does not paint a custom origin at {0,0,0}", () => {
+    const sample = buildTrajectoryFrameSample(225);
+    const decision = decideHistoricalOverlayPaint({
+      origin: { x: 0, y: 0, z: 0 },
+      target: sample!.target,
+      uncertaintyDegrees: sample!.uncertaintyDegrees,
+    });
+    expect(decision.origin.paint).toBe(false);
+    expectNoSurveySightline(decision);
+    expect(decision.paintedPoints).toEqual([]);
+  });
+
+  it("paints knoll origin only when the target is dragged off the knoll preset", () => {
+    const knoll = TRAJECTORY_PRESETS.find(
+      (preset) => preset.id === "knoll-candidate-line",
+    )!;
+    const decision = decideHistoricalOverlayPaint({
+      origin: knoll.origin,
+      target: { x: 0, y: 0, z: 0 },
+      uncertaintyDegrees: knoll.uncertaintyDegrees,
+    });
+    expect(decision.origin.paint).toBe(true);
+    expectInImage(decision.origin.point);
+    expectNoSurveySightline(decision);
+    for (const point of decision.paintedPoints) {
+      expectInImage(point);
+    }
+  });
+
+  it("paints nothing when the knoll origin is dragged off the exact knoll coordinates", () => {
+    const knoll = TRAJECTORY_PRESETS.find(
+      (preset) => preset.id === "knoll-candidate-line",
+    )!;
+    const decision = decideHistoricalOverlayPaint({
+      origin: { x: 51, y: 12, z: 24 },
+      target: knoll.target,
+      uncertaintyDegrees: knoll.uncertaintyDegrees,
+    });
+    expect(decision.origin.paint).toBe(false);
+    expectNoSurveySightline(decision);
+    expect(decision.paintedPoints).toEqual([]);
   });
 });

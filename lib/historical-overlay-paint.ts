@@ -4,6 +4,7 @@ import {
   projectTrajectoryPointToHistoricalImage,
   type HistoricalMapPoint,
 } from "./historical-map-overlay";
+import { SURVEY_WINDOW_ORIGIN } from "./dealey-plaza-survey";
 import { TRAJECTORY_FRAME_MARKS } from "./trajectory-evidence";
 import { TRAJECTORY_PRESETS } from "./trajectory-presets";
 import type { TrajectoryPoint } from "./trajectory";
@@ -88,7 +89,11 @@ export function decideHistoricalOverlayPaint({
   const originPoint = projectTrajectoryPointToHistoricalImage(origin);
   const targetPoint = projectTrajectoryPointToHistoricalImage(target);
   const knollSightline = isUnmodifiedKnollSightline(origin, target);
-  const paintOrigin = isHistoricalOverlayPointInImage(originPoint);
+  const allowedOrigin =
+    samePoint(origin, SURVEY_WINDOW_ORIGIN) ||
+    samePoint(origin, KNOLL_PRESET.origin);
+  const paintOrigin =
+    allowedOrigin && isHistoricalOverlayPointInImage(originPoint);
   const paintTarget =
     knollSightline && isHistoricalOverlayPointInImage(targetPoint);
   const footprint = buildHistoricalTrajectoryFootprint({
