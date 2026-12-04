@@ -1,3 +1,4 @@
+import { SURVEY_WINDOW_ORIGIN, surveyFrameTrajectory } from "./dealey-plaza-survey";
 import type { TrajectoryPoint } from "./trajectory";
 
 export type TrajectoryPreset = {
@@ -18,18 +19,18 @@ export const TRAJECTORY_PRESETS: TrajectoryPreset[] = [
     id: "tsbd-window-generic",
     name: "TSBD window to generic target",
     summary:
-      "Foundation preset matching the initial sandbox ray. Coordinates are provisional scene anchors.",
-    origin: { x: -48, y: 62, z: 36 },
-    target: { x: 46, y: 5, z: -58 },
+      "CE 884 rifle-in-window origin to the Z225 rifle-window line of sight. Commission figures, not a claimed shot path.",
+    origin: SURVEY_WINDOW_ORIGIN,
+    target: surveyFrameTrajectory(225),
     uncertaintyDegrees: 2.1,
     sources: [
       {
         label: "Origin",
-        note: "Placeholder sixth-floor TSBD window anchor pending survey-grade measurement ingest.",
+        note: "Sixth-floor southeast window as CE 883/884 rifle-in-window, placed at the reconstructed SE bay. Not proof of a shooter.",
       },
       {
         label: "Target",
-        note: "Generic body/intersection point for geometry testing, not a historical finding.",
+        note: "CE 884 Z225 rifle-window distance and depression. Commission tabulation, not a historical finding that a shot occurred there.",
       },
     ],
   },
@@ -37,14 +38,14 @@ export const TRAJECTORY_PRESETS: TrajectoryPreset[] = [
     id: "tsbd-window-lower-elm",
     name: "TSBD window to lower Elm Street",
     summary:
-      "Compares a similar origin against a lower, farther target on the Elm Street path.",
-    origin: { x: -48, y: 62, z: 36 },
-    target: { x: 66, y: 4, z: -78 },
+      "CE 884 rifle-in-window origin to the Z313 rifle-window line of sight (CE 902 265.3 ft / 15°21′).",
+    origin: SURVEY_WINDOW_ORIGIN,
+    target: surveyFrameTrajectory(313),
     uncertaintyDegrees: 3.4,
     sources: [
       {
         label: "Scene geometry",
-        note: "Uses the current schematic Elm Street curve as a provisional spatial reference.",
+        note: "Z313 target is the CE 884/902 rifle-window distance and depression, not a fitted Elm centerline.",
       },
       {
         label: "Uncertainty",

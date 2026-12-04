@@ -16,6 +16,8 @@ type CriticState = {
   view: PlazaView;
   eye: number[];
   target: number[];
+  originPlaza?: number[];
+  targetPlaza?: number[];
   renders: number;
   camera: { matrixWorldInverse: number[]; projectionMatrix: number[] };
   objects: Record<string, {
@@ -171,6 +173,10 @@ export default function PlazaScene({
         critic.camera.projectionMatrix = camera.projectionMatrix.toArray();
         critic.eye = camera.position.toArray();
         critic.target = controls.target.toArray();
+        if (objectsRef.current) {
+          critic.originPlaza = objectsRef.current.origin.position.toArray();
+          critic.targetPlaza = objectsRef.current.target.position.toArray();
+        }
         critic.renders++;
         window.__plazaCritic = critic;
       }

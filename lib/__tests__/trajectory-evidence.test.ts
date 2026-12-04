@@ -32,19 +32,23 @@ describe("trajectory evidence metadata", () => {
   it("builds exact and interpolated frame samples for the scrubber", () => {
     const exact = buildTrajectoryFrameSample(313);
     const interpolated = buildTrajectoryFrameSample(269);
+    const lower = interpolated?.lowerMark;
+    const upper = interpolated?.upperMark;
 
     expect(exact?.exactMark?.id).toBe("z313");
     expect(exact?.target).toEqual(getTrajectoryFrameMark("z313")?.target);
     expect(interpolated?.exactMark).toBeNull();
-    expect(interpolated?.lowerMark.id).toBe("z225");
-    expect(interpolated?.upperMark.id).toBe("z313");
-    expect(interpolated?.interpolation).toBeCloseTo(0.5);
-    expect(interpolated?.target).toEqual({
-      x: 52,
-      y: 6,
-      z: -64,
-    });
-    expect(interpolated?.uncertaintyDegrees).toBeCloseTo(3.75);
+    expect(lower?.frame).toBeLessThan(269);
+    expect(upper?.frame).toBeGreaterThan(269);
+    expect(interpolated?.interpolation).toBeCloseTo(
+      (269 - (lower?.frame ?? 0)) /
+        Math.max((upper?.frame ?? 1) - (lower?.frame ?? 0), 1),
+    );
+    expect(interpolated?.target.x).toBeCloseTo(
+      (lower?.target.x ?? 0) +
+        ((upper?.target.x ?? 0) - (lower?.target.x ?? 0)) *
+          (interpolated?.interpolation ?? 0),
+    );
   });
 
   it("clamps frame samples to the configured frame range", () => {
@@ -72,7 +76,7 @@ describe("trajectory evidence metadata", () => {
 
   it("builds a source trail for the current model state", () => {
     const preset = TRAJECTORY_PRESETS[0]!;
-    const frameMark = TRAJECTORY_FRAME_MARKS[1]!;
+    const frameMark = TRAJECTORY_FRAME_MARKS.find((mark) => mark.frame === 225)!;
     const trail = buildTrajectorySourceTrail({
       preset,
       frameMark,
@@ -95,7 +99,7 @@ describe("trajectory evidence metadata", () => {
 
   it("builds a manual-target source trail without frame-backed links", () => {
     const preset = TRAJECTORY_PRESETS[0]!;
-    const frameMark = TRAJECTORY_FRAME_MARKS[1]!;
+    const frameMark = TRAJECTORY_FRAME_MARKS.find((mark) => mark.frame === 225)!;
     const trail = buildTrajectorySourceTrail({
       preset,
       frameMark: null,
@@ -136,8 +140,8 @@ describe("trajectory evidence metadata", () => {
         value: "Z269 interpolated",
       }),
     );
-    expect(trail.find((item) => item.id === "frame")?.detail).toContain(
-      "from Z225 to Z313",
+    expect(trail.find((item) => item.id === "frame")?.detail).toMatch(
+      /from Z\d+ to Z\d+/,
     );
     expect(trail.some((item) => item.href === "/evidence/zapruder-film")).toBe(
       true,

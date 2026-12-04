@@ -37,7 +37,7 @@ for(const name of ['overhead','depository','elm','knoll','window']){
  await page.screenshot({path:`${dir}/${name}.png`});
 }
 await page.getByRole('button',{name:'Reset view',exact:true}).click();
-await page.getByLabel('Legacy ray', {exact:true}).check();
+await page.getByLabel('Window-frame ray', {exact:true}).check();
 await page.getByRole('button',{name:'Zoom in',exact:true}).click();
 await page.getByRole('button',{name:'Zoom out',exact:true}).click();
 await page.getByRole('button',{name:'Z313',exact:false}).click();

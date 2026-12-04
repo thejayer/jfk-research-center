@@ -49,8 +49,10 @@ describe("historical map overlay", () => {
     expect(footprint.left).not.toEqual(footprint.right);
   });
 
-  it("keeps calibration residuals available for UI caveats", () => {
-    expect(HISTORICAL_MAP_CALIBRATION.trajectoryResidualPixels).toBeGreaterThan(0);
+  it("keeps the schematic trajectory overlay residual at the base ceiling", () => {
+    expect(
+      HISTORICAL_MAP_CALIBRATION.trajectoryResidualPixels,
+    ).toBeLessThanOrEqual(32.3);
     expect(HISTORICAL_MAP_CALIBRATION.witnessResidualPixels).toBeGreaterThan(0);
   });
 });

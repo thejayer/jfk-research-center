@@ -104,6 +104,20 @@
   background: var(--accent);
 }
 
+.legendRoad {
+  background: color-mix(in srgb, var(--text-muted) 55%, transparent);
+  border-radius: 2px;
+  width: 14px;
+  height: 4px;
+}
+
+.legendSightline {
+  background: var(--text);
+  border-radius: 2px;
+  width: 14px;
+  height: 2px;
+}
+
 .planSvg {
   width: 100%;
   aspect-ratio: 31 / 13;
@@ -133,6 +147,14 @@
 .planRay {
   stroke: var(--text);
   stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.planSightline {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
   vector-effect: non-scaling-stroke;
 }
 
@@ -284,6 +306,7 @@
 
 .frameRail {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
@@ -343,7 +366,7 @@
 
 .frameButton {
   width: 100%;
-  min-height: 58px;
+  min-height: 48px;
   border: 1px solid var(--border);
   background: color-mix(in srgb, var(--surface) 88%, var(--bg));
   color: var(--text);

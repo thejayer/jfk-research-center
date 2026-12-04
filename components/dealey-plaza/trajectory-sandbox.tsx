@@ -10,14 +10,23 @@ import {
 } from "./plaza-1963-views";
 import type { DealeyPlazaWitness } from "@/lib/api-types";
 import { DEFAULT_MUZZLE_VELOCITY_FPS } from "@/lib/constants";
+import {
+  CE884_DISPUTES,
+  CE884_NOT_PROOF,
+  CE902,
+  checkCe902Z313,
+  checkSightlineAgainstRow,
+  formatDms,
+  getCe884Row,
+  placedFramesVsRoadGrade,
+} from "@/lib/dealey-plaza-survey";
 import type { HistoricalWitnessStatus } from "@/lib/api-client";
 import {
   HISTORICAL_DEALEY_IMAGE,
   HISTORICAL_MAP_CALIBRATION,
-  buildHistoricalTrajectoryFootprint,
-  projectTrajectoryPointToHistoricalImage,
   projectWitnessToHistoricalImage,
 } from "@/lib/historical-map-overlay";
+import { decideHistoricalOverlayPaint } from "@/lib/historical-overlay-paint";
 import {
   TRAJECTORY_FRAME_MARKS,
   buildTrajectoryFrameSample,
@@ -72,9 +81,9 @@ const ORIGIN_CONTROLS: ControlSpec[] = [
 ];
 
 const TARGET_CONTROLS: ControlSpec[] = [
-  { key: "x", label: "Target east/west", min: -20, max: 90 },
-  { key: "y", label: "Target height", min: 2, max: 14 },
-  { key: "z", label: "Target north/south", min: -95, max: 10 },
+  { key: "x", label: "Target east/west", min: -20, max: 120 },
+  { key: "y", label: "Target height", min: -20, max: 20 },
+  { key: "z", label: "Target north/south", min: -220, max: 20 },
 ];
 
 const FALLBACK_POINT: TrajectoryPoint = { x: 0, y: 0, z: 0 };
@@ -139,7 +148,10 @@ export function TrajectorySandbox({
   const [showRay, setShowRay] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
   const initialPreset = TRAJECTORY_PRESETS[0] ?? null;
-  const initialFrame = TRAJECTORY_FRAME_MARKS[1] ?? TRAJECTORY_FRAME_MARKS[0] ?? null;
+  const initialFrame =
+    TRAJECTORY_FRAME_MARKS.find((mark) => mark.frame === 225) ??
+    TRAJECTORY_FRAME_MARKS[0] ??
+    null;
   const initialFrameSample = initialFrame
     ? buildTrajectoryFrameSample(initialFrame.frame)
     : null;
@@ -209,6 +221,22 @@ export function TrajectorySandbox({
       })),
     [origin, target, uncertaintyDegrees],
   );
+  const ce884Sightlines = useMemo(
+    () =>
+      TRAJECTORY_FRAME_MARKS.flatMap((mark) => {
+        const row = getCe884Row(mark.frame);
+        return row ? [checkSightlineAgainstRow(origin, mark.target, row)] : [];
+      }),
+    [origin],
+  );
+  const z313Mark =
+    TRAJECTORY_FRAME_MARKS.find((mark) => mark.frame === 313) ?? null;
+  const ce902Check = useMemo(
+    () =>
+      z313Mark ? checkCe902Z313(origin, z313Mark.target) : null,
+    [origin, z313Mark],
+  );
+  const gradeDiscrepancies = useMemo(() => placedFramesVsRoadGrade(), []);
   const planBounds = useMemo(
     () =>
       buildTrajectoryPlanBounds([
@@ -266,9 +294,9 @@ export function TrajectorySandbox({
           <button type="button" onClick={()=>changeView("overview")}>Reset view</button>
           <label><input type="checkbox" checked={showLabels} onChange={e=>setShowLabels(e.target.checked)}/> Labels</label>
           <label><input type="checkbox" checked={lowPower} onChange={e=>setLowPower(e.target.checked)}/> Low power</label>
-          <label><input type="checkbox" checked={showRay} onChange={e=>setShowRay(e.target.checked)}/> Legacy ray</label>
+          <label><input type="checkbox" checked={showRay} onChange={e=>setShowRay(e.target.checked)}/> Window-frame ray</label>
         </div>
-        {showRay && <p className={styles.reconstructionNotice} role="status">Legacy ray: provisional anchors, uncalibrated to the reconstructed architecture. The readouts and plan use the original sandbox coordinates.</p>}
+        {showRay && <p className={styles.reconstructionNotice} role="status">Window-to-frame ray uses CE 884 rifle-window distances and depression angles at the reconstructed southeast bay. Those are the Commission&apos;s figures, not proof of a shot path. Researchers dispute some CE 884 frame labels.</p>}
         <div className={styles.scene}>
           {sceneError && <div className={styles.sceneFallback} role="status">3D rendering is unavailable. The interactive plan, historical overlay and trajectory controls below remain available. Try low power mode to restart the renderer.</div>}
           <div className={styles.sceneCaption}>Drag to orbit · wheel / pinch to zoom · right drag to pan</div>
@@ -293,12 +321,16 @@ export function TrajectorySandbox({
         <details className={styles.reconstructionNotes}>
           <summary>Reconstruction sources, accuracy and usage</summary>
           <p>Source-informed architectural reconstruction. Documented anchors: 40 ft roadways, 10 ft outer sidewalks, approximately 24 ft fall from Houston to the underpass, and a 94 ft depository height (CE877). The depository footprint is 100 × 100 ft (TSHA). Curves, slopes between anchors, facade details, vegetation and street furniture are visual approximations.</p>
-          <p>The Zapruder pedestal, distinct southeast sixth-floor window bay and viewpoint positions are documented visual estimates, not survey-calibrated. The pedestal view looks east from behind the block, the stockade view looks south past the pickets toward Elm Street, and the window view looks southwest through the opened bay. The north pergola vicinity remains a separate view. Share a viewpoint using the URL’s view parameter.</p>
-          <p>The legacy ray remains uncalibrated. It keeps its original feet and straight-line math, with a rigid rotation and translation for orientation. Its provisional anchors have not been registered to this scene. It is hidden initially; enabling it does not establish a window, vehicle position, sightline or shot source. The plan and historical overlay retain their existing schematic coordinate frame.</p>
+          <p>The southeast sixth-floor window is the reconstructed SE bay (CE 883/884 rifle-in-window). Zapruder frames are placed at the CE 884 rifle-window line-of-sight distance and depression from that bay. Station and elevation are transcribed and are not used to move Elm (street fit remains out of scope). The Zapruder pedestal, stockade fence and those camera viewpoints remain documented visual estimates and were not recalibrated. Share a viewpoint using the URL’s view parameter.</p>
+          <p>{CE884_NOT_PROOF} {CE884_DISPUTES}</p>
+          <p>The window-to-frame ray is hidden initially. Enabling it does not establish a shot source. Straight-line math is unchanged; window and CE 884 frame endpoints are inverse-mapped through the existing rigid plaza orientation so CE 884 distances survive that rotation. The knoll comparison preset stays on its previous schematic anchors. Historical-overlay control sources stay schematic and were not re-fit to the survey.</p>
           <ul>
             <li><a href="https://www.archives.gov/research/jfk/warren-commission-report/chapter-2.html">NARA: CE876 plaza diagram and CE2114–2116 photographs / plans</a></li>
             <li><a href="https://www.history-matters.com/archive/jfk/wc/wcvols/wh17/pdf/WH17_CE_877.pdf">CE877: contemporary physical description</a></li>
-            <li><a href="https://aarclibrary.org/publib/jfk/wc/wcvols/wh17/pdf/WH17_CE_882.pdf">CE882: survey tracing reference (not calibrated here)</a></li>
+            <li><a href="https://www.aarclibrary.org/publib/jfk/wc/wcvols/wh17/pdf/WH17_CE_883.pdf">CE883: survey plat cardboard reproduction (WH17 p. 901)</a></li>
+            <li><a href="https://www.history-matters.com/archive/jfk/wc/wcvols/wh17/html/WH_Vol17_0464b.htm">CE884: frame-station tabulation (WH17 p. 902)</a></li>
+            <li><a href="https://www.history-matters.com/archive/jfk/wc/wcvols/wh18/pdf/WH18_CE_902.pdf">CE902: Z313 265.3 ft / 15°21′ (WH18 p. 95)</a></li>
+            <li><a href="https://aarclibrary.org/publib/jfk/wc/wcvols/wh17/pdf/WH17_CE_882.pdf">CE882: survey tracing (street-curve fit not done here)</a></li>
             <li><a href="https://texashistory.unt.edu/ark:/67531/metapth184960/">Dallas Times Herald photograph, November 23, 1963; Sixth Floor Museum / UNT</a></li>
             <li><a href="https://www.tshaonline.org/handbook/entries/texas-school-book-depository">TSHA: depository dimensions and history</a></li>
             <li><a href="https://npgallery.nps.gov/AssetDetail/NRIS/93001607">NPS: Dealey Plaza Historic District nomination</a></li>
@@ -355,7 +387,7 @@ export function TrajectorySandbox({
             <div
               className={styles.frameRail}
               role="group"
-              aria-label="Configured Zapruder frame markers"
+              aria-label="CE 884 Zapruder frame markers"
             >
               {TRAJECTORY_FRAME_MARKS.map((frame) => (
                 <button
@@ -430,6 +462,69 @@ export function TrajectorySandbox({
           </div>
         </Panel>
 
+        <Panel title="CE 884 placement readouts">
+          <p className={styles.panelNote}>
+            Frames are placed from the CE 884 rifle-window distance and
+            depression from the reconstructed southeast bay. The listed
+            distance and angle restate that placement. This is not an
+            independent check and not proof of a shot path. Station and
+            elevation are transcribed and are not used to move Elm. Z313
+            table figures are CE 902 {CE902.distanceToRifleFeet} ft /{" "}
+            {formatDms(CE902.angleToRifle)}.
+          </p>
+          <p className={styles.panelNote}>{CE884_DISPUTES}</p>
+          <div className={styles.intersectionList}>
+            {ce902Check ? (
+              <div className={styles.intersectionRow}>
+                <div className={styles.intersectionHeader}>
+                  <strong>Z313 vs CE 902 (readout)</strong>
+                </div>
+                <p>
+                  Current origin {ce902Check.lineDistanceFeet.toFixed(1)} ft /{" "}
+                  {ce902Check.depressionDegrees.toFixed(2)}° depression; table{" "}
+                  {ce902Check.expectedDistanceFeet.toFixed(1)} ft /{" "}
+                  {formatDms(CE902.angleToRifle)}.
+                </p>
+              </div>
+            ) : null}
+            {ce884Sightlines.map((check) => (
+              <div className={styles.intersectionRow} key={check.id}>
+                <div className={styles.intersectionHeader}>
+                  <strong>{check.id.replace("ce884-", "Z")} readout</strong>
+                </div>
+                <p>
+                  Current origin {check.lineDistanceFeet.toFixed(1)} ft /{" "}
+                  {check.depressionDegrees.toFixed(2)}°; table{" "}
+                  {check.expectedDistanceFeet.toFixed(1)} ft /{" "}
+                  {check.expectedDepressionDegrees.toFixed(2)}°.
+                </p>
+              </div>
+            ))}
+          </div>
+        </Panel>
+
+        <Panel title="Scene grade vs CE 884 K">
+          <p className={styles.panelNote}>
+            CE 884 K is the surveyed point, not proof the scene grade is
+            right. Each row is the placed-point Y versus the procedural Elm
+            grade at that plaza X. Elm was not moved to match these figures.
+          </p>
+          <div className={styles.intersectionList}>
+            {gradeDiscrepancies.map((row) => (
+              <div className={styles.intersectionRow} key={row.frame}>
+                <div className={styles.intersectionHeader}>
+                  <strong>Z{row.frame}</strong>
+                </div>
+                <p>
+                  Placed Y {row.placedY.toFixed(2)} ft vs road{" "}
+                  {row.roadY.toFixed(2)} ft ({row.deltaFeet >= 0 ? "+" : ""}
+                  {row.deltaFeet.toFixed(1)} ft).
+                </p>
+              </div>
+            ))}
+          </div>
+        </Panel>
+
         <Panel title="Frame Intersections">
           <p className={styles.panelNote}>
             Each row projects the active ray through a frame target&apos;s
@@ -451,15 +546,15 @@ export function TrajectorySandbox({
           <ul className={styles.assumptionList}>
             <Assumption
               name="Coordinate frame"
-              source="Approximate plaza-relative feet: X east/west, Y elevation, Z north/south."
+              source="Plaza-relative feet: X east/west, Y elevation, Z north/south. Window and CE 884 frames are placed from CE 884 distance and depression from the reconstructed bay; other points can still be moved by hand."
             />
             <Assumption
               name="TSBD origin"
-              source="Placeholder sixth-floor window position for geometry only."
+              source="CE 883/884 rifle-in-window at the reconstructed southeast sixth-floor bay. Not proof of a shooter."
             />
             <Assumption
-              name="Target body point"
-              source="Adjustable point representing a generic impact/intersection location."
+              name="CE 884 targets"
+              source="Placed at the CE 884 rifle-window line-of-sight distance and depression from the reconstructed bay. Station and elevation are transcribed and are not used to move Elm. Researchers dispute some frame labels. The survey is not treated as a shot path."
             />
             <Assumption
               name="Physics scope"
@@ -504,17 +599,11 @@ function HistoricalImageOverlay({
   witnesses: DealeyPlazaWitness[];
   witnessStatus: "loading" | "ready" | "error";
 }) {
-  const footprint = buildHistoricalTrajectoryFootprint({
+  const overlayPaint = decideHistoricalOverlayPaint({
     origin,
     target,
     uncertaintyDegrees,
   });
-  const originPoint = projectTrajectoryPointToHistoricalImage(origin);
-  const targetPoint = projectTrajectoryPointToHistoricalImage(target);
-  const framePoints = TRAJECTORY_FRAME_MARKS.map((frame) => ({
-    frame,
-    point: projectTrajectoryPointToHistoricalImage(frame.target),
-  }));
   const witnessPoints = witnesses.map((witness) => ({
     witness,
     point: projectWitnessToHistoricalImage(
@@ -539,6 +628,7 @@ function HistoricalImageOverlay({
             {HISTORICAL_DEALEY_IMAGE.title}.{" "}
             {HISTORICAL_DEALEY_IMAGE.calibrationNote}
           </p>
+          <p className={styles.panelNote}>{overlayPaint.note}</p>
         </div>
         <a
           className={styles.historicalSource}
@@ -553,7 +643,7 @@ function HistoricalImageOverlay({
         className={styles.historicalSvg}
         viewBox={`0 0 ${HISTORICAL_DEALEY_IMAGE.width} ${HISTORICAL_DEALEY_IMAGE.height}`}
         role="img"
-        aria-label="Historical Dealey Plaza image with active trajectory, uncertainty footprint, frame markers, and witness positions"
+        aria-label={overlayPaint.ariaLabel}
       >
         <image
           href={HISTORICAL_DEALEY_IMAGE.imageUrl}
@@ -566,23 +656,27 @@ function HistoricalImageOverlay({
           width={HISTORICAL_DEALEY_IMAGE.width}
           height={HISTORICAL_DEALEY_IMAGE.height}
         />
-        <polygon
-          className={styles.historicalCone}
-          points={[
-            footprint.origin,
-            footprint.left,
-            footprint.right,
-          ]
-            .map((point) => `${point.x},${point.y}`)
-            .join(" ")}
-        />
-        <line
-          className={styles.historicalRay}
-          x1={originPoint.x}
-          y1={originPoint.y}
-          x2={targetPoint.x}
-          y2={targetPoint.y}
-        />
+        {overlayPaint.cone.paint ? (
+          <polygon
+            className={styles.historicalCone}
+            points={[
+              overlayPaint.cone.origin,
+              overlayPaint.cone.left,
+              overlayPaint.cone.right,
+            ]
+              .map((point) => `${point.x},${point.y}`)
+              .join(" ")}
+          />
+        ) : null}
+        {overlayPaint.ray.paint ? (
+          <line
+            className={styles.historicalRay}
+            x1={overlayPaint.origin.point.x}
+            y1={overlayPaint.origin.point.y}
+            x2={overlayPaint.target.point.x}
+            y2={overlayPaint.target.point.y}
+          />
+        ) : null}
         {witnessPoints.map(({ witness, point }) => (
           <circle
             key={witness.witnessId}
@@ -595,24 +689,30 @@ function HistoricalImageOverlay({
             <title>{`${witness.name}: ${witness.positionDescription}`}</title>
           </circle>
         ))}
-        {framePoints.map(({ frame, point }) => (
-          <g key={frame.id}>
-            <circle
-              className={styles.historicalFrame}
-              data-active={activeFrameId === frame.id}
-              cx={point.x}
-              cy={point.y}
-              r={activeFrameId === frame.id ? 6 : 4.4}
-            />
-            <text
-              className={styles.historicalFrameLabel}
-              x={point.x + 7}
-              y={point.y - 7}
-            >
-              Z{frame.frame}
-            </text>
-          </g>
-        ))}
+        {TRAJECTORY_FRAME_MARKS.map((frame) => {
+          const painted = overlayPaint.frames.find(
+            (item) => item.frame === frame.frame,
+          );
+          if (!painted?.paint) return null;
+          return (
+            <g key={frame.id}>
+              <circle
+                className={styles.historicalFrame}
+                data-active={activeFrameId === frame.id}
+                cx={painted.point.x}
+                cy={painted.point.y}
+                r={activeFrameId === frame.id ? 6 : 4.4}
+              />
+              <text
+                className={styles.historicalFrameLabel}
+                x={painted.point.x + 7}
+                y={painted.point.y - 7}
+              >
+                Z{frame.frame}
+              </text>
+            </g>
+          );
+        })}
         {HISTORICAL_MAP_CALIBRATION.trajectoryControlPoints.map((control) => (
           <g key={control.id} className={styles.historicalCalibrationPoint}>
             <line
@@ -631,23 +731,27 @@ function HistoricalImageOverlay({
             <title>{control.label}</title>
           </g>
         ))}
-        <circle
-          className={styles.historicalOrigin}
-          cx={originPoint.x}
-          cy={originPoint.y}
-          r="6"
-        />
-        <circle
-          className={styles.historicalTarget}
-          cx={targetPoint.x}
-          cy={targetPoint.y}
-          r="6"
-        />
-        {frameSample ? (
+        {overlayPaint.origin.paint ? (
+          <circle
+            className={styles.historicalOrigin}
+            cx={overlayPaint.origin.point.x}
+            cy={overlayPaint.origin.point.y}
+            r="6"
+          />
+        ) : null}
+        {overlayPaint.target.paint ? (
+          <circle
+            className={styles.historicalTarget}
+            cx={overlayPaint.target.point.x}
+            cy={overlayPaint.target.point.y}
+            r="6"
+          />
+        ) : null}
+        {frameSample && overlayPaint.target.paint ? (
           <text
             className={styles.historicalActiveFrameLabel}
-            x={targetPoint.x + 8}
-            y={targetPoint.y + 16}
+            x={overlayPaint.target.point.x + 8}
+            y={overlayPaint.target.point.y + 16}
           >
             Z{frameSample.frame}
           </text>
@@ -821,6 +925,9 @@ function PlanView({
     projectPlanPoint({ x: 28, y: 0, z: -48 }, bounds),
     projectPlanPoint({ x: 78, y: 0, z: -84 }, bounds),
   ];
+  const windowSightlinePath = TRAJECTORY_FRAME_MARKS.map((frame) =>
+    projectPlanPoint(frame.target, bounds),
+  );
 
   return (
     <section className={styles.planPanel} aria-label="Linked 2D trajectory plan view">
@@ -836,6 +943,8 @@ function PlanView({
           <span><i className={styles.legendOrigin} /> Origin</span>
           <span><i className={styles.legendTarget} /> Target</span>
           <span><i className={styles.legendCrossing} /> Crossing</span>
+          <span><i className={styles.legendRoad} /> Schematic Elm</span>
+          <span><i className={styles.legendSightline} /> Window sightline</span>
         </div>
       </div>
       <svg
@@ -854,6 +963,10 @@ function PlanView({
         <polyline
           className={styles.planRoad}
           points={elmStreetPath.map((point) => `${point.x},${point.y}`).join(" ")}
+        />
+        <polyline
+          className={styles.planSightline}
+          points={windowSightlinePath.map((point) => `${point.x},${point.y}`).join(" ")}
         />
         <rect
           className={styles.planTsbd}
