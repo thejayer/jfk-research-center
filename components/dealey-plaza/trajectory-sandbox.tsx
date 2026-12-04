@@ -24,10 +24,9 @@ import type { HistoricalWitnessStatus } from "@/lib/api-client";
 import {
   HISTORICAL_DEALEY_IMAGE,
   HISTORICAL_MAP_CALIBRATION,
-  buildHistoricalTrajectoryFootprint,
-  projectTrajectoryPointToHistoricalImage,
   projectWitnessToHistoricalImage,
 } from "@/lib/historical-map-overlay";
+import { decideHistoricalOverlayPaint } from "@/lib/historical-overlay-paint";
 import {
   TRAJECTORY_FRAME_MARKS,
   buildTrajectoryFrameSample,
@@ -600,17 +599,11 @@ function HistoricalImageOverlay({
   witnesses: DealeyPlazaWitness[];
   witnessStatus: "loading" | "ready" | "error";
 }) {
-  const footprint = buildHistoricalTrajectoryFootprint({
+  const overlayPaint = decideHistoricalOverlayPaint({
     origin,
     target,
     uncertaintyDegrees,
   });
-  const originPoint = projectTrajectoryPointToHistoricalImage(origin);
-  const targetPoint = projectTrajectoryPointToHistoricalImage(target);
-  const framePoints = TRAJECTORY_FRAME_MARKS.map((frame) => ({
-    frame,
-    point: projectTrajectoryPointToHistoricalImage(frame.target),
-  }));
   const witnessPoints = witnesses.map((witness) => ({
     witness,
     point: projectWitnessToHistoricalImage(
@@ -635,6 +628,7 @@ function HistoricalImageOverlay({
             {HISTORICAL_DEALEY_IMAGE.title}.{" "}
             {HISTORICAL_DEALEY_IMAGE.calibrationNote}
           </p>
+          <p className={styles.panelNote}>{overlayPaint.note}</p>
         </div>
         <a
           className={styles.historicalSource}
@@ -662,23 +656,27 @@ function HistoricalImageOverlay({
           width={HISTORICAL_DEALEY_IMAGE.width}
           height={HISTORICAL_DEALEY_IMAGE.height}
         />
-        <polygon
-          className={styles.historicalCone}
-          points={[
-            footprint.origin,
-            footprint.left,
-            footprint.right,
-          ]
-            .map((point) => `${point.x},${point.y}`)
-            .join(" ")}
-        />
-        <line
-          className={styles.historicalRay}
-          x1={originPoint.x}
-          y1={originPoint.y}
-          x2={targetPoint.x}
-          y2={targetPoint.y}
-        />
+        {overlayPaint.cone.paint ? (
+          <polygon
+            className={styles.historicalCone}
+            points={[
+              overlayPaint.cone.origin,
+              overlayPaint.cone.left,
+              overlayPaint.cone.right,
+            ]
+              .map((point) => `${point.x},${point.y}`)
+              .join(" ")}
+          />
+        ) : null}
+        {overlayPaint.ray.paint ? (
+          <line
+            className={styles.historicalRay}
+            x1={overlayPaint.origin.point.x}
+            y1={overlayPaint.origin.point.y}
+            x2={overlayPaint.target.point.x}
+            y2={overlayPaint.target.point.y}
+          />
+        ) : null}
         {witnessPoints.map(({ witness, point }) => (
           <circle
             key={witness.witnessId}
@@ -691,24 +689,30 @@ function HistoricalImageOverlay({
             <title>{`${witness.name}: ${witness.positionDescription}`}</title>
           </circle>
         ))}
-        {framePoints.map(({ frame, point }) => (
-          <g key={frame.id}>
-            <circle
-              className={styles.historicalFrame}
-              data-active={activeFrameId === frame.id}
-              cx={point.x}
-              cy={point.y}
-              r={activeFrameId === frame.id ? 6 : 4.4}
-            />
-            <text
-              className={styles.historicalFrameLabel}
-              x={point.x + 7}
-              y={point.y - 7}
-            >
-              Z{frame.frame}
-            </text>
-          </g>
-        ))}
+        {TRAJECTORY_FRAME_MARKS.map((frame) => {
+          const painted = overlayPaint.frames.find(
+            (item) => item.frame === frame.frame,
+          );
+          if (!painted?.paint) return null;
+          return (
+            <g key={frame.id}>
+              <circle
+                className={styles.historicalFrame}
+                data-active={activeFrameId === frame.id}
+                cx={painted.point.x}
+                cy={painted.point.y}
+                r={activeFrameId === frame.id ? 6 : 4.4}
+              />
+              <text
+                className={styles.historicalFrameLabel}
+                x={painted.point.x + 7}
+                y={painted.point.y - 7}
+              >
+                Z{frame.frame}
+              </text>
+            </g>
+          );
+        })}
         {HISTORICAL_MAP_CALIBRATION.trajectoryControlPoints.map((control) => (
           <g key={control.id} className={styles.historicalCalibrationPoint}>
             <line
@@ -727,23 +731,27 @@ function HistoricalImageOverlay({
             <title>{control.label}</title>
           </g>
         ))}
-        <circle
-          className={styles.historicalOrigin}
-          cx={originPoint.x}
-          cy={originPoint.y}
-          r="6"
-        />
-        <circle
-          className={styles.historicalTarget}
-          cx={targetPoint.x}
-          cy={targetPoint.y}
-          r="6"
-        />
-        {frameSample ? (
+        {overlayPaint.origin.paint ? (
+          <circle
+            className={styles.historicalOrigin}
+            cx={overlayPaint.origin.point.x}
+            cy={overlayPaint.origin.point.y}
+            r="6"
+          />
+        ) : null}
+        {overlayPaint.target.paint ? (
+          <circle
+            className={styles.historicalTarget}
+            cx={overlayPaint.target.point.x}
+            cy={overlayPaint.target.point.y}
+            r="6"
+          />
+        ) : null}
+        {frameSample && overlayPaint.target.paint ? (
           <text
             className={styles.historicalActiveFrameLabel}
-            x={targetPoint.x + 8}
-            y={targetPoint.y + 16}
+            x={overlayPaint.target.point.x + 8}
+            y={overlayPaint.target.point.y + 16}
           >
             Z{frameSample.frame}
           </text>

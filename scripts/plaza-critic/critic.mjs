@@ -22,8 +22,12 @@ const route = `${base}/dealey-plaza/trajectory`;
 const hook = cfg.hookContract.global;
 
 const results = [];
+const readouts = [];
 const check = (view, id, pass, detail) => {
   results.push({ view, check: id, pass: Boolean(pass), detail });
+};
+const readout = (view, id, detail) => {
+  readouts.push({ view, id, detail });
 };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const distXZ = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -327,7 +331,7 @@ for (const row of survey.ce884.rows) {
   const s = sightline(rifle, target);
   const expectDist = row.rifleLineOfSightFeet;
   const expectAng = dms(row.rifleAngle);
-  check("survey", `ce884-z${row.zapruderFrame}`, true,
+  readout("survey", `ce884-z${row.zapruderFrame}`,
     `by-construction readout: placed Z${row.zapruderFrame} at ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° (CE 884 table ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°). Not an independent check.`);
 }
 {
@@ -336,7 +340,7 @@ for (const row of survey.ce884.rows) {
   const s = target ? sightline(rifle, target) : { line: NaN, depression: NaN };
   const expectDist = survey.ce902.distanceToRifleFeet;
   const expectAng = dms(survey.ce902.angleToRifle);
-  check("survey", "ce902-z313", true,
+  readout("survey", "ce902-z313",
     `by-construction readout: placed Z313 at ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° (CE 902 table ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°, ${survey.ce902.angleToRifle.degrees}°${String(survey.ce902.angleToRifle.minutes).padStart(2, "0")}′). Not an independent check.`);
 }
 
@@ -532,12 +536,14 @@ await browser.close();
 
 // --- Report -----------------------------------------------------------------
 const failed = results.filter((r) => !r.pass);
-const report = { route, generatedAt: new Date().toISOString(), passed: results.length - failed.length, failed: failed.length, results, fixList: failed, overlayRects };
+const report = { route, generatedAt: new Date().toISOString(), passed: results.length - failed.length, failed: failed.length, results, readouts, fixList: failed, overlayRects };
 await fs.writeFile(path.join(outDir, "critic-results.json"), JSON.stringify(report, null, 2) + "\n");
 const byView = {};
 for (const r of results) (byView[r.view] ||= []).push(r);
 let md = `# Dealey Plaza critic\n\n${report.passed}/${results.length} checks passed against ${route}.\n\n`;
 md += failed.length ? `## Fix list\n\n${failed.map((r) => `- [ ] **${r.view} / ${r.check}**: ${r.detail}`).join("\n")}\n\n` : "## Fix list\n\nNone. All checks passed.\n\n";
+md += "## By-construction readouts\n\nThese rows restate the constructed CE 884 / CE 902 placement. They are not PASS/FAIL checks and are not counted in `passed` / `results.length`.\n\n";
+md += `| Id | Detail |\n| --- | --- |\n${readouts.map((r) => `| ${r.id} | ${String(r.detail).replace(/\|/g, "\\|")} |`).join("\n")}\n\n`;
 md += "## Results by view\n\n";
 for (const [view, rs] of Object.entries(byView))
   md += `### ${view}\n\n| Check | Result | Detail |\n| --- | --- | --- |\n${rs.map((r) => `| ${r.check} | ${r.pass ? "PASS" : "FAIL"} | ${String(r.detail).replace(/\|/g, "\\|")} |`).join("\n")}\n\n`;

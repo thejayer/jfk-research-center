@@ -15,11 +15,13 @@ import {
   getCe884Row,
   impliedWindowElevationStats,
   placedFramesVsRoadGrade,
+  plazaRoadGradeAtX,
   stationSpacing161to313,
   surveyFrameTrajectory,
 } from "../dealey-plaza-survey";
 import { TRAJECTORY_FRAME_MARKS } from "../trajectory-evidence";
 import { solveTrajectory } from "../trajectory";
+import { grade } from "../../components/dealey-plaza/plaza-1963";
 
 const SURVEY_JSON_SOURCE = readFileSync(
   new URL("../dealey-plaza-survey.json", import.meta.url),
@@ -155,5 +157,11 @@ describe("independent CE 884 measurements (columns not used to place)", () => {
     expect(z313?.placedY).toBeCloseTo(-5.515, 3);
     expect(z313?.roadY).toBeCloseTo(-13.184, 3);
     expect(z313?.deltaFeet).toBeCloseTo(7.67, 2);
+  });
+
+  it("keeps plazaRoadGradeAtX equal to plaza-1963 grade() including clamps", () => {
+    for (const x of [-500, -425, -300, -233.474, -86, 0, 50, 200, 425, 500]) {
+      expect(plazaRoadGradeAtX(x)).toBe(grade(x));
+    }
   });
 });
