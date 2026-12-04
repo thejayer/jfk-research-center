@@ -15,7 +15,12 @@ import {
 } from "../dealey-plaza-survey";
 
 const NOTE =
-  "CE 884 placements are not mapped onto this schematic CE 359 overlay, so none of the 14 frame marks or the survey sightline are drawn here. The 6 that currently project inside the photo (Z161, Z166, Z185, Z186, Z207, Z210) still would not land on the labeled Z313 or underpass. 8 of 14 project outside the photo: Z222, Z225, Z231, Z235, Z240, Z249, Z255, Z313.";
+  "CE 884 placements are not mapped onto this schematic CE 359 overlay, so none of the 14 frame marks or the survey sightline are drawn here. The 6 that currently project inside the photo (Z161, Z166, Z185, Z186, Z207, Z210) would land at the wrong place on the photo. 8 of 14 project outside the photo: Z222, Z225, Z231, Z235, Z240, Z249, Z255, Z313.";
+
+const WINDOW_ARIA_LABEL =
+  "Historical Dealey Plaza image with witness positions";
+const KNOLL_ARIA_LABEL =
+  "Historical Dealey Plaza image with active trajectory, uncertainty footprint, and witness positions";
 
 function expectInImage(point: { x: number; y: number }) {
   expect(point.x).toBeGreaterThanOrEqual(0);
@@ -66,6 +71,7 @@ describe("historical overlay paint", () => {
     expect(decision.origin.paint).toBe(true);
     expectInImage(decision.origin.point);
     expectNoSurveySightline(decision);
+    expect(decision.ariaLabel).toBe(WINDOW_ARIA_LABEL);
     expect(decision.frames.find((item) => item.frame === 225)?.paint).toBe(
       false,
     );
@@ -92,6 +98,7 @@ describe("historical overlay paint", () => {
       expect(decision.origin.paint).toBe(true);
       expectInImage(decision.origin.point);
       expectNoSurveySightline(decision);
+      expect(decision.ariaLabel).toBe(WINDOW_ARIA_LABEL);
       for (const point of decision.paintedPoints) {
         expectInImage(point);
       }
@@ -136,6 +143,7 @@ describe("historical overlay paint", () => {
     expect(decision.target.paint).toBe(true);
     expect(decision.ray.paint).toBe(true);
     expect(decision.cone.paint).toBe(true);
+    expect(decision.ariaLabel).toBe(KNOLL_ARIA_LABEL);
     expectInImage(decision.origin.point);
     expectInImage(decision.target.point);
     expectInImage(decision.cone.origin);
@@ -207,6 +215,47 @@ describe("historical overlay paint", () => {
     for (const point of decision.paintedPoints) {
       expectInImage(point);
     }
+  });
+
+  it("builds the overlay aria-label from ray and cone paint flags", () => {
+    const sample = buildTrajectoryFrameSample(225);
+    const defaultDecision = decideHistoricalOverlayPaint({
+      origin: TRAJECTORY_PRESETS[0]!.origin,
+      target: sample!.target,
+      uncertaintyDegrees: sample!.uncertaintyDegrees,
+    });
+    const generic = TRAJECTORY_PRESETS.find(
+      (preset) => preset.id === "tsbd-window-generic",
+    )!;
+    const lowerElm = TRAJECTORY_PRESETS.find(
+      (preset) => preset.id === "tsbd-window-lower-elm",
+    )!;
+    const knoll = TRAJECTORY_PRESETS.find(
+      (preset) => preset.id === "knoll-candidate-line",
+    )!;
+
+    expect(defaultDecision.ariaLabel).toBe(WINDOW_ARIA_LABEL);
+    expect(
+      decideHistoricalOverlayPaint({
+        origin: generic.origin,
+        target: generic.target,
+        uncertaintyDegrees: generic.uncertaintyDegrees,
+      }).ariaLabel,
+    ).toBe(WINDOW_ARIA_LABEL);
+    expect(
+      decideHistoricalOverlayPaint({
+        origin: lowerElm.origin,
+        target: lowerElm.target,
+        uncertaintyDegrees: lowerElm.uncertaintyDegrees,
+      }).ariaLabel,
+    ).toBe(WINDOW_ARIA_LABEL);
+    expect(
+      decideHistoricalOverlayPaint({
+        origin: knoll.origin,
+        target: knoll.target,
+        uncertaintyDegrees: knoll.uncertaintyDegrees,
+      }).ariaLabel,
+    ).toBe(KNOLL_ARIA_LABEL);
   });
 
   it("paints nothing when the knoll origin is dragged off the exact knoll coordinates", () => {

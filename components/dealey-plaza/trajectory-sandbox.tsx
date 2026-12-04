@@ -643,7 +643,7 @@ function HistoricalImageOverlay({
         className={styles.historicalSvg}
         viewBox={`0 0 ${HISTORICAL_DEALEY_IMAGE.width} ${HISTORICAL_DEALEY_IMAGE.height}`}
         role="img"
-        aria-label="Historical Dealey Plaza image with active trajectory, uncertainty footprint, frame markers, and witness positions"
+        aria-label={overlayPaint.ariaLabel}
       >
         <image
           href={HISTORICAL_DEALEY_IMAGE.imageUrl}

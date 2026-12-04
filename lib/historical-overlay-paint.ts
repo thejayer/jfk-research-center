@@ -44,6 +44,7 @@ export type HistoricalOverlayPaintDecision = {
   inImageFrames: number[];
   offImageFrames: number[];
   note: string;
+  ariaLabel: string;
   paintedPoints: HistoricalMapPoint[];
 };
 
@@ -61,6 +62,20 @@ function isUnmodifiedKnollSightline(
   );
 }
 
+function overlayAriaLabel(rayPaint: boolean, conePaint: boolean): string {
+  const extras: string[] = [];
+  if (rayPaint) extras.push("active trajectory");
+  if (conePaint) extras.push("uncertainty footprint");
+  extras.push("witness positions");
+  if (extras.length === 1) {
+    return `Historical Dealey Plaza image with ${extras[0]}`;
+  }
+  if (extras.length === 2) {
+    return `Historical Dealey Plaza image with ${extras[0]} and ${extras[1]}`;
+  }
+  return `Historical Dealey Plaza image with ${extras.slice(0, -1).join(", ")}, and ${extras[extras.length - 1]}`;
+}
+
 function overlayPlacementNote(
   inImageFrames: number[],
   offImageFrames: number[],
@@ -70,7 +85,7 @@ function overlayPlacementNote(
   const offNames = offImageFrames.map((frame) => `Z${frame}`).join(", ");
   return (
     `CE 884 placements are not mapped onto this schematic CE 359 overlay, so none of the ${total} frame marks or the survey sightline are drawn here. ` +
-    `The ${inImageFrames.length} that currently project inside the photo (${inNames}) still would not land on the labeled Z313 or underpass. ` +
+    `The ${inImageFrames.length} that currently project inside the photo (${inNames}) would land at the wrong place on the photo. ` +
     `${offImageFrames.length} of ${total} project outside the photo: ${offNames}.`
   );
 }
@@ -106,6 +121,7 @@ export function decideHistoricalOverlayPaint({
     isHistoricalOverlayPointInImage(footprint.origin) &&
     isHistoricalOverlayPointInImage(footprint.left) &&
     isHistoricalOverlayPointInImage(footprint.right);
+  const paintRay = knollSightline && paintOrigin && paintTarget;
   const frames = frameMarks.map((mark) => {
     const point = projectTrajectoryPointToHistoricalImage(mark.target);
     return {
@@ -130,7 +146,7 @@ export function decideHistoricalOverlayPaint({
   return {
     origin: { point: originPoint, paint: paintOrigin },
     target: { point: targetPoint, paint: paintTarget },
-    ray: { paint: knollSightline && paintOrigin && paintTarget },
+    ray: { paint: paintRay },
     cone: {
       origin: footprint.origin,
       left: footprint.left,
@@ -141,6 +157,7 @@ export function decideHistoricalOverlayPaint({
     inImageFrames,
     offImageFrames,
     note: overlayPlacementNote(inImageFrames, offImageFrames, frames.length),
+    ariaLabel: overlayAriaLabel(paintRay, paintCone),
     paintedPoints,
   };
 }
