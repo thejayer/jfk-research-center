@@ -39,10 +39,13 @@ export default async function DealeyPlazaTrajectoryPage() {
           >
             Explore the streets, architecture and landscape through a
             source-informed reconstruction, then vary assumptions in the
-            trajectory sandbox. The sixth-floor window and Zapruder frame
-            stations follow transcribed CE 884/883 figures. Those Commission
-            numbers are not proof of a shot path; researchers dispute some
-            CE 884 frame labels. Other plaza details remain approximate.
+            trajectory sandbox. The sixth-floor window is the reconstructed
+            southeast bay. Zapruder frames are placed at the CE 884
+            rifle-window line-of-sight distance and depression from that bay.
+            Station and elevation are transcribed but are not used to move Elm
+            (street fit remains out of scope). Those Commission numbers are
+            not proof of a shot path; researchers dispute some CE 884 frame
+            labels. Other plaza details remain approximate.
           </p>
           <div
             style={{

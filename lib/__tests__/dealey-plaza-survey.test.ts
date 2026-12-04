@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   CE884_DISPUTES,
@@ -16,6 +17,11 @@ import {
 } from "../dealey-plaza-survey";
 import { TRAJECTORY_FRAME_MARKS } from "../trajectory-evidence";
 import { solveTrajectory } from "../trajectory";
+
+const SURVEY_JSON_SOURCE = readFileSync(
+  new URL("../dealey-plaza-survey.json", import.meta.url),
+  "utf8",
+);
 
 describe("CE 884 / CE 883 transcription", () => {
   it("keeps the Commission's Z313 figures identical on CE 884 and CE 902", () => {
@@ -51,6 +57,22 @@ describe("CE 884 / CE 883 transcription", () => {
     expect(CE884_NOT_PROOF.toLowerCase()).toContain("not independent proof");
     expect(CE884_DISPUTES).toMatch(/161/);
     expect(CE884_DISPUTES).toMatch(/168/);
+  });
+
+  it("keeps printed CE 884 digits, including Z207 174.3 and trailing zeros", () => {
+    expect(getCe884Row(207)?.rifleLineOfSightFeet).toBe(174.3);
+    expect(SURVEY_JSON_SOURCE).toMatch(
+      /"zapruderFrame": 207[\s\S]*?"rifleLineOfSightFeet": 174\.3/,
+    );
+    expect(SURVEY_JSON_SOURCE).not.toMatch(
+      /"zapruderFrame": 207[\s\S]*?"rifleLineOfSightFeet": 174\.9/,
+    );
+    expect(SURVEY_JSON_SOURCE).toMatch(
+      /"zapruderFrame": 166[\s\S]*?"elevationFeet": 429\.20/,
+    );
+    expect(SURVEY_JSON_SOURCE).toMatch(
+      /"zapruderFrame": 210[\s\S]*?"elevationFeet": 426\.80/,
+    );
   });
 });
 

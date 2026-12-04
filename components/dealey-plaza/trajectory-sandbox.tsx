@@ -320,7 +320,7 @@ export function TrajectorySandbox({
         <details className={styles.reconstructionNotes}>
           <summary>Reconstruction sources, accuracy and usage</summary>
           <p>Source-informed architectural reconstruction. Documented anchors: 40 ft roadways, 10 ft outer sidewalks, approximately 24 ft fall from Houston to the underpass, and a 94 ft depository height (CE877). The depository footprint is 100 × 100 ft (TSHA). Curves, slopes between anchors, facade details, vegetation and street furniture are visual approximations.</p>
-          <p>The southeast sixth-floor window and Zapruder frame stations now use transcribed CE 883/884 survey figures (rifle-in-window at the reconstructed SE bay; frames at the exhibit line-of-sight distance and depression). The Zapruder pedestal, stockade fence and those camera viewpoints remain documented visual estimates and were not recalibrated. Share a viewpoint using the URL’s view parameter.</p>
+          <p>The southeast sixth-floor window is the reconstructed SE bay (CE 883/884 rifle-in-window). Zapruder frames are placed at the CE 884 rifle-window line-of-sight distance and depression from that bay. Station and elevation are transcribed and are not used to move Elm (street fit remains out of scope). The Zapruder pedestal, stockade fence and those camera viewpoints remain documented visual estimates and were not recalibrated. Share a viewpoint using the URL’s view parameter.</p>
           <p>{CE884_NOT_PROOF} {CE884_DISPUTES}</p>
           <p>The window-to-frame ray is hidden initially. Enabling it does not establish a shot source. Straight-line math is unchanged; window and CE 884 frame endpoints are inverse-mapped through the existing rigid plaza orientation so distances match the table. The knoll comparison preset and historical-overlay fit points that are not this window or these frames stay on their previous schematic anchors.</p>
           <ul>
@@ -464,8 +464,10 @@ export function TrajectorySandbox({
         <Panel title="Survey sightlines">
           <p className={styles.panelNote}>
             Distance and depression from the current origin to each CE 884
-            Zapruder station, versus the Commission table. Z313 is also
-            checked against CE 902 ({CE902.distanceToRifleFeet} ft /{" "}
+            Zapruder frame, versus the Commission rifle-window table. Frames
+            are placed at line-of-sight distance and depression from the
+            reconstructed bay; station and elevation are transcribed and are
+            not used to move Elm. Z313 is also checked against CE 902 ({CE902.distanceToRifleFeet} ft /{" "}
             {formatDms(CE902.angleToRifle)}). Passing a row means the
             placement matches the table, not that a shot occurred.
           </p>
@@ -531,7 +533,7 @@ export function TrajectorySandbox({
             />
             <Assumption
               name="CE 884 targets"
-              source="Zapruder stations from the Commission's table. Researchers dispute some frame labels. The survey is not treated as a shot path."
+              source="Placed at the CE 884 rifle-window line-of-sight distance and depression from the reconstructed bay. Station and elevation are transcribed and are not used to move Elm. Researchers dispute some frame labels. The survey is not treated as a shot path."
             />
             <Assumption
               name="Physics scope"

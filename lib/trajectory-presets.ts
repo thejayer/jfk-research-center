@@ -19,7 +19,7 @@ export const TRAJECTORY_PRESETS: TrajectoryPreset[] = [
     id: "tsbd-window-generic",
     name: "TSBD window to generic target",
     summary:
-      "CE 884 rifle-in-window origin to the Z225 survey station. Commission figures, not a claimed shot path.",
+      "CE 884 rifle-in-window origin to the Z225 rifle-window line of sight. Commission figures, not a claimed shot path.",
     origin: SURVEY_WINDOW_ORIGIN,
     target: surveyFrameTrajectory(225),
     uncertaintyDegrees: 2.1,
@@ -30,7 +30,7 @@ export const TRAJECTORY_PRESETS: TrajectoryPreset[] = [
       },
       {
         label: "Target",
-        note: "CE 884 Z225 station. Commission tabulation, not a historical finding that a shot occurred there.",
+        note: "CE 884 Z225 rifle-window distance and depression. Commission tabulation, not a historical finding that a shot occurred there.",
       },
     ],
   },
@@ -38,7 +38,7 @@ export const TRAJECTORY_PRESETS: TrajectoryPreset[] = [
     id: "tsbd-window-lower-elm",
     name: "TSBD window to lower Elm Street",
     summary:
-      "CE 884 rifle-in-window origin to the Z313 survey station (CE 902 265.3 ft / 15°21′).",
+      "CE 884 rifle-in-window origin to the Z313 rifle-window line of sight (CE 902 265.3 ft / 15°21′).",
     origin: SURVEY_WINDOW_ORIGIN,
     target: surveyFrameTrajectory(313),
     uncertaintyDegrees: 3.4,
