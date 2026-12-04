@@ -5,7 +5,12 @@ import {
   type HistoricalMapPoint,
 } from "./historical-map-overlay";
 import { TRAJECTORY_FRAME_MARKS } from "./trajectory-evidence";
+import { TRAJECTORY_PRESETS } from "./trajectory-presets";
 import type { TrajectoryPoint } from "./trajectory";
+
+const KNOLL_PRESET = TRAJECTORY_PRESETS.find(
+  (preset) => preset.id === "knoll-candidate-line",
+)!;
 
 export function isHistoricalOverlayPointInImage(
   point: HistoricalMapPoint,
@@ -41,16 +46,32 @@ export type HistoricalOverlayPaintDecision = {
   paintedPoints: HistoricalMapPoint[];
 };
 
+function samePoint(a: TrajectoryPoint, b: TrajectoryPoint): boolean {
+  return a.x === b.x && a.y === b.y && a.z === b.z;
+}
+
+function isUnmodifiedKnollSightline(
+  origin: TrajectoryPoint,
+  target: TrajectoryPoint,
+): boolean {
+  return (
+    samePoint(origin, KNOLL_PRESET.origin) &&
+    samePoint(target, KNOLL_PRESET.target)
+  );
+}
+
 function overlayPlacementNote(
+  inImageFrames: number[],
   offImageFrames: number[],
   total: number,
 ): string {
+  const inNames = inImageFrames.map((frame) => `Z${frame}`).join(", ");
   const offNames = offImageFrames.map((frame) => `Z${frame}`).join(", ");
-  const offClause =
-    offImageFrames.length === 0
-      ? `${offImageFrames.length} of ${total} frame marks are off the photo.`
-      : `${offImageFrames.length} of ${total} frame marks are off the photo: ${offNames}.`;
-  return `CE 884 placements are not mapped onto this schematic CE 359 overlay. ${offClause}`;
+  return (
+    `CE 884 placements are not mapped onto this schematic CE 359 overlay, so none of the ${total} frame marks or the survey sightline are drawn here. ` +
+    `The ${inImageFrames.length} that currently project inside the photo (${inNames}) still would not land on the labeled Z313 or underpass. ` +
+    `${offImageFrames.length} of ${total} project outside the photo: ${offNames}.`
+  );
 }
 
 export function decideHistoricalOverlayPaint({
@@ -66,14 +87,17 @@ export function decideHistoricalOverlayPaint({
 }): HistoricalOverlayPaintDecision {
   const originPoint = projectTrajectoryPointToHistoricalImage(origin);
   const targetPoint = projectTrajectoryPointToHistoricalImage(target);
+  const knollSightline = isUnmodifiedKnollSightline(origin, target);
   const paintOrigin = isHistoricalOverlayPointInImage(originPoint);
-  const paintTarget = isHistoricalOverlayPointInImage(targetPoint);
+  const paintTarget =
+    knollSightline && isHistoricalOverlayPointInImage(targetPoint);
   const footprint = buildHistoricalTrajectoryFootprint({
     origin,
     target,
     uncertaintyDegrees,
   });
   const paintCone =
+    knollSightline &&
     isHistoricalOverlayPointInImage(footprint.origin) &&
     isHistoricalOverlayPointInImage(footprint.left) &&
     isHistoricalOverlayPointInImage(footprint.right);
@@ -82,21 +106,18 @@ export function decideHistoricalOverlayPaint({
     return {
       frame: mark.frame,
       point,
-      paint: isHistoricalOverlayPointInImage(point),
+      paint: false,
     };
   });
   const inImageFrames = frames
-    .filter((item) => item.paint)
+    .filter((item) => isHistoricalOverlayPointInImage(item.point))
     .map((item) => item.frame);
   const offImageFrames = frames
-    .filter((item) => !item.paint)
+    .filter((item) => !isHistoricalOverlayPointInImage(item.point))
     .map((item) => item.frame);
   const paintedPoints: HistoricalMapPoint[] = [];
   if (paintOrigin) paintedPoints.push(originPoint);
   if (paintTarget) paintedPoints.push(targetPoint);
-  for (const item of frames) {
-    if (item.paint) paintedPoints.push(item.point);
-  }
   if (paintCone) {
     paintedPoints.push(footprint.origin, footprint.left, footprint.right);
   }
@@ -104,7 +125,7 @@ export function decideHistoricalOverlayPaint({
   return {
     origin: { point: originPoint, paint: paintOrigin },
     target: { point: targetPoint, paint: paintTarget },
-    ray: { paint: paintOrigin && paintTarget },
+    ray: { paint: knollSightline && paintOrigin && paintTarget },
     cone: {
       origin: footprint.origin,
       left: footprint.left,
@@ -114,7 +135,7 @@ export function decideHistoricalOverlayPaint({
     frames,
     inImageFrames,
     offImageFrames,
-    note: overlayPlacementNote(offImageFrames, frames.length),
+    note: overlayPlacementNote(inImageFrames, offImageFrames, frames.length),
     paintedPoints,
   };
 }

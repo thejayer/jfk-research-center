@@ -9,9 +9,10 @@ import {
   buildTrajectoryFrameSample,
 } from "../trajectory-evidence";
 import { TRAJECTORY_PRESETS } from "../trajectory-presets";
+import { SURVEY_WINDOW_ORIGIN } from "../dealey-plaza-survey";
 
-const IN_IMAGE_FRAMES = [161, 166, 185, 186, 207, 210];
-const OFF_IMAGE_FRAMES = [222, 225, 231, 235, 240, 249, 255, 313];
+const NOTE =
+  "CE 884 placements are not mapped onto this schematic CE 359 overlay, so none of the 14 frame marks or the survey sightline are drawn here. The 6 that currently project inside the photo (Z161, Z166, Z185, Z186, Z207, Z210) still would not land on the labeled Z313 or underpass. 8 of 14 project outside the photo: Z222, Z225, Z231, Z235, Z240, Z249, Z255, Z313.";
 
 function expectInImage(point: { x: number; y: number }) {
   expect(point.x).toBeGreaterThanOrEqual(0);
@@ -21,10 +22,20 @@ function expectInImage(point: { x: number; y: number }) {
   expect(isHistoricalOverlayPointInImage(point)).toBe(true);
 }
 
+function expectNoSurveySightline(
+  decision: ReturnType<typeof decideHistoricalOverlayPaint>,
+) {
+  expect(decision.target.paint).toBe(false);
+  expect(decision.ray.paint).toBe(false);
+  expect(decision.cone.paint).toBe(false);
+  for (const frame of decision.frames) {
+    expect(frame.paint).toBe(false);
+  }
+}
+
 describe("historical overlay paint", () => {
-  it("paints only in-image CE 884 frame marks on the schematic overlay", () => {
+  it("does not paint any of the 14 CE 884 frame marks", () => {
     const sample = buildTrajectoryFrameSample(225);
-    expect(sample).not.toBeNull();
     const decision = decideHistoricalOverlayPaint({
       origin: TRAJECTORY_PRESETS[0]!.origin,
       target: sample!.target,
@@ -34,25 +45,14 @@ describe("historical overlay paint", () => {
     expect(TRAJECTORY_FRAME_MARKS.map((mark) => mark.frame)).toEqual([
       161, 166, 185, 186, 207, 210, 222, 225, 231, 235, 240, 249, 255, 313,
     ]);
-    expect(decision.inImageFrames).toEqual(IN_IMAGE_FRAMES);
-    expect(decision.offImageFrames).toEqual(OFF_IMAGE_FRAMES);
-    expect(decision.note).toBe(
-      "CE 884 placements are not mapped onto this schematic CE 359 overlay. 8 of 14 frame marks are off the photo: Z222, Z225, Z231, Z235, Z240, Z249, Z255, Z313.",
-    );
-
+    expect(decision.frames).toHaveLength(14);
     for (const frame of decision.frames) {
-      if (IN_IMAGE_FRAMES.includes(frame.frame)) {
-        expect(frame.paint).toBe(true);
-        expectInImage(frame.point);
-      } else {
-        expect(OFF_IMAGE_FRAMES).toContain(frame.frame);
-        expect(frame.paint).toBe(false);
-        expect(isHistoricalOverlayPointInImage(frame.point)).toBe(false);
-      }
+      expect(frame.paint).toBe(false);
     }
+    expect(decision.note).toBe(NOTE);
   });
 
-  it("omits the default Z225 target, ray, and cone; keeps the default origin", () => {
+  it("omits the default Z225 target, ray, cone, and frame mark; keeps the survey origin", () => {
     const sample = buildTrajectoryFrameSample(225);
     const decision = decideHistoricalOverlayPaint({
       origin: TRAJECTORY_PRESETS[0]!.origin,
@@ -62,16 +62,16 @@ describe("historical overlay paint", () => {
 
     expect(decision.origin.paint).toBe(true);
     expectInImage(decision.origin.point);
-    expect(decision.target.paint).toBe(false);
-    expect(isHistoricalOverlayPointInImage(decision.target.point)).toBe(false);
-    expect(decision.ray.paint).toBe(false);
-    expect(decision.cone.paint).toBe(false);
+    expectNoSurveySightline(decision);
+    expect(decision.frames.find((item) => item.frame === 225)?.paint).toBe(
+      false,
+    );
     for (const point of decision.paintedPoints) {
       expectInImage(point);
     }
   });
 
-  it("does not paint the window-preset Z225 and Z313 targets", () => {
+  it("does not paint window-preset Z225 and Z313 targets, rays, or cones", () => {
     const windowPresets = TRAJECTORY_PRESETS.filter((preset) =>
       preset.id.startsWith("tsbd-window"),
     );
@@ -80,62 +80,83 @@ describe("historical overlay paint", () => {
       "tsbd-window-lower-elm",
     ]);
 
-    const z225 = decideHistoricalOverlayPaint({
-      origin: windowPresets[0]!.origin,
-      target: windowPresets[0]!.target,
-      uncertaintyDegrees: windowPresets[0]!.uncertaintyDegrees,
-    });
-    const z313 = decideHistoricalOverlayPaint({
-      origin: windowPresets[1]!.origin,
-      target: windowPresets[1]!.target,
-      uncertaintyDegrees: windowPresets[1]!.uncertaintyDegrees,
-    });
-
-    expect(z225.target.paint).toBe(false);
-    expect(z225.ray.paint).toBe(false);
-    expect(z225.cone.paint).toBe(false);
-    expect(isHistoricalOverlayPointInImage(z225.target.point)).toBe(false);
-    expect(z313.target.paint).toBe(false);
-    expect(z313.ray.paint).toBe(false);
-    expect(z313.cone.paint).toBe(false);
-    expect(isHistoricalOverlayPointInImage(z313.target.point)).toBe(false);
-  });
-
-  it("paints only in-image origin, target, frame, and cone points for every preset", () => {
-    const knoll = TRAJECTORY_PRESETS.find(
-      (preset) => preset.id === "knoll-candidate-line",
-    );
-    expect(knoll?.origin).toEqual({ x: 50, y: 12, z: 24 });
-    expect(knoll?.target).toEqual({ x: 46, y: 5, z: -58 });
-
-    for (const preset of TRAJECTORY_PRESETS) {
+    for (const preset of windowPresets) {
       const decision = decideHistoricalOverlayPaint({
         origin: preset.origin,
         target: preset.target,
         uncertaintyDegrees: preset.uncertaintyDegrees,
       });
-      if (decision.origin.paint) expectInImage(decision.origin.point);
-      else expect(isHistoricalOverlayPointInImage(decision.origin.point)).toBe(false);
-      if (decision.target.paint) expectInImage(decision.target.point);
-      else expect(isHistoricalOverlayPointInImage(decision.target.point)).toBe(false);
-      if (decision.ray.paint) {
-        expect(decision.origin.paint).toBe(true);
-        expect(decision.target.paint).toBe(true);
-      }
-      if (decision.cone.paint) {
-        expectInImage(decision.cone.origin);
-        expectInImage(decision.cone.left);
-        expectInImage(decision.cone.right);
-      } else {
-        expect(
-          isHistoricalOverlayPointInImage(decision.cone.origin) &&
-            isHistoricalOverlayPointInImage(decision.cone.left) &&
-            isHistoricalOverlayPointInImage(decision.cone.right),
-        ).toBe(false);
-      }
+      expect(decision.origin.paint).toBe(true);
+      expectInImage(decision.origin.point);
+      expectNoSurveySightline(decision);
       for (const point of decision.paintedPoints) {
         expectInImage(point);
       }
+    }
+  });
+
+  it("does not paint selected in-image CE 884 frames Z185 and Z210 as target, ray, cone, or mark", () => {
+    for (const frame of [185, 210]) {
+      const sample = buildTrajectoryFrameSample(frame);
+      expect(sample).not.toBeNull();
+      const decision = decideHistoricalOverlayPaint({
+        origin: SURVEY_WINDOW_ORIGIN,
+        target: sample!.target,
+        uncertaintyDegrees: sample!.uncertaintyDegrees,
+      });
+      expect(decision.origin.paint).toBe(true);
+      expectInImage(decision.origin.point);
+      expectNoSurveySightline(decision);
+      expect(decision.frames.find((item) => item.frame === frame)?.paint).toBe(
+        false,
+      );
+      for (const point of decision.paintedPoints) {
+        expectInImage(point);
+      }
+    }
+  });
+
+  it("paints unmodified knoll origin/target/ray/cone only when those points are in-image", () => {
+    const knoll = TRAJECTORY_PRESETS.find(
+      (preset) => preset.id === "knoll-candidate-line",
+    );
+    expect(knoll?.origin).toEqual({ x: 50, y: 12, z: 24 });
+    expect(knoll?.target).toEqual({ x: 46, y: 5, z: -58 });
+    expect(knoll?.uncertaintyDegrees).toBe(4.2);
+
+    const decision = decideHistoricalOverlayPaint({
+      origin: knoll!.origin,
+      target: knoll!.target,
+      uncertaintyDegrees: knoll!.uncertaintyDegrees,
+    });
+    expect(decision.origin.paint).toBe(true);
+    expect(decision.target.paint).toBe(true);
+    expect(decision.ray.paint).toBe(true);
+    expect(decision.cone.paint).toBe(true);
+    expectInImage(decision.origin.point);
+    expectInImage(decision.target.point);
+    expectInImage(decision.cone.origin);
+    expectInImage(decision.cone.left);
+    expectInImage(decision.cone.right);
+    for (const frame of decision.frames) {
+      expect(frame.paint).toBe(false);
+    }
+    for (const point of decision.paintedPoints) {
+      expectInImage(point);
+    }
+  });
+
+  it("does not paint a custom non-knoll target, ray, or cone", () => {
+    const decision = decideHistoricalOverlayPaint({
+      origin: SURVEY_WINDOW_ORIGIN,
+      target: { x: 0, y: 0, z: 0 },
+      uncertaintyDegrees: 2.1,
+    });
+    expect(decision.origin.paint).toBe(true);
+    expectInImage(decision.origin.point);
+    expectNoSurveySightline(decision);
+    for (const point of decision.paintedPoints) {
+      expectInImage(point);
     }
   });
 });
