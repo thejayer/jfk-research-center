@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SURVEY_WINDOW_ORIGIN } from "../dealey-plaza-survey";
 import {
   HISTORICAL_DEALEY_IMAGE,
   HISTORICAL_MAP_CALIBRATION,
@@ -17,8 +18,8 @@ describe("historical map overlay", () => {
 
   it("projects trajectory coordinates into finite image pixels", () => {
     const projected = projectTrajectoryPointToHistoricalImage({
-      x: -48,
-      z: 36,
+      x: SURVEY_WINDOW_ORIGIN.x,
+      z: SURVEY_WINDOW_ORIGIN.z,
     });
 
     expect(Number.isFinite(projected.x)).toBe(true);

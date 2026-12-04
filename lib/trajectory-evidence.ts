@@ -1,11 +1,60 @@
 import {
-  TRAJECTORY_FRAME_MARKS,
   TRAJECTORY_SOURCE_REFERENCES,
   type TrajectoryFrameMark,
   type TrajectorySourceReference,
 } from "./constants";
+import {
+  CE884_ZAPRUDER_ROWS,
+  surveyFrameTrajectory,
+} from "./dealey-plaza-survey";
 import type { TrajectoryPreset } from "./trajectory-presets";
 import type { TrajectoryPoint } from "./trajectory";
+
+const FRAME_MARK_LABELS: Record<number, { label: string; uncertaintyDegrees: number }> = {
+  161: { label: "First surveyed frame", uncertaintyDegrees: 3.5 },
+  166: { label: "CE 884 station", uncertaintyDegrees: 3.5 },
+  185: { label: "CE 884 station", uncertaintyDegrees: 3.5 },
+  186: { label: "CE 884 station", uncertaintyDegrees: 3.5 },
+  207: { label: "CE 884 station", uncertaintyDegrees: 3.5 },
+  210: { label: "Approach window", uncertaintyDegrees: 3.6 },
+  222: { label: "CE 884 station", uncertaintyDegrees: 3.5 },
+  225: { label: "Reaction window", uncertaintyDegrees: 3.1 },
+  231: { label: "CE 884 station", uncertaintyDegrees: 3.5 },
+  235: { label: "CE 884 station", uncertaintyDegrees: 3.5 },
+  240: { label: "CE 884 station", uncertaintyDegrees: 3.5 },
+  249: { label: "CE 884 station", uncertaintyDegrees: 3.5 },
+  255: { label: "CE 884 station", uncertaintyDegrees: 3.5 },
+  313: { label: "Head-shot frame", uncertaintyDegrees: 4.4 },
+};
+
+const ZAPRUDER_FPS = 18.3;
+const FIRST_SURVEYED_FRAME = 161;
+
+export const TRAJECTORY_FRAME_MARKS: readonly TrajectoryFrameMark[] =
+  CE884_ZAPRUDER_ROWS.map((row) => {
+    const frame = row.zapruderFrame!;
+    const meta = FRAME_MARK_LABELS[frame] ?? {
+      label: "CE 884 station",
+      uncertaintyDegrees: 3.5,
+    };
+    const sourceIds =
+      frame === 313
+        ? (["zapruder-film", "wc-report-1964", "ce-884", "ce-902", "coordinate-frame"] as const)
+        : (["zapruder-film", "ce-884", "ce-883", "coordinate-frame"] as const);
+    return {
+      id: `z${frame}`,
+      label: meta.label,
+      frame,
+      timeSeconds: (frame - FIRST_SURVEYED_FRAME) / ZAPRUDER_FPS,
+      summary:
+        frame === 313
+          ? `CE 884 / CE 902 station ${row.stationLabel}: ${row.rifleLineOfSightFeet} ft to the rifle in the window at ${row.rifleAngle.degrees}°${String(row.rifleAngle.minutes).padStart(2, "0")}′. Commission figures, not proof of a shot path.`
+          : `CE 884 station ${row.stationLabel}: ${row.rifleLineOfSightFeet} ft to the rifle in the window. Commission figures, not proof of a shot path. Researchers dispute some CE 884 frame labels.`,
+      target: surveyFrameTrajectory(frame),
+      uncertaintyDegrees: meta.uncertaintyDegrees,
+      sourceIds,
+    };
+  });
 
 export type TrajectorySourceTrailItem = {
   id: string;
@@ -27,7 +76,6 @@ export type TrajectoryFrameSample = {
 };
 
 export {
-  TRAJECTORY_FRAME_MARKS,
   TRAJECTORY_SOURCE_REFERENCES,
   type TrajectoryFrameMark,
   type TrajectorySourceReference,

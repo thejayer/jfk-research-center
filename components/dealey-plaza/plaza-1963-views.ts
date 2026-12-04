@@ -14,6 +14,8 @@ export const PLAZA_VIEWS = {
   // forms a lower-middle band above the HUD with lawn and Elm beyond.
   stockade: { label: "Stockade fence / grassy knoll", eye: [-290, 6, -267], at: [-302, -49, -113] },
   // Just inside the opened bay; jambs and sill frame the down-Elm sightline.
+  // Camera is still a navigation aid, not a survey instrument. The rifle
+  // point used by the ray is the CE 884/883 window, not this eye.
   window: { label: "Sixth-floor window bay", eye: [-23.5, 64, -278], at: [-250, -14, -113] },
 } as const;
 export type PlazaView = keyof typeof PLAZA_VIEWS;

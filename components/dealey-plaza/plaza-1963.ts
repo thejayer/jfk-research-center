@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { legacyPointToPlaza } from "@/lib/plaza-legacy-transform";
 
 export { PLAZA_VIEWS, type PlazaView } from "./plaza-1963-views";
 
@@ -14,11 +15,12 @@ const lawnHeight=(x:number,z:number)=>{
 };
 
 export function legacyToPlaza(p: { x: number; y: number; z: number }) {
-  const x = p.x + 48, z = p.z - 36;
-  // Rigid orientation only, preserving feet and ray lengths. These legacy
-  // anchors are NOT calibrated to the reconstructed streets or window bays.
-  return new THREE.Vector3(-25 - .9396926 * x + .3420201 * z, p.y,
-    -273 - .3420201 * x - .9396926 * z);
+  // Rigid orientation only, preserving feet and ray lengths. Window and
+  // CE 884 Zapruder-frame endpoints are inverse-mapped through this same
+  // transform so the HUD matches the survey table. Stockade and other
+  // visual-estimate poses are not recalibrated.
+  const plaza = legacyPointToPlaza(p);
+  return new THREE.Vector3(plaza.x, plaza.y, plaza.z);
 }
 
 export function buildPlaza1963(scene: THREE.Scene) {
@@ -113,8 +115,9 @@ export function buildPlaza1963(scene: THREE.Scene) {
       const yy=9+row*(h-16)/rows, xx=x-w/2+(col+.5)*w/cols;
       for(const zz of [z-d/2-.12,z+d/2+.12]){
         if (color === 0x976747 && row === 5 && col === cols - 1 && zz > z) {
-          // Single SE sixth-floor bay: real opening, jambs, head and sill.
-          // Position and sash detailing are documented visual estimates.
+          // Single SE sixth-floor bay: CE 883/884 rifle-in-window. Plan
+          // location is this reconstructed bay (CE 883 prints no readable
+          // XYZ). Sash detailing remains a visual estimate.
           const bay = new THREE.Group();
           bay.name = "tsbd-sniper-window";
           scene.add(bay);

@@ -284,6 +284,7 @@
 
 .frameRail {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
@@ -343,7 +344,7 @@
 
 .frameButton {
   width: 100%;
-  min-height: 58px;
+  min-height: 48px;
   border: 1px solid var(--border);
   background: color-mix(in srgb, var(--surface) 88%, var(--bg));
   color: var(--text);

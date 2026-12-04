@@ -39,9 +39,10 @@ export default async function DealeyPlazaTrajectoryPage() {
           >
             Explore the streets, architecture and landscape through a
             source-informed reconstruction, then vary assumptions in the
-            trajectory sandbox. Documented dimensions guide the scene; details
-            and placements remain approximate. This is not a survey-grade or
-            forensic model and does not establish a shot origin.
+            trajectory sandbox. The sixth-floor window and Zapruder frame
+            stations follow transcribed CE 884/883 figures. Those Commission
+            numbers are not proof of a shot path; researchers dispute some
+            CE 884 frame labels. Other plaza details remain approximate.
           </p>
           <div
             style={{

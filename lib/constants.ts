@@ -457,48 +457,28 @@ export const TRAJECTORY_SOURCE_REFERENCES: readonly TrajectorySourceReference[] 
     id: "coordinate-frame",
     label: "Plaza-relative coordinate frame",
     kind: "model",
-    note: "Approximate local feet with +X east/right, +Y elevation, and +Z north/forward. Coordinates are current model inputs, not survey-grade measurements.",
-  },
-];
-
-export const TRAJECTORY_FRAME_MARKS: readonly TrajectoryFrameMark[] = [
-  {
-    id: "z210",
-    label: "Approach window",
-    frame: 210,
-    timeSeconds: 0,
-    summary:
-      "Representative pre-impact marker for comparing line geometry before the main impact frames.",
-    target: { x: 38, y: 5, z: -50 },
-    uncertaintyDegrees: 3.6,
-    sourceIds: ["zapruder-film", "dealey-plaza-topic", "coordinate-frame"],
+    note: "Local feet with +X east/right, +Y elevation, and +Z north/forward. Window and Zapruder-frame targets are CE 884 placements inverse-mapped into this frame; other sandbox points remain schematic.",
   },
   {
-    id: "z225",
-    label: "Reaction window",
-    frame: 225,
-    timeSeconds: 0.82,
-    summary:
-      "Approximate timing checkpoint after the limousine has moved farther down Elm Street.",
-    target: { x: 46, y: 5, z: -58 },
-    uncertaintyDegrees: 3.1,
-    sourceIds: ["zapruder-film", "wc-report-1964", "coordinate-frame"],
+    id: "ce-884",
+    label: "Commission Exhibit 884",
+    kind: "record",
+    href: "https://www.history-matters.com/archive/jfk/wc/wcvols/wh17/html/WH_Vol17_0464b.htm",
+    note: "Commission tabulation (WH17 p. 902) of station, elevation, rifle-window distance and depression for selected Zapruder frames. These are the Commission's figures, not proof of a shot path. Researchers dispute some CE 884 frame labels.",
   },
   {
-    id: "z313",
-    label: "Head-shot frame",
-    frame: 313,
-    timeSeconds: 5.64,
-    summary:
-      "Common frame reference for trajectory comparisons. The coordinate point remains schematic and adjustable.",
-    target: { x: 58, y: 7, z: -70 },
-    uncertaintyDegrees: 4.4,
-    sourceIds: [
-      "zapruder-film",
-      "wc-report-1964",
-      "dealey-plaza-topic",
-      "coordinate-frame",
-    ],
+    id: "ce-883",
+    label: "Commission Exhibit 883",
+    kind: "record",
+    href: "https://www.history-matters.com/archive/jfk/wc/wcvols/wh17/html/WH_Vol17_0464a.htm",
+    note: "Cardboard reproduction of the 24 May 1964 survey plat (WH17 p. 901). Identifies the southeast sixth-floor window and Elm stations; numeric XYZ on the reduced print is unreadable and is not traced.",
+  },
+  {
+    id: "ce-902",
+    label: "Commission Exhibit 902",
+    kind: "record",
+    href: "https://www.history-matters.com/archive/jfk/wc/wcvols/wh18/pdf/WH18_CE_902.pdf",
+    note: "Z313 reenactment caption: 265.3 ft to the rifle in the window at 15°21′. Period photographs on the exhibit are not stored in this repository.",
   },
 ];
 

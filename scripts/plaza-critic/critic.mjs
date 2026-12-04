@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(await fs.readFile(path.join(here, "tolerances.json"), "utf8"));
+const survey = JSON.parse(await fs.readFile(path.join(here, "../../lib/dealey-plaza-survey.json"), "utf8"));
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : fallback;
@@ -26,6 +27,24 @@ const check = (view, id, pass, detail) => {
 };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const distXZ = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const dms = (angle) => angle.degrees + angle.minutes / 60;
+const sightline = (origin, target) => {
+  const dx = target[0] - origin[0], dy = target[1] - origin[1], dz = target[2] - origin[2];
+  const horizontal = Math.hypot(dx, dz);
+  const line = Math.hypot(horizontal, dy);
+  const depression = Math.abs((Math.atan2(dy, horizontal) * 180) / Math.PI);
+  return { line, depression };
+};
+const placeCe884Plaza = (row) => {
+  const W = survey.placement.rifleInWindowPlaza;
+  const aim = survey.placement.downElmPlazaXZ;
+  const ux = aim[0] - W[0], uz = aim[1] - W[2];
+  const ul = Math.hypot(ux, uz) || 1;
+  const ang = (dms(row.rifleAngle) * Math.PI) / 180;
+  const h = row.rifleLineOfSightFeet * Math.cos(ang);
+  const drop = row.rifleLineOfSightFeet * Math.sin(ang);
+  return [W[0] + (ux / ul) * h, W[1] - drop, W[2] + (uz / ul) * h];
+};
 // Index list as ranges, e.g. [0,1,2,5] -> "0-2, 5".
 const ranges = (xs) => xs.reduce((acc, x) => {
   const last = acc[acc.length - 1];
@@ -300,6 +319,29 @@ if (fence) {
   check("scene", "stockade-fence-extent", len >= cfg.objects["stockade-fence"].minLengthX, `x extent ${len.toFixed(1)} ft (min ${cfg.objects["stockade-fence"].minLengthX})`);
 }
 
+// --- CE 884 / CE 902 sightline checks (additive; in-frame checks unchanged) --
+const rifle = survey.placement.rifleInWindowPlaza;
+for (const row of survey.ce884.rows) {
+  if (row.zapruderFrame == null) continue;
+  const target = placeCe884Plaza(row);
+  const s = sightline(rifle, target);
+  const expectDist = row.rifleLineOfSightFeet;
+  const expectAng = dms(row.rifleAngle);
+  const pass = Math.abs(s.line - expectDist) <= 0.05 && Math.abs(s.depression - expectAng) <= 0.03;
+  check("survey", `ce884-z${row.zapruderFrame}`, pass,
+    `Z${row.zapruderFrame} ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° vs CE 884 ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°`);
+}
+{
+  const z313 = survey.ce884.rows.find((row) => row.zapruderFrame === 313);
+  const target = z313 ? placeCe884Plaza(z313) : null;
+  const s = target ? sightline(rifle, target) : { line: NaN, depression: NaN };
+  const expectDist = survey.ce902.distanceToRifleFeet;
+  const expectAng = dms(survey.ce902.angleToRifle);
+  const pass = Math.abs(s.line - expectDist) <= 0.05 && Math.abs(s.depression - expectAng) <= 0.03;
+  check("survey", "ce902-z313", pass,
+    `Z313 ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° vs CE 902 ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}° (${survey.ce902.angleToRifle.degrees}°${String(survey.ce902.angleToRifle.minutes).padStart(2, "0")}′)`);
+}
+
 // --- Per-view renders via the select ---------------------------------------
 const select = page.getByLabel("Reconstruction viewpoint");
 const options = await select.locator("option").evaluateAll((os) => os.map((o) => o.value)).catch(() => []);
@@ -433,6 +475,22 @@ for (const view of views) {
   if (!m || !viewStates[view] || !viewStates[m.view]) continue;
   const d = dist(viewStates[view].eye, viewStates[m.view].eye);
   check(view, `distinct-from:${m.view}`, d >= m.eye, `eye ${d.toFixed(1)} ft from ${m.view} eye (min ${m.eye})`);
+}
+
+// Live Z313 ray vs CE 884 / CE 902. Does not change cameras or in-frame checks.
+try {
+  await page.getByRole("button", { name: "Z313", exact: false }).click();
+  await page.waitForFunction((g) => Array.isArray(window[g]?.originPlaza) && Array.isArray(window[g]?.targetPlaza) && window[g].targetPlaza.length === 3, hook, { timeout: 8000 });
+  const live = await readHook(page);
+  const s = live?.originPlaza && live?.targetPlaza ? sightline(live.originPlaza, live.targetPlaza) : null;
+  const expectDist = survey.ce902.distanceToRifleFeet;
+  const expectAng = dms(survey.ce902.angleToRifle);
+  const pass = Boolean(s) && Math.abs(s.line - expectDist) <= 0.15 && Math.abs(s.depression - expectAng) <= 0.1;
+  check("survey", "live-z313-vs-ce902", pass, s
+    ? `live ray ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° vs CE 902 ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°`
+    : "hook originPlaza/targetPlaza missing after Z313");
+} catch (e) {
+  check("survey", "live-z313-vs-ce902", false, e.message);
 }
 
 // --- Deep links -------------------------------------------------------------

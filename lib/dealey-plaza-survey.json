@@ -1,0 +1,285 @@
+{
+  "notProof": "CE 883 and CE 884 are the Commission's 24 May 1964 reenactment survey and the tabulation printed from that plat. They record the Commission's stations, elevations, rifle-window distances and depression angles. They are not independent proof of a shot path, a shooter, or a wound.",
+  "disputes": "Researchers dispute CE 884's Zapruder frame labels. Ray Marcus compared an earlier plat tabulation that used frames 168, 171 and 208 with the published CE 884 rows labeled 161, 166 and 210. Charles Breneman, who worked the December 1963 West survey, said figures were changed before publication. This file keeps the Commission's published CE 884 figures as the Commission's figures and does not adopt those critiques as findings.",
+  "citations": [
+    {
+      "id": "ce-883",
+      "exhibit": "CE 883",
+      "description": "Cardboard reproduction of CE 882, the tracing of the 24 May 1964 Dealey Plaza survey plat (Robert West / FBI reenactment). Printed with CE 882 on WH17 p. 901.",
+      "volumePage": "Warren Commission Hearings Vol. XVII p. 901",
+      "urls": [
+        "https://www.aarclibrary.org/publib/jfk/wc/wcvols/wh17/pdf/WH17_CE_883.pdf",
+        "https://www.history-matters.com/archive/jfk/wc/wcvols/wh17/html/WH_Vol17_0464a.htm"
+      ]
+    },
+    {
+      "id": "ce-884",
+      "exhibit": "CE 884",
+      "description": "Copy of the tabulation that appears on the plat map: positions marked by Zapruder frame number with elevation, angle of sight to the rifle in the sixth-floor window, line-of-sight distance, and the same to the triple-underpass handrail. Introduced with CE 882/883 in the Gauthier testimony.",
+      "volumePage": "Warren Commission Hearings Vol. XVII p. 902",
+      "urls": [
+        "https://www.aarclibrary.org/publib/jfk/wc/wcvols/wh17/pdf/WH17_CE_884.pdf",
+        "https://www.history-matters.com/archive/jfk/wc/wcvols/wh17/html/WH_Vol17_0464b.htm"
+      ]
+    },
+    {
+      "id": "ce-902",
+      "exhibit": "CE 902",
+      "description": "Photographic reenactment exhibit for Zapruder frame 313. Typeset caption gives distance to Station C, distance and angle to the rifle in the window, and distance and angle to the overpass. Period photographs on the exhibit are not copied into this repository.",
+      "volumePage": "Warren Commission Hearings Vol. XVIII p. 95",
+      "urls": [
+        "https://www.history-matters.com/archive/jfk/wc/wcvols/wh18/pdf/WH18_CE_902.pdf"
+      ]
+    },
+    {
+      "id": "marcus-ce884-frame-labels",
+      "exhibit": null,
+      "description": "Ray Marcus comparison of an earlier plat tabulation (frames 168, 171, 208) with published CE 884 (161, 166, 210). Cited as the researcher dispute over CE 884 frame labels, not as a substitute for the exhibit.",
+      "volumePage": null,
+      "urls": [
+        "http://jfk.hood.edu/Collection/Marcus%20Ray%20Folders/Folder%2007/Page%20112.pdf"
+      ]
+    }
+  ],
+  "ce883Readable": [
+    "Printed caption: Commission Exhibit 883; cardboard reproduction of CE 882 on the same WH17 p. 901 sheet.",
+    "Plat shows Houston Street (north-south), Elm Street leaving Houston westward then curving south toward the railroad, and Main Street south of Elm.",
+    "Texas School Book Depository footprint at the northwest corner of Houston and Elm.",
+    "A sightline drawn from the depository's southeast corner down Elm.",
+    "Hash marks along Elm at the reenactment stations (individual labels unreadable at this reduction).",
+    "An inset numeric table on the plat (the CE 884 tabulation; digits unreadable at this reduction; use the typeset CE 884 on p. 902)."
+  ],
+  "omitted": [
+    {
+      "exhibit": "CE 884",
+      "figure": "Position A station number",
+      "why": "The STATION NO. cell for row A is blank on WH17 p. 902."
+    },
+    {
+      "exhibit": "CE 883",
+      "figure": "Scale bar numeric value",
+      "why": "The plat is printed at reduced photo scale on WH17 p. 901; no readable scale number."
+    },
+    {
+      "exhibit": "CE 883",
+      "figure": "Individual Elm station tick labels",
+      "why": "Hash marks are visible along Elm; the station numerals are not readable at this reduction."
+    },
+    {
+      "exhibit": "CE 883",
+      "figure": "Cartesian or grid coordinates for the sixth-floor window",
+      "why": "No readable X/Y/Z or bearing callout at the depository on the p. 901 print."
+    },
+    {
+      "exhibit": "CE 883",
+      "figure": "Zapruder camera / pedestal coordinates",
+      "why": "No readable numeric camera station on the p. 901 print. Pedestal placement is out of this GO and stays a visual estimate."
+    },
+    {
+      "exhibit": "CE 883",
+      "figure": "Inset plat-table digits",
+      "why": "The inset is the CE 884 tabulation; digits are unreadable on the reduced plat. Transcribed from the typeset CE 884 on p. 902 instead."
+    },
+    {
+      "exhibit": "CE 883",
+      "figure": "Elevation-profile numeric callouts",
+      "why": "A vertical section sketch is visible at the top of the plat; its numbers are not readable at this reduction."
+    },
+    {
+      "exhibit": "CE 883",
+      "figure": "Street-centerline bearings",
+      "why": "No readable bearing in degrees on the p. 901 print. This PR does not digitize or fit the CE 882/883 curve (Elm 495 ft / CE 882 street fit is out of scope)."
+    }
+  ],
+  "placement": {
+    "rifleInWindowPlaza": [-26.25, 64.71428571428571, -275],
+    "downElmPlazaXZ": [-250, -113],
+    "method": "CE 883 identifies the rifle in the southeast sixth-floor window and a sightline down Elm, but does not print readable XYZ. The reconstructed TSBD southeast bay (CE 877 100×100×94 ft, eight-bay south facade, sixth-floor row) is used as that window's plaza location. Each CE 884 Zapruder row is placed at the exhibit line-of-sight distance and depression from that rifle point, in the horizontal direction from the bay toward the existing Elm Z313 vicinity already used by the window viewpoint (not a CE 882 street fit, not a digitized plat trace). Station and elevation columns are stored as transcribed and are not used to move Elm Street."
+  },
+  "ce902": {
+    "frame": 313,
+    "distanceToStationCFeet": 230.8,
+    "distanceToRifleFeet": 265.3,
+    "angleToRifle": { "degrees": 15, "minutes": 21 },
+    "distanceToOverpassFeet": 260.6,
+    "angleToOverpass": { "degrees": 1, "minutes": 28 }
+  },
+  "ce884": {
+    "columns": [
+      "FRAME NO.",
+      "STATION NO.",
+      "ELEV.",
+      "RIFLE IN WINDOW ANGLE TO HORIZON R-K-H",
+      "RIFLE IN WINDOW LINE OF SIGHT DIST. K-R",
+      "TOP BRIDGE HANDRAIL ANGLE TO HORIZON B-K-H",
+      "TOP BRIDGE HANDRAIL LINE OF SIGHT DIST. K-B"
+    ],
+    "rows": [
+      {
+        "label": "A",
+        "zapruderFrame": null,
+        "stationLabel": null,
+        "stationFeet": null,
+        "elevationFeet": 431.97,
+        "rifleAngle": { "degrees": 40, "minutes": 10 },
+        "rifleLineOfSightFeet": 91.6,
+        "bridgeAngle": { "degrees": 0, "minutes": -27 },
+        "bridgeLineOfSightFeet": 447.0
+      },
+      {
+        "label": "161",
+        "zapruderFrame": 161,
+        "stationLabel": "3+29.2",
+        "stationFeet": 329.2,
+        "elevationFeet": 429.25,
+        "rifleAngle": { "degrees": 26, "minutes": 58 },
+        "rifleLineOfSightFeet": 137.4,
+        "bridgeAngle": { "degrees": 0, "minutes": -7 },
+        "bridgeLineOfSightFeet": 392.4
+      },
+      {
+        "label": "166",
+        "zapruderFrame": 166,
+        "stationLabel": "3+30.1",
+        "stationFeet": 330.1,
+        "elevationFeet": 429.2,
+        "rifleAngle": { "degrees": 26, "minutes": 52 },
+        "rifleLineOfSightFeet": 138.2,
+        "bridgeAngle": { "degrees": 0, "minutes": -7 },
+        "bridgeLineOfSightFeet": 391.5
+      },
+      {
+        "label": "185",
+        "zapruderFrame": 185,
+        "stationLabel": "3+49.3",
+        "stationFeet": 349.3,
+        "elevationFeet": 428.13,
+        "rifleAngle": { "degrees": 24, "minutes": 14 },
+        "rifleLineOfSightFeet": 154.9,
+        "bridgeAngle": { "degrees": 0, "minutes": 3 },
+        "bridgeLineOfSightFeet": 372.5
+      },
+      {
+        "label": "186",
+        "zapruderFrame": 186,
+        "stationLabel": "3+50.8",
+        "stationFeet": 350.8,
+        "elevationFeet": 428.05,
+        "rifleAngle": { "degrees": 24, "minutes": 3 },
+        "rifleLineOfSightFeet": 156.3,
+        "bridgeAngle": { "degrees": 0, "minutes": 3 },
+        "bridgeLineOfSightFeet": 371.7
+      },
+      {
+        "label": "207",
+        "zapruderFrame": 207,
+        "stationLabel": "3+71.1",
+        "stationFeet": 371.1,
+        "elevationFeet": 427.02,
+        "rifleAngle": { "degrees": 21, "minutes": 50 },
+        "rifleLineOfSightFeet": 174.9,
+        "bridgeAngle": { "degrees": 0, "minutes": 12 },
+        "bridgeLineOfSightFeet": 350.9
+      },
+      {
+        "label": "210",
+        "zapruderFrame": 210,
+        "stationLabel": "3+73.4",
+        "stationFeet": 373.4,
+        "elevationFeet": 426.8,
+        "rifleAngle": { "degrees": 21, "minutes": 34 },
+        "rifleLineOfSightFeet": 176.9,
+        "bridgeAngle": { "degrees": 0, "minutes": 22 },
+        "bridgeLineOfSightFeet": 348.8
+      },
+      {
+        "label": "222",
+        "zapruderFrame": 222,
+        "stationLabel": "3+85.9",
+        "stationFeet": 385.9,
+        "elevationFeet": 426.11,
+        "rifleAngle": { "degrees": 20, "minutes": 23 },
+        "rifleLineOfSightFeet": 188.6,
+        "bridgeAngle": { "degrees": 0, "minutes": 24 },
+        "bridgeLineOfSightFeet": 336.4
+      },
+      {
+        "label": "225",
+        "zapruderFrame": 225,
+        "stationLabel": "3+88.3",
+        "stationFeet": 388.3,
+        "elevationFeet": 425.98,
+        "rifleAngle": { "degrees": 20, "minutes": 11 },
+        "rifleLineOfSightFeet": 190.8,
+        "bridgeAngle": { "degrees": 0, "minutes": 26 },
+        "bridgeLineOfSightFeet": 334.0
+      },
+      {
+        "label": "231",
+        "zapruderFrame": 231,
+        "stationLabel": "3+93.5",
+        "stationFeet": 393.5,
+        "elevationFeet": 425.69,
+        "rifleAngle": { "degrees": 19, "minutes": 47 },
+        "rifleLineOfSightFeet": 196.0,
+        "bridgeAngle": { "degrees": 0, "minutes": 28 },
+        "bridgeLineOfSightFeet": 329.0
+      },
+      {
+        "label": "235",
+        "zapruderFrame": 235,
+        "stationLabel": "3+96.8",
+        "stationFeet": 396.8,
+        "elevationFeet": 425.52,
+        "rifleAngle": { "degrees": 19, "minutes": 26 },
+        "rifleLineOfSightFeet": 199.0,
+        "bridgeAngle": { "degrees": 0, "minutes": 30 },
+        "bridgeLineOfSightFeet": 326.8
+      },
+      {
+        "label": "240",
+        "zapruderFrame": 240,
+        "stationLabel": "4+02.3",
+        "stationFeet": 402.3,
+        "elevationFeet": 425.21,
+        "rifleAngle": { "degrees": 19, "minutes": 1 },
+        "rifleLineOfSightFeet": 204.3,
+        "bridgeAngle": { "degrees": 0, "minutes": 34 },
+        "bridgeLineOfSightFeet": 320.4
+      },
+      {
+        "label": "249",
+        "zapruderFrame": 249,
+        "stationLabel": "4+10.0",
+        "stationFeet": 410.0,
+        "elevationFeet": 424.79,
+        "rifleAngle": { "degrees": 18, "minutes": 32 },
+        "rifleLineOfSightFeet": 211.9,
+        "bridgeAngle": { "degrees": 0, "minutes": 40 },
+        "bridgeLineOfSightFeet": 313.1
+      },
+      {
+        "label": "255",
+        "zapruderFrame": 255,
+        "stationLabel": "4+16.4",
+        "stationFeet": 416.4,
+        "elevationFeet": 424.46,
+        "rifleAngle": { "degrees": 18, "minutes": 3 },
+        "rifleLineOfSightFeet": 218.0,
+        "bridgeAngle": { "degrees": 0, "minutes": 44 },
+        "bridgeLineOfSightFeet": 307.1
+      },
+      {
+        "label": "313",
+        "zapruderFrame": 313,
+        "stationLabel": "4+65.3",
+        "stationFeet": 465.3,
+        "elevationFeet": 421.75,
+        "rifleAngle": { "degrees": 15, "minutes": 21 },
+        "rifleLineOfSightFeet": 265.3,
+        "bridgeAngle": { "degrees": 1, "minutes": 28 },
+        "bridgeLineOfSightFeet": 260.6
+      }
+    ]
+  }
+}
