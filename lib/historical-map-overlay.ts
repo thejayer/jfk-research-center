@@ -1,7 +1,4 @@
-import { SURVEY_WINDOW_ORIGIN, surveyFrameTrajectory } from "./dealey-plaza-survey";
 import type { TrajectoryPoint } from "./trajectory";
-
-const SURVEY_Z313 = surveyFrameTrajectory(313);
 
 export type HistoricalMapPoint = {
   x: number;
@@ -56,7 +53,7 @@ const TRAJECTORY_CONTROL_POINTS: readonly AffineControlPoint[] = [
   {
     id: "tsbd-window",
     label: "TSBD sixth-floor window region",
-    source: { u: SURVEY_WINDOW_ORIGIN.x, v: SURVEY_WINDOW_ORIGIN.z },
+    source: { u: -48, v: 36 },
     image: { x: 111, y: 190 },
   },
   {
@@ -68,7 +65,7 @@ const TRAJECTORY_CONTROL_POINTS: readonly AffineControlPoint[] = [
   {
     id: "z313",
     label: "Approximate Z313 road point",
-    source: { u: SURVEY_Z313.x, v: SURVEY_Z313.z },
+    source: { u: 58, v: -70 },
     image: { x: 315, y: 468 },
   },
   {

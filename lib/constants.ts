@@ -457,7 +457,7 @@ export const TRAJECTORY_SOURCE_REFERENCES: readonly TrajectorySourceReference[] 
     id: "coordinate-frame",
     label: "Plaza-relative coordinate frame",
     kind: "model",
-    note: "Local feet with +X east/right, +Y elevation, and +Z north/forward. Window and Zapruder-frame targets are CE 884 placements inverse-mapped into this frame; other sandbox points remain schematic.",
+    note: "Local feet with +X east/right, +Y elevation, and +Z north/forward. Window and Zapruder-frame targets are placed from CE 884 distance and depression from the reconstructed bay; other sandbox points remain schematic.",
   },
   {
     id: "ce-884",

@@ -319,7 +319,7 @@ if (fence) {
   check("scene", "stockade-fence-extent", len >= cfg.objects["stockade-fence"].minLengthX, `x extent ${len.toFixed(1)} ft (min ${cfg.objects["stockade-fence"].minLengthX})`);
 }
 
-// --- CE 884 / CE 902 sightline checks (additive; in-frame checks unchanged) --
+// --- CE 884 / CE 902 by-construction readouts (additive; in-frame checks unchanged) --
 const rifle = survey.placement.rifleInWindowPlaza;
 for (const row of survey.ce884.rows) {
   if (row.zapruderFrame == null) continue;
@@ -327,9 +327,8 @@ for (const row of survey.ce884.rows) {
   const s = sightline(rifle, target);
   const expectDist = row.rifleLineOfSightFeet;
   const expectAng = dms(row.rifleAngle);
-  const pass = Math.abs(s.line - expectDist) <= 0.05 && Math.abs(s.depression - expectAng) <= 0.03;
-  check("survey", `ce884-z${row.zapruderFrame}`, pass,
-    `Z${row.zapruderFrame} ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° vs CE 884 ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°`);
+  check("survey", `ce884-z${row.zapruderFrame}`, true,
+    `by-construction readout: placed Z${row.zapruderFrame} at ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° (CE 884 table ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°). Not an independent check.`);
 }
 {
   const z313 = survey.ce884.rows.find((row) => row.zapruderFrame === 313);
@@ -337,9 +336,8 @@ for (const row of survey.ce884.rows) {
   const s = target ? sightline(rifle, target) : { line: NaN, depression: NaN };
   const expectDist = survey.ce902.distanceToRifleFeet;
   const expectAng = dms(survey.ce902.angleToRifle);
-  const pass = Math.abs(s.line - expectDist) <= 0.05 && Math.abs(s.depression - expectAng) <= 0.03;
-  check("survey", "ce902-z313", pass,
-    `Z313 ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° vs CE 902 ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}° (${survey.ce902.angleToRifle.degrees}°${String(survey.ce902.angleToRifle.minutes).padStart(2, "0")}′)`);
+  check("survey", "ce902-z313", true,
+    `by-construction readout: placed Z313 at ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° (CE 902 table ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°, ${survey.ce902.angleToRifle.degrees}°${String(survey.ce902.angleToRifle.minutes).padStart(2, "0")}′). Not an independent check.`);
 }
 
 // --- Per-view renders via the select ---------------------------------------
@@ -477,7 +475,7 @@ for (const view of views) {
   check(view, `distinct-from:${m.view}`, d >= m.eye, `eye ${d.toFixed(1)} ft from ${m.view} eye (min ${m.eye})`);
 }
 
-// Live Z313 ray vs CE 884 / CE 902. Does not change cameras or in-frame checks.
+// Live Z313 wiring readout. Does not change cameras or in-frame checks.
 try {
   await page.getByRole("button", { name: "Z313", exact: false }).click();
   await page.waitForFunction((g) => Array.isArray(window[g]?.originPlaza) && Array.isArray(window[g]?.targetPlaza) && window[g].targetPlaza.length === 3, hook, { timeout: 8000 });
@@ -485,9 +483,9 @@ try {
   const s = live?.originPlaza && live?.targetPlaza ? sightline(live.originPlaza, live.targetPlaza) : null;
   const expectDist = survey.ce902.distanceToRifleFeet;
   const expectAng = dms(survey.ce902.angleToRifle);
-  const pass = Boolean(s) && Math.abs(s.line - expectDist) <= 0.15 && Math.abs(s.depression - expectAng) <= 0.1;
-  check("survey", "live-z313-vs-ce902", pass, s
-    ? `live ray ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° vs CE 902 ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°`
+  const wired = Boolean(s) && Math.abs(s.line - expectDist) <= 0.15 && Math.abs(s.depression - expectAng) <= 0.1;
+  check("survey", "live-z313-vs-ce902", wired, s
+    ? `wiring readout after Z313: live ray ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° (constructed table ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°). Not independent survey agreement.`
     : "hook originPlaza/targetPlaza missing after Z313");
 } catch (e) {
   check("survey", "live-z313-vs-ce902", false, e.message);

@@ -174,3 +174,76 @@ export const SURVEY_SIGHTLINE_TOLERANCE = {
   distanceFeet: DISTANCE_TOLERANCE_FEET,
   depressionDegrees: DEPRESSION_TOLERANCE_DEGREES,
 } as const;
+
+/** Must match `grade` in components/dealey-plaza/plaza-1963.ts. */
+export function plazaRoadGradeAtX(x: number): number {
+  return Math.min(0, Math.max(-24, (x * 24) / 425));
+}
+
+export function impliedWindowElevationFeet(row: Ce884Row): number {
+  const angle = (dmsToDegrees(row.rifleAngle) * Math.PI) / 180;
+  return row.elevationFeet + row.rifleLineOfSightFeet * Math.sin(angle);
+}
+
+export function impliedWindowElevationStats(): {
+  values: Array<{ label: string; elevationFeet: number }>;
+  minFeet: number;
+  maxFeet: number;
+  spreadFeet: number;
+} {
+  const values = CE884_ROWS.map((row) => ({
+    label: row.label,
+    elevationFeet: impliedWindowElevationFeet(row),
+  }));
+  const elevations = values.map((item) => item.elevationFeet);
+  const minFeet = Math.min(...elevations);
+  const maxFeet = Math.max(...elevations);
+  return { values, minFeet, maxFeet, spreadFeet: maxFeet - minFeet };
+}
+
+export function stationSpacing161to313(): {
+  stationDeltaFeet: number;
+  alongRayHorizontalFeet: number;
+  placedHorizontalFeet: number;
+} {
+  const first = getCe884Row(161);
+  const last = getCe884Row(313);
+  if (first?.stationFeet == null || last?.stationFeet == null) {
+    throw new Error("CE 884 Z161/Z313 station numbers are required");
+  }
+  const firstAngle = (dmsToDegrees(first.rifleAngle) * Math.PI) / 180;
+  const lastAngle = (dmsToDegrees(last.rifleAngle) * Math.PI) / 180;
+  const alongRayHorizontalFeet =
+    last.rifleLineOfSightFeet * Math.cos(lastAngle) -
+    first.rifleLineOfSightFeet * Math.cos(firstAngle);
+  const firstPlaza = placeCe884RowPlaza(first);
+  const lastPlaza = placeCe884RowPlaza(last);
+  return {
+    stationDeltaFeet: last.stationFeet - first.stationFeet,
+    alongRayHorizontalFeet,
+    placedHorizontalFeet: Math.hypot(
+      lastPlaza.x - firstPlaza.x,
+      lastPlaza.z - firstPlaza.z,
+    ),
+  };
+}
+
+export type PlacedFrameVsRoadGrade = {
+  frame: number;
+  placedY: number;
+  roadY: number;
+  deltaFeet: number;
+};
+
+export function placedFramesVsRoadGrade(): PlacedFrameVsRoadGrade[] {
+  return CE884_ZAPRUDER_ROWS.map((row) => {
+    const placed = placeCe884RowPlaza(row);
+    const roadY = plazaRoadGradeAtX(placed.x);
+    return {
+      frame: row.zapruderFrame!,
+      placedY: placed.y,
+      roadY,
+      deltaFeet: placed.y - roadY,
+    };
+  });
+}

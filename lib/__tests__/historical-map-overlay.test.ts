@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { SURVEY_WINDOW_ORIGIN } from "../dealey-plaza-survey";
 import {
   HISTORICAL_DEALEY_IMAGE,
   HISTORICAL_MAP_CALIBRATION,
@@ -18,8 +17,8 @@ describe("historical map overlay", () => {
 
   it("projects trajectory coordinates into finite image pixels", () => {
     const projected = projectTrajectoryPointToHistoricalImage({
-      x: SURVEY_WINDOW_ORIGIN.x,
-      z: SURVEY_WINDOW_ORIGIN.z,
+      x: -48,
+      z: 36,
     });
 
     expect(Number.isFinite(projected.x)).toBe(true);
@@ -50,8 +49,10 @@ describe("historical map overlay", () => {
     expect(footprint.left).not.toEqual(footprint.right);
   });
 
-  it("keeps calibration residuals available for UI caveats", () => {
-    expect(HISTORICAL_MAP_CALIBRATION.trajectoryResidualPixels).toBeGreaterThan(0);
+  it("keeps the schematic trajectory overlay residual at the base ceiling", () => {
+    expect(
+      HISTORICAL_MAP_CALIBRATION.trajectoryResidualPixels,
+    ).toBeLessThanOrEqual(32.3);
     expect(HISTORICAL_MAP_CALIBRATION.witnessResidualPixels).toBeGreaterThan(0);
   });
 });

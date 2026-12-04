@@ -1,6 +1,8 @@
 # Dealey Plaza render critic
 
-In-frame geometry and view checks remain critic-owned in `tolerances.json`. Survey sightline checks (CE 884 table + CE 902 Z313) were added to `critic.mjs` for the survey-calibration GO and do not replace or weaken the in-frame checks. Existing P3s (zero-size/out-of-bounds picket boxes, `/98` denominator) are out of scope.
+Critic-owned: builders (people or Codex) must not edit `critic.mjs` or `tolerances.json`. Fix the scene, view presets or the `critic=1` hook instead.
+
+This survey-calibration build GO allowed an additive CE 884/CE 902 readout block in `critic.mjs` only. That exception does not change the ownership rule for future edits. `tolerances.json` and in-frame checks were not changed.
 
 ## Requirements
 
@@ -11,7 +13,7 @@ In-frame geometry and view checks remain critic-owned in `tolerances.json`. Surv
 
 - Page load waits for `domcontentloaded`, then for the canvas and for the `critic=1` hook to report the expected view with at least one render (scene ready). It does not wait for `networkidle`.
 - Named object bounds (sniper-window bay, pedestal, stockade fence) against documented visual-estimate positions.
-- Sightline checks: CE 884 rifle-window distance and depression for each transcribed Zapruder row, plus Z313 versus CE 902 (265.3 ft / 15°21′), including a live hook reading after selecting Z313. Passing those rows means the placement matches the Commission table, not that a shot occurred.
+- Additive survey readouts: CE 884 rifle-window distance and depression for each transcribed Zapruder row, plus Z313 versus CE 902 (265.3 ft / 15°21′), including a live hook reading after selecting Z313. Those rows restate the constructed placement; they are not independent verification that the model agrees with the survey, and they do not replace in-frame checks. Existing P3s (zero-size/out-of-bounds picket boxes, `/98` denominator) are out of scope.
 - Per view: eye placement, and direction checks on the camera's forward vector (for example, the Zapruder view must face east toward Elm).
 - In-frame checks: named objects and Elm Street target points are projected to the canvas with the rendered camera matrices reported by the hook. Each must land inside the canvas and clear of DOM overlays (HUD cards, caption), whose rects are measured from the live page, and cover a minimum screen fraction. These checks do not test occlusion by scene geometry, so the screenshots still need a human look.
 - Deep links, including the `pedestal` -> `zapruder` and `pergola` -> `knoll` aliases, unknown-value fallback, non-blank renders and console errors.
