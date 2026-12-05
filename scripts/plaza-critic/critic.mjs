@@ -39,15 +39,51 @@ const sightline = (origin, target) => {
   const depression = Math.abs((Math.atan2(dy, horizontal) * 180) / Math.PI);
   return { line, depression };
 };
+const STATION_C_FT = survey.stationC.stationFeet;
+const HOUSTON_WEST_X = survey.stationC.houstonWestCurbPlazaX;
+const WINDOW = survey.placement.rifleInWindowPlaza;
+const zRows = survey.ce884.rows.filter((row) => row.stationFeet != null);
+const rifleHoriz = (row) => row.rifleLineOfSightFeet * Math.cos((dms(row.rifleAngle) * Math.PI) / 180);
+const bridgeHoriz = (row) => row.bridgeLineOfSightFeet * Math.cos((dms(row.bridgeAngle) * Math.PI) / 180);
+const impliedWindowElev = (row) => row.elevationFeet + row.rifleLineOfSightFeet * Math.sin((dms(row.rifleAngle) * Math.PI) / 180);
+const fitRangeSquared = (getRange) => {
+  const samples = zRows.map((row) => {
+    const t = row.stationFeet - STATION_C_FT;
+    const range = getRange(row);
+    return { t, y: range * range - t * t, range };
+  });
+  const n = samples.length;
+  let sumT = 0, sumY = 0, sumTT = 0, sumTY = 0;
+  for (const sample of samples) {
+    sumT += sample.t; sumY += sample.y; sumTT += sample.t * sample.t; sumTY += sample.t * sample.y;
+  }
+  const twoB = (n * sumTY - sumT * sumY) / (n * sumTT - sumT * sumT);
+  const c = (sumY - twoB * sumT) / n;
+  const b = twoB / 2;
+  const residuals = samples.map((sample) => sample.range - Math.sqrt(sample.t * sample.t + 2 * b * sample.t + c));
+  const maxAbs = Math.max(...residuals.map((value) => Math.abs(value)));
+  return { b, c, d: Math.sqrt(Math.max(0, c - b * b)), dist: Math.sqrt(c), maxAbs, residuals, samples };
+};
+const rifleFit = fitRangeSquared(rifleHoriz);
+const bridgeFit = fitRangeSquared(bridgeHoriz);
+const southOffset = Math.sqrt(Math.max(0, rifleFit.c - (WINDOW[0] - HOUSTON_WEST_X) ** 2));
+const stationC = { x: HOUSTON_WEST_X, z: WINDOW[2] + southOffset };
+const vX = WINDOW[0] - stationC.x, vZ = WINDOW[2] - stationC.z;
+const jx = -vZ, jz = vX;
+let uX = (-rifleFit.b / rifleFit.c) * vX - (rifleFit.d / rifleFit.c) * jx;
+let uZ = (-rifleFit.b / rifleFit.c) * vZ - (rifleFit.d / rifleFit.c) * jz;
+const uLen = Math.hypot(uX, uZ) || 1;
+uX /= uLen; uZ /= uLen;
+const meanImplied = survey.ce884.rows.reduce((sum, row) => sum + impliedWindowElev(row), 0) / survey.ce884.rows.length;
+const elevationDatum = WINDOW[1] - meanImplied;
 const placeCe884Plaza = (row) => {
-  const W = survey.placement.rifleInWindowPlaza;
-  const aim = survey.placement.downElmPlazaXZ;
-  const ux = aim[0] - W[0], uz = aim[1] - W[2];
-  const ul = Math.hypot(ux, uz) || 1;
-  const ang = (dms(row.rifleAngle) * Math.PI) / 180;
-  const h = row.rifleLineOfSightFeet * Math.cos(ang);
-  const drop = row.rifleLineOfSightFeet * Math.sin(ang);
-  return [W[0] + (ux / ul) * h, W[1] - drop, W[2] + (uz / ul) * h];
+  const y = row.elevationFeet + elevationDatum;
+  if (row.stationFeet == null) {
+    const range = rifleHoriz(row);
+    return [WINDOW[0] + uX * range, y, WINDOW[2] + uZ * range];
+  }
+  const t = row.stationFeet - STATION_C_FT;
+  return [stationC.x + uX * t, y, stationC.z + uZ * t];
 };
 // Index list as ranges, e.g. [0,1,2,5] -> "0-2, 5".
 const ranges = (xs) => xs.reduce((acc, x) => {
@@ -323,16 +359,26 @@ if (fence) {
   check("scene", "stockade-fence-extent", len >= cfg.objects["stockade-fence"].minLengthX, `x extent ${len.toFixed(1)} ft (min ${cfg.objects["stockade-fence"].minLengthX})`);
 }
 
-// --- CE 884 / CE 902 by-construction readouts (additive; in-frame checks unchanged) --
+// --- CE 884 / CE 902 residual readouts (additive; in-frame checks unchanged) --
 const rifle = survey.placement.rifleInWindowPlaza;
-for (const row of survey.ce884.rows) {
-  if (row.zapruderFrame == null) continue;
-  const target = placeCe884Plaza(row);
-  const s = sightline(rifle, target);
-  const expectDist = row.rifleLineOfSightFeet;
-  const expectAng = dms(row.rifleAngle);
+readout("survey", "station-c",
+  `Station C = ${survey.stationC.stationLabel} on Houston west curb x=${HOUSTON_WEST_X}; C plaza [${stationC.x.toFixed(2)}, ${stationC.z.toFixed(2)}]. Range residuals are not independent of the two fitted params.`);
+readout("survey", "rifle-baseline-fit",
+  `window ${rifleFit.dist.toFixed(2)} ft from C, ${rifleFit.b.toFixed(2)} ft up-baseline, ${rifleFit.d.toFixed(2)} ft off-line; max range residual ${rifleFit.maxAbs.toFixed(2)} ft.`);
+readout("survey", "bridge-baseline-fit",
+  `K-B independent of the window: max residual ${bridgeFit.maxAbs.toFixed(2)} ft; handrail ${(-bridgeFit.b).toFixed(1)} ft down-baseline, ${bridgeFit.d.toFixed(1)} ft off-line.`);
+{
+  const implied = survey.ce884.rows.map(impliedWindowElev);
+  readout("survey", "window-elevation-spread",
+    `ELEV + K-R·sin(R-K-H) spread ${(Math.max(...implied) - Math.min(...implied)).toFixed(3)} ft (${Math.min(...implied).toFixed(3)}–${Math.max(...implied).toFixed(3)}).`);
+}
+for (const row of zRows) {
+  const t = row.stationFeet - STATION_C_FT;
+  const observed = rifleHoriz(row);
+  const predicted = Math.sqrt(t * t + 2 * rifleFit.b * t + rifleFit.c);
+  const residual = observed - predicted;
   readout("survey", `ce884-z${row.zapruderFrame}`,
-    `by-construction readout: placed Z${row.zapruderFrame} at ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° (CE 884 table ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°). Not an independent check.`);
+    `range residual: Z${row.zapruderFrame} horizontal ${observed.toFixed(2)} ft vs baseline ${predicted.toFixed(2)} ft (${residual >= 0 ? "+" : ""}${residual.toFixed(2)} ft). Not independent of the two fitted params.`);
 }
 {
   const z313 = survey.ce884.rows.find((row) => row.zapruderFrame === 313);
@@ -341,7 +387,7 @@ for (const row of survey.ce884.rows) {
   const expectDist = survey.ce902.distanceToRifleFeet;
   const expectAng = dms(survey.ce902.angleToRifle);
   readout("survey", "ce902-z313",
-    `by-construction readout: placed Z313 at ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° (CE 902 table ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°, ${survey.ce902.angleToRifle.degrees}°${String(survey.ce902.angleToRifle.minutes).padStart(2, "0")}′). Not an independent check.`);
+    `Z313 vs CE 902 residual (CE 902's Z313 rifle figures repeat CE 884's Z313 row; this residual is a readout, not independent corroboration): placed ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° (table ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°, ${survey.ce902.angleToRifle.degrees}°${String(survey.ce902.angleToRifle.minutes).padStart(2, "0")}′).`);
 }
 
 // --- Per-view renders via the select ---------------------------------------
@@ -485,11 +531,13 @@ try {
   await page.waitForFunction((g) => Array.isArray(window[g]?.originPlaza) && Array.isArray(window[g]?.targetPlaza) && window[g].targetPlaza.length === 3, hook, { timeout: 8000 });
   const live = await readHook(page);
   const s = live?.originPlaza && live?.targetPlaza ? sightline(live.originPlaza, live.targetPlaza) : null;
+  const z313 = survey.ce884.rows.find((row) => row.zapruderFrame === 313);
+  const placed = z313 ? placeCe884Plaza(z313) : null;
+  const wired = Boolean(s) && Boolean(placed) && dist(live.targetPlaza, placed) <= 0.15;
   const expectDist = survey.ce902.distanceToRifleFeet;
   const expectAng = dms(survey.ce902.angleToRifle);
-  const wired = Boolean(s) && Math.abs(s.line - expectDist) <= 0.15 && Math.abs(s.depression - expectAng) <= 0.1;
   check("survey", "live-z313-vs-ce902", wired, s
-    ? `wiring readout after Z313: live ray ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° (constructed table ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°). Not independent survey agreement.`
+    ? `wiring after Z313: live target ${fmt(live.targetPlaza)} vs placed ${placed ? fmt(placed) : "missing"} (${placed ? dist(live.targetPlaza, placed).toFixed(2) : "n/a"} ft); live ray ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° (CE 902 table ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°). Residual is not independent survey agreement.`
     : "hook originPlaza/targetPlaza missing after Z313");
 } catch (e) {
   check("survey", "live-z313-vs-ce902", false, e.message);
@@ -542,7 +590,7 @@ const byView = {};
 for (const r of results) (byView[r.view] ||= []).push(r);
 let md = `# Dealey Plaza critic\n\n${report.passed}/${results.length} checks passed against ${route}.\n\n`;
 md += failed.length ? `## Fix list\n\n${failed.map((r) => `- [ ] **${r.view} / ${r.check}**: ${r.detail}`).join("\n")}\n\n` : "## Fix list\n\nNone. All checks passed.\n\n";
-md += "## By-construction readouts\n\nThese rows restate the constructed CE 884 / CE 902 placement. They are not PASS/FAIL checks and are not counted in `passed` / `results.length`.\n\n";
+md += "## Survey residual readouts\n\nThese rows report Station C baseline residuals. They are not PASS/FAIL checks and are not counted in `passed` / `results.length`. Range residuals are not independent of the two fitted parameters.\n\n";
 md += `| Id | Detail |\n| --- | --- |\n${readouts.map((r) => `| ${r.id} | ${String(r.detail).replace(/\|/g, "\\|")} |`).join("\n")}\n\n`;
 md += "## Results by view\n\n";
 for (const [view, rs] of Object.entries(byView))

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { PLAZA_ELM_CENTERLINE_XZ } from "@/lib/plaza-elm-centerline";
 import { legacyPointToPlaza } from "@/lib/plaza-legacy-transform";
 
 export { PLAZA_VIEWS, type PlazaView } from "./plaza-1963-views";
@@ -45,7 +46,7 @@ export function buildPlaza1963(scene: THREE.Scene) {
   };
   const line = (points: THREE.Vector3[], color=0xa79e88) => scene.add(new THREE.Line(
     new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({color})));
-  const ribbon = (points: number[][], width: number, color: number, lift=.18) => {
+  const ribbon = (points: ReadonlyArray<readonly number[]>, width: number, color: number, lift=.18) => {
     const curve = new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,grade(x)+lift,z)));
     const vertices:number[]=[], indices:number[]=[];
     for(let i=0;i<=96;i++) {
@@ -67,7 +68,7 @@ export function buildPlaza1963(scene: THREE.Scene) {
     pos.setXYZ(i,x,lawnHeight(x,z)-.15,z);
   }
   terrain.computeVertexNormals();const lawn=new THREE.Mesh(terrain,mat(0x84916a));lawn.receiveShadow=true;scene.add(lawn);
-  const elm=[[95,-250],[0,-250],[-85,-220],[-180,-157],[-295,-84],[-425,-60],[-530,-60]];
+  const elm=PLAZA_ELM_CENTERLINE_XZ;
   const commerce=[[95,250],[0,250],[-85,220],[-180,157],[-295,84],[-425,60],[-530,60]];
   ribbon(elm.map(([x,z])=>[x,z-25]),10,0xc7c2ad,.3);
   ribbon(commerce.map(([x,z])=>[x,z+25]),10,0xc7c2ad,.3);

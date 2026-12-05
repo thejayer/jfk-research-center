@@ -48,8 +48,8 @@ export const TRAJECTORY_FRAME_MARKS: readonly TrajectoryFrameMark[] =
       timeSeconds: (frame - FIRST_SURVEYED_FRAME) / ZAPRUDER_FPS,
       summary:
         frame === 313
-          ? `CE 884 / CE 902 row ${row.stationLabel}: ${row.rifleLineOfSightFeet} ft to the rifle in the window at ${row.rifleAngle.degrees}°${String(row.rifleAngle.minutes).padStart(2, "0")}′, placed from that distance and depression from the reconstructed bay. Commission figures, not proof of a shot path.`
-          : `CE 884 row ${row.stationLabel}: ${row.rifleLineOfSightFeet} ft to the rifle in the window, placed from that distance and depression from the reconstructed bay. Commission figures, not proof of a shot path. Researchers dispute some CE 884 frame labels.`,
+          ? `CE 884 / CE 902 row ${row.stationLabel}: ${row.rifleLineOfSightFeet} ft to the rifle in the window at ${row.rifleAngle.degrees}°${String(row.rifleAngle.minutes).padStart(2, "0")}′, placed on the Station C baseline at that station. Commission figures, not proof of a shot path.`
+          : `CE 884 row ${row.stationLabel}: ${row.rifleLineOfSightFeet} ft to the rifle in the window, placed on the Station C baseline at that station. Commission figures, not proof of a shot path. Researchers dispute some CE 884 frame labels.`,
       target: surveyFrameTrajectory(frame),
       uncertaintyDegrees: meta.uncertaintyDegrees,
       sourceIds,
