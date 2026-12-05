@@ -68,11 +68,25 @@ describe("historical overlay paint", () => {
     for (const frame of decision.frames) {
       expect(frame.paint).toBe(false);
     }
+    const inImageFrames = [
+      161, 166, 185, 186, 207, 210, 222, 225, 231, 235, 240, 249, 255,
+    ];
+    const offImageFrames = [313];
+    expect(inImageFrames).toHaveLength(13);
+    expect(offImageFrames).toHaveLength(1);
+    expect(decision.inImageFrames).toEqual(inImageFrames);
+    expect(decision.offImageFrames).toEqual(offImageFrames);
     expect(decision.note).toBe(
-      expectedOverlayNote(decision.inImageFrames, decision.offImageFrames),
+      expectedOverlayNote(inImageFrames, offImageFrames),
     );
     expect(decision.note).toContain(
       "not mapped onto this schematic CE 359 overlay",
+    );
+    expect(decision.note).toContain(
+      "The 13 that currently project inside the photo (Z161, Z166, Z185, Z186, Z207, Z210, Z222, Z225, Z231, Z235, Z240, Z249, Z255)",
+    );
+    expect(decision.note).toContain(
+      "1 of 14 project outside the photo: Z313",
     );
   });
 

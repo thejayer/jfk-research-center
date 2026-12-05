@@ -111,8 +111,9 @@
     "stationLabel": "2+34.5",
     "stationFeet": 234.5,
     "houstonWestCurbPlazaX": -20,
-    "source": "Lyndal L. Shaneyfelt testimony: Station C is CE 884 station 2+34.5. Distances from Station C in that testimony are the CE 884 station number minus 2+34.5.",
+    "source": "Lyndal L. Shaneyfelt testimony: Station C is CE 884 station 2+34.5. Distances from Station C in that testimony are the CE 884 station number minus 2+34.5. Shaneyfelt also gives Position A as 44 ft from Station C.",
     "citationId": "shaneyfelt-station-c",
+    "shaneyfeltPositionADistanceToStationCFeet": 44,
     "shaneyfeltDistanceToStationCFeet": {
       "161": 94.7,
       "166": 95.6,

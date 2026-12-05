@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import * as THREE from "three";
 import {
   BRIDGE_BASELINE_FIT,
   CE884_DISPUTES,
@@ -8,9 +9,14 @@ import {
   CE884_ZAPRUDER_ROWS,
   CE902,
   RIFLE_BASELINE_FIT,
+  SCENE_ELM_CATMULLROM,
+  SCENE_ELM_CENTERLINE_XZ,
+  SCENE_ELM_OFFSET_NOTE,
   SHANEYFELT_DISTANCE_TO_STATION_C_FEET,
+  SHANEYFELT_POSITION_A_DISTANCE_TO_STATION_C_FEET,
   STATION_C,
   STATION_C_BASELINE,
+  STATION_C_BASELINE_GEOMETRY_CHOICE,
   STATION_C_FEET,
   STATION_C_PLAZA,
   SURVEY_HONEST_TOLERANCE_FEET,
@@ -29,7 +35,9 @@ import {
   placeCe884RowPlaza,
   placedFramesVsScene,
   plazaRoadGradeAtX,
+  positionADiscrepancyCopy,
   positionAOffBaseline,
+  sceneElmCenterlinePoint,
   stationSpacing161to313,
   surveyFrameTrajectory,
 } from "../dealey-plaza-survey";
@@ -63,11 +71,22 @@ describe("CE 884 / CE 883 transcription", () => {
     ).toBe(true);
     const placed = positionAOffBaseline();
     expect(placed.stationInvented).toBe(false);
-    expect(placed.offLineDistanceFeet).toBeCloseTo(
-      RIFLE_BASELINE_FIT.offLineDistanceFeet,
-      5,
+    expect(placed.rePlacedUsingShaneyfelt44).toBe(false);
+    expect(placed.shaneyfeltDistanceToStationCFeet).toBe(44);
+    expect(SHANEYFELT_POSITION_A_DISTANCE_TO_STATION_C_FEET).toBe(44);
+    expect(placed.placedDistanceToStationCFeet).toBeCloseTo(57.42, 2);
+    expect(placed.placedDistanceToStationCFeet).not.toBeCloseTo(44, 0);
+    const copy = positionADiscrepancyCopy();
+    expect(copy).toContain(
+      "Shaneyfelt gives Position A 44 ft from Station C",
     );
-    expect(placed.offLineDistanceFeet).toBeGreaterThan(1);
+    expect(copy).toContain(
+      "the range-only placement puts A 57.42 ft from C",
+    );
+    expect(copy).toContain(
+      "Position A was not re-placed using the 44 ft figure",
+    );
+    expect(copy).not.toMatch(/off the (Station C )?line/i);
   });
 
   it("transcribes every CE 884 Zapruder row used as a frame mark", () => {
@@ -173,6 +192,13 @@ describe("Station C baseline fit from CE 884", () => {
     expect(STATION_C_BASELINE.windowOffLineFeet).toBeCloseTo(32.475, 3);
     expect(STATION_C_BASELINE.geometryChoice).toMatch(/down Elm/);
     expect(STATION_C_BASELINE.geometryChoice).toMatch(/TSBD/);
+    expect(STATION_C_BASELINE.geometryChoice).toMatch(/RIGHT \(NW\/TSBD\)/);
+    expect(STATION_C_BASELINE.geometryChoice.toLowerCase()).not.toMatch(
+      /\bleft\b/,
+    );
+    expect(STATION_C_BASELINE_GEOMETRY_CHOICE).toBe(
+      STATION_C_BASELINE.geometryChoice,
+    );
 
     const vX = SURVEY_WINDOW_PLAZA.x - STATION_C_PLAZA.x;
     const vZ = SURVEY_WINDOW_PLAZA.z - STATION_C_PLAZA.z;
@@ -307,15 +333,48 @@ describe("scene discrepancy versus CE 884 K", () => {
   it("measures placed-point Y versus procedural Elm grade() and lateral offset from the scene Elm centerline", () => {
     const rows = placedFramesVsScene();
     const z313 = rows.find((row) => row.frame === 313);
+    const z161 = rows.find((row) => row.frame === 161);
 
     expect(rows.map((row) => row.frame)).toEqual([
       161, 166, 185, 186, 207, 210, 222, 225, 231, 235, 240, 249, 255, 313,
     ]);
-    expect(z313?.elmLateralOffsetFeet).toBeCloseTo(65.19, 1);
+    expect(z313?.elmLateralOffsetFeet).toBeCloseTo(63.00, 1);
+    expect(z161?.elmLateralOffsetFeet).toBeCloseTo(41.63, 1);
     expect(z313?.elmLateralOffsetFeet).toBeGreaterThan(60);
     expect(z313?.elmLateralOffsetFeet).toBeLessThan(75);
     expect(z313?.roadGapFeet).toBeCloseTo(5.20, 2);
     expect(Math.abs(z313?.roadGapFeet ?? 0)).toBeGreaterThan(1);
+    expect(SCENE_ELM_OFFSET_NOTE).toContain(
+      "same centripetal Catmull-Rom used to draw the Elm ribbon",
+    );
+  });
+
+  it("matches THREE.CatmullRomCurve3 used to draw the Elm ribbon at sample t", () => {
+    const points = SCENE_ELM_CENTERLINE_XZ.map(
+      ([x, z]) =>
+        new THREE.Vector3(
+          x,
+          grade(x) + SCENE_ELM_CATMULLROM.lift,
+          z,
+        ),
+    );
+    const curve = new THREE.CatmullRomCurve3(
+      points,
+      SCENE_ELM_CATMULLROM.closed,
+      SCENE_ELM_CATMULLROM.curveType,
+      SCENE_ELM_CATMULLROM.tension,
+    );
+    expect(SCENE_ELM_CATMULLROM.curveType).toBe("centripetal");
+    expect(SCENE_ELM_CATMULLROM.closed).toBe(false);
+    expect(SCENE_ELM_CATMULLROM.tension).toBe(0.5);
+    for (let i = 0; i <= 24; i += 1) {
+      const t = i / 24;
+      const ours = sceneElmCenterlinePoint(t);
+      const theirs = curve.getPoint(t);
+      expect(ours.x).toBeCloseTo(theirs.x, 10);
+      expect(ours.y).toBeCloseTo(theirs.y, 10);
+      expect(ours.z).toBeCloseTo(theirs.z, 10);
+    }
   });
 
   it("keeps plazaRoadGradeAtX equal to plaza-1963 grade() including clamps", () => {

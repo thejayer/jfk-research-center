@@ -26,7 +26,8 @@ import {
   formatDms,
   impliedWindowElevationStats,
   placedFramesVsScene,
-  positionAOffBaseline,
+  positionADiscrepancyCopy,
+  SCENE_ELM_OFFSET_NOTE,
 } from "@/lib/dealey-plaza-survey";
 import type { HistoricalWitnessStatus } from "@/lib/api-client";
 import {
@@ -232,7 +233,7 @@ export function TrajectorySandbox({
   const rifleRangeResiduals = useMemo(() => ce884RifleRangeResiduals(), []);
   const bridgeRangeResiduals = useMemo(() => ce884BridgeRangeResiduals(), []);
   const windowElevation = useMemo(() => impliedWindowElevationStats(), []);
-  const positionA = useMemo(() => positionAOffBaseline(), []);
+  const positionACopy = useMemo(() => positionADiscrepancyCopy(), []);
   const z313Mark =
     TRAJECTORY_FRAME_MARKS.find((mark) => mark.frame === 313) ?? null;
   const ce902Check = useMemo(
@@ -518,12 +519,7 @@ export function TrajectorySandbox({
               <div className={styles.intersectionHeader}>
                 <strong>Position A</strong>
               </div>
-              <p>
-                Station cell blank, so placed by rifle range only (
-                {positionA.horizontalRangeFeet.toFixed(1)} ft),{" "}
-                {positionA.offLineDistanceFeet.toFixed(1)} ft off the Station C
-                line. No station is invented.
-              </p>
+              <p>{positionACopy}</p>
             </div>
             {ce902Check ? (
               <div className={styles.intersectionRow}>
@@ -585,7 +581,7 @@ export function TrajectorySandbox({
         <Panel title="Scene discrepancy">
           <p className={styles.panelNote}>
             The scene&apos;s Elm Street is a visual estimate until a later
-            phase.
+            phase. {SCENE_ELM_OFFSET_NOTE}
           </p>
           <div className={styles.intersectionList}>
             {sceneDiscrepancies.map((row) => (

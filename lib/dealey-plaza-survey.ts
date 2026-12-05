@@ -87,6 +87,8 @@ export const HOUSTON_WEST_CURB_PLAZA_X =
   surveyJson.stationC.houstonWestCurbPlazaX;
 export const SHANEYFELT_DISTANCE_TO_STATION_C_FEET = surveyJson.stationC
   .shaneyfeltDistanceToStationCFeet as Readonly<Record<string, number>>;
+export const SHANEYFELT_POSITION_A_DISTANCE_TO_STATION_C_FEET =
+  surveyJson.stationC.shaneyfeltPositionADistanceToStationCFeet;
 
 export const SURVEY_WINDOW_PLAZA: TrajectoryPoint = {
   x: surveyJson.placement.rifleInWindowPlaza[0]!,
@@ -103,10 +105,21 @@ export const CE884_ZAPRUDER_ROWS: readonly Ce884Row[] = CE884_ROWS.filter(
 );
 
 export const STATION_C_BASELINE_GEOMETRY_CHOICE =
-  "Station C is anchored on Houston's west curb (scene x = -20). Of the two points at the fitted window-to-C distance, C south of the TSBD south wall sits on the Houston/Elm corner; the north candidate would put C inside the depository. The baseline unit is the (W−C)·û = −b solution that heads down Elm toward the underpass (west and south) with the window on the TSBD (left/north) side of û.";
+  "Station C is anchored on Houston's west curb (scene x = -20). Of the two points at the fitted window-to-C distance, C south of the TSBD south wall sits on the Houston/Elm corner; the north candidate would put C inside the depository. The baseline unit is the (W−C)·û = −b solution that heads down Elm toward the underpass (west and south) with the window on the RIGHT (NW/TSBD) side of û, facing down Elm.";
+
+export const SCENE_ELM_OFFSET_NOTE =
+  "Lateral offsets are plan distances to the scene Elm centerline, the same centripetal Catmull-Rom used to draw the Elm ribbon (closed=false, tension=0.5).";
+
+/** Must match `ribbon(elm, 40)` in components/dealey-plaza/plaza-1963.ts: CatmullRomCurve3 defaults. */
+export const SCENE_ELM_CATMULLROM = {
+  closed: false,
+  curveType: "centripetal" as const,
+  tension: 0.5,
+  lift: 0.18,
+};
 
 /** Must match `elm` in components/dealey-plaza/plaza-1963.ts. */
-const SCENE_ELM_CENTERLINE_XZ: ReadonlyArray<readonly [number, number]> = [
+export const SCENE_ELM_CENTERLINE_XZ: ReadonlyArray<readonly [number, number]> = [
   [95, -250],
   [0, -250],
   [-85, -220],
@@ -211,7 +224,7 @@ function solveStationCBaseline(fit: RangeVsStationFit): StationCBaseline {
   const vZ = window.z - cZ;
   const jx = -vZ;
   const jz = vX;
-  // û_minus: down Elm (west and south); window on the TSBD / left side of û.
+  // û_minus: down Elm (west and south); window on the TSBD / right (NW) side of û, facing down Elm.
   let uX = (-b / c) * vX - (d / c) * jx;
   let uZ = (-b / c) * vZ - (d / c) * jz;
   const length = Math.hypot(uX, uZ) || 1;
@@ -416,25 +429,37 @@ export function ce884BridgeRangeResiduals(): Ce884RangeResidual[] {
 export function positionAOffBaseline(): {
   placed: TrajectoryPoint;
   stationInvented: false;
-  offLineDistanceFeet: number;
+  rePlacedUsingShaneyfelt44: false;
   horizontalRangeFeet: number;
+  shaneyfeltDistanceToStationCFeet: number;
+  placedDistanceToStationCFeet: number;
 } {
   const row = CE884_ROWS.find((item) => item.label === "A");
   if (!row) {
     throw new Error("CE 884 Position A is required");
   }
   const placed = placeCe884RowPlaza(row);
-  const t =
-    (placed.x - STATION_C_PLAZA.x) * STATION_C_BASELINE.unit.x +
-    (placed.z - STATION_C_PLAZA.z) * STATION_C_BASELINE.unit.z;
-  const footX = STATION_C_PLAZA.x + STATION_C_BASELINE.unit.x * t;
-  const footZ = STATION_C_PLAZA.z + STATION_C_BASELINE.unit.z * t;
   return {
     placed,
     stationInvented: false,
-    offLineDistanceFeet: Math.hypot(placed.x - footX, placed.z - footZ),
+    rePlacedUsingShaneyfelt44: false,
     horizontalRangeFeet: rifleHorizontalRangeFeet(row),
+    shaneyfeltDistanceToStationCFeet:
+      SHANEYFELT_POSITION_A_DISTANCE_TO_STATION_C_FEET,
+    placedDistanceToStationCFeet: Math.hypot(
+      placed.x - STATION_C_PLAZA.x,
+      placed.z - STATION_C_PLAZA.z,
+    ),
   };
+}
+
+export function positionADiscrepancyCopy(): string {
+  const readout = positionAOffBaseline();
+  return (
+    `Station cell blank, so placed by rifle range only (${readout.horizontalRangeFeet.toFixed(1)} ft); no station is invented. ` +
+    `Shaneyfelt gives Position A ${readout.shaneyfeltDistanceToStationCFeet} ft from Station C; the range-only placement puts A ${readout.placedDistanceToStationCFeet.toFixed(2)} ft from C. ` +
+    `Position A was not re-placed using the 44 ft figure.`
+  );
 }
 
 /** Must match `grade` in components/dealey-plaza/plaza-1963.ts. */
@@ -442,60 +467,96 @@ export function plazaRoadGradeAtX(x: number): number {
   return Math.min(0, Math.max(-24, (x * 24) / 425));
 }
 
-function centripetalPoint(
-  p0: readonly [number, number],
-  p1: readonly [number, number],
-  p2: readonly [number, number],
-  p3: readonly [number, number],
-  t: number,
-): { x: number; z: number } {
-  const dt = (a: readonly [number, number], b: readonly [number, number]) => {
-    const value = Math.hypot(b[0] - a[0], b[1] - a[1]) ** 0.5;
-    return value < 1e-4 ? 1 : value;
+type CatmullRomPoint = { x: number; y: number; z: number };
+
+function distanceToSquared(a: CatmullRomPoint, b: CatmullRomPoint): number {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  const dz = a.z - b.z;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+function extrapolatePoint(
+  keep: CatmullRomPoint,
+  away: CatmullRomPoint,
+): CatmullRomPoint {
+  return {
+    x: 2 * keep.x - away.x,
+    y: 2 * keep.y - away.y,
+    z: 2 * keep.z - away.z,
   };
-  let dt0 = dt(p0, p1);
-  let dt1 = dt(p1, p2);
-  let dt2 = dt(p2, p3);
+}
+
+/**
+ * Pure-TS match of THREE.CatmullRomCurve3.getPoint for centripetal,
+ * closed=false, tension=0.5 — including t1*=dt1; t2*=dt1 tangent rescale.
+ * Do not import three.js here; the client bundle must keep three.js in
+ * plaza-1963.ts and plaza-scene.tsx only.
+ */
+function catmullRomCentripetalPoint(
+  points: readonly CatmullRomPoint[],
+  t: number,
+  closed: boolean,
+): CatmullRomPoint {
+  const count = points.length;
+  const scaled = (count - (closed ? 0 : 1)) * t;
+  let index = Math.floor(scaled);
+  let weight = scaled - index;
+  if (!closed && weight === 0 && index === count - 1) {
+    index = count - 2;
+    weight = 1;
+  }
+  const p0 =
+    closed || index > 0
+      ? points[(index - 1 + count) % count]!
+      : extrapolatePoint(points[0]!, points[1]!);
+  const p1 = points[index % count]!;
+  const p2 = points[(index + 1) % count]!;
+  const p3 =
+    closed || index + 2 < count
+      ? points[(index + 2) % count]!
+      : extrapolatePoint(points[count - 1]!, points[count - 2]!);
+  const pow = 0.25;
+  let dt0 = Math.pow(distanceToSquared(p0, p1), pow);
+  let dt1 = Math.pow(distanceToSquared(p1, p2), pow);
+  let dt2 = Math.pow(distanceToSquared(p2, p3), pow);
   if (dt1 < 1e-4) dt1 = 1;
   if (dt0 < 1e-4) dt0 = dt1;
   if (dt2 < 1e-4) dt2 = dt1;
   const sample = (x0: number, x1: number, x2: number, x3: number) => {
-    const t1 =
+    let tangent1 =
       (x1 - x0) / dt0 - (x2 - x0) / (dt0 + dt1) + (x2 - x1) / dt1;
-    const t2 =
+    let tangent2 =
       (x2 - x1) / dt1 - (x3 - x1) / (dt1 + dt2) + (x3 - x2) / dt2;
+    tangent1 *= dt1;
+    tangent2 *= dt1;
     const c0 = x1;
-    const c1 = t1;
-    const c2 = -3 * x1 + 3 * x2 - 2 * t1 - t2;
-    const c3 = 2 * x1 - 2 * x2 + t1 + t2;
-    return c0 + c1 * t + c2 * t * t + c3 * t * t * t;
+    const c1 = tangent1;
+    const c2 = -3 * x1 + 3 * x2 - 2 * tangent1 - tangent2;
+    const c3 = 2 * x1 - 2 * x2 + tangent1 + tangent2;
+    return c0 + c1 * weight + c2 * weight * weight + c3 * weight * weight * weight;
   };
   return {
-    x: sample(p0[0], p1[0], p2[0], p3[0]),
-    z: sample(p0[1], p1[1], p2[1], p3[1]),
+    x: sample(p0.x, p1.x, p2.x, p3.x),
+    y: sample(p0.y, p1.y, p2.y, p3.y),
+    z: sample(p0.z, p1.z, p2.z, p3.z),
   };
 }
 
-function elmCenterlinePoint(u: number): { x: number; z: number } {
-  const pts = SCENE_ELM_CENTERLINE_XZ;
-  const last = pts.length - 1;
-  const scaled = last * u;
-  let index = Math.floor(scaled);
-  let weight = scaled - index;
-  if (weight === 0 && index === last) {
-    index = last - 1;
-    weight = 1;
-  }
-  const extrap = (
-    a: readonly [number, number],
-    b: readonly [number, number],
-  ): [number, number] => [2 * a[0] - b[0], 2 * a[1] - b[1]];
-  const p0 = index > 0 ? pts[index - 1]! : extrap(pts[0]!, pts[1]!);
-  const p1 = pts[index]!;
-  const p2 = pts[index + 1]!;
-  const p3 =
-    index + 2 <= last ? pts[index + 2]! : extrap(pts[last]!, pts[last - 1]!);
-  return centripetalPoint(p0, p1, p2, p3, weight);
+function sceneElmControlPoints(): CatmullRomPoint[] {
+  return SCENE_ELM_CENTERLINE_XZ.map(([x, z]) => ({
+    x,
+    y: plazaRoadGradeAtX(x) + SCENE_ELM_CATMULLROM.lift,
+    z,
+  }));
+}
+
+export function sceneElmCenterlinePoint(t: number): CatmullRomPoint {
+  return catmullRomCentripetalPoint(
+    sceneElmControlPoints(),
+    t,
+    SCENE_ELM_CATMULLROM.closed,
+  );
 }
 
 export function distanceToSceneElmCenterline(
@@ -503,9 +564,9 @@ export function distanceToSceneElmCenterline(
   z: number,
 ): number {
   let best = Infinity;
-  const samples = 256;
+  const samples = 1024;
   for (let i = 0; i <= samples; i += 1) {
-    const point = elmCenterlinePoint(i / samples);
+    const point = sceneElmCenterlinePoint(i / samples);
     const dist = Math.hypot(x - point.x, z - point.z);
     if (dist < best) best = dist;
   }
