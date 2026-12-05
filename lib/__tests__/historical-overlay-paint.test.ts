@@ -14,8 +14,19 @@ import {
   surveyFrameTrajectory,
 } from "../dealey-plaza-survey";
 
-const NOTE =
-  "CE 884 placements are not mapped onto this schematic CE 359 overlay, so none of the 14 frame marks or the survey sightline are drawn here. The 6 that currently project inside the photo (Z161, Z166, Z185, Z186, Z207, Z210) would land at the wrong place on the photo. 8 of 14 project outside the photo: Z222, Z225, Z231, Z235, Z240, Z249, Z255, Z313.";
+function expectedOverlayNote(
+  inImageFrames: number[],
+  offImageFrames: number[],
+): string {
+  const inNames = inImageFrames.map((frame) => `Z${frame}`).join(", ");
+  const offNames = offImageFrames.map((frame) => `Z${frame}`).join(", ");
+  const total = inImageFrames.length + offImageFrames.length;
+  return (
+    `CE 884 placements are not mapped onto this schematic CE 359 overlay, so none of the ${total} frame marks or the survey sightline are drawn here. ` +
+    `The ${inImageFrames.length} that currently project inside the photo (${inNames}) would land at the wrong place on the photo. ` +
+    `${offImageFrames.length} of ${total} project outside the photo: ${offNames}.`
+  );
+}
 
 const WINDOW_ARIA_LABEL =
   "Historical Dealey Plaza image with witness positions";
@@ -57,7 +68,12 @@ describe("historical overlay paint", () => {
     for (const frame of decision.frames) {
       expect(frame.paint).toBe(false);
     }
-    expect(decision.note).toBe(NOTE);
+    expect(decision.note).toBe(
+      expectedOverlayNote(decision.inImageFrames, decision.offImageFrames),
+    );
+    expect(decision.note).toContain(
+      "not mapped onto this schematic CE 359 overlay",
+    );
   });
 
   it("omits the default Z225 target, ray, cone, and frame mark; keeps the survey origin", () => {

@@ -19,7 +19,7 @@ export const TRAJECTORY_PRESETS: TrajectoryPreset[] = [
     id: "tsbd-window-generic",
     name: "TSBD window to generic target",
     summary:
-      "CE 884 rifle-in-window origin to the Z225 rifle-window line of sight. Commission figures, not a claimed shot path.",
+      "CE 884 rifle-in-window origin to the Z225 station on the Station C baseline. Commission figures, not a claimed shot path.",
     origin: SURVEY_WINDOW_ORIGIN,
     target: surveyFrameTrajectory(225),
     uncertaintyDegrees: 2.1,
@@ -30,7 +30,7 @@ export const TRAJECTORY_PRESETS: TrajectoryPreset[] = [
       },
       {
         label: "Target",
-        note: "CE 884 Z225 rifle-window distance and depression. Commission tabulation, not a historical finding that a shot occurred there.",
+        note: "CE 884 Z225 station 3+88.3 on the Station C baseline. Commission tabulation, not a historical finding that a shot occurred there.",
       },
     ],
   },
@@ -38,14 +38,14 @@ export const TRAJECTORY_PRESETS: TrajectoryPreset[] = [
     id: "tsbd-window-lower-elm",
     name: "TSBD window to lower Elm Street",
     summary:
-      "CE 884 rifle-in-window origin to the Z313 rifle-window line of sight (CE 902 265.3 ft / 15°21′).",
+      "CE 884 rifle-in-window origin to the Z313 station on the Station C baseline (CE 902 265.3 ft / 15°21′ as a residual check).",
     origin: SURVEY_WINDOW_ORIGIN,
     target: surveyFrameTrajectory(313),
     uncertaintyDegrees: 3.4,
     sources: [
       {
         label: "Scene geometry",
-        note: "Z313 target is the CE 884/902 rifle-window distance and depression, not a fitted Elm centerline.",
+        note: "Z313 target is the CE 884 station on the Station C baseline, not a fitted Elm centerline. CE 902 265.3 ft / 15°21′ is a residual check, not a by-construction match.",
       },
       {
         label: "Uncertainty",

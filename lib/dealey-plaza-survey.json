@@ -1,11 +1,11 @@
 {
   "notProof": "CE 883 and CE 884 are the Commission's 24 May 1964 reenactment survey and the tabulation printed from that plat. They record the Commission's stations, elevations, rifle-window distances and depression angles. They are not independent proof of a shot path, a shooter, or a wound.",
-  "disputes": "Researchers dispute CE 884's Zapruder frame labels. Ray Marcus compared an earlier plat tabulation that used frames 168, 171 and 208 with the published CE 884 rows labeled 161, 166 and 210. Charles Breneman, who worked the December 1963 West survey, said figures were changed before publication. This file keeps the Commission's published CE 884 figures as the Commission's figures and does not adopt those critiques as findings.",
+  "disputes": "Researchers dispute CE 884's Zapruder frame labels and some printed figures. Ray Marcus compared an earlier plat tabulation that used frames 168, 171 and 208 with the published CE 884 rows labeled 161, 166 and 210. Charles Breneman, who worked the December 1963 West survey, said figures were changed before publication. Purvis and Marler allege altered data. This file keeps the Commission's published CE 884 figures as the Commission's figures and does not adopt those researcher claims as findings.",
   "citations": [
     {
       "id": "ce-883",
       "exhibit": "CE 883",
-      "description": "Cardboard reproduction of CE 882, the tracing of the 24 May 1964 Dealey Plaza survey plat (Robert West / FBI reenactment). Printed with CE 882 on WH17 p. 901.",
+      "description": "Cardboard reproduction of CE 882, the tracing of the 24 May 1964 Dealey Plaza survey plat (Robert West / FBI reenactment). Printed with CE 882 on WH17 p. 901. CE 882 is illegible at that reproduction; this file does not claim a CE 882 fit.",
       "volumePage": "Warren Commission Hearings Vol. XVII p. 901",
       "urls": [
         "https://www.aarclibrary.org/publib/jfk/wc/wcvols/wh17/pdf/WH17_CE_883.pdf",
@@ -39,6 +39,15 @@
       "urls": [
         "http://jfk.hood.edu/Collection/Marcus%20Ray%20Folders/Folder%2007/Page%20112.pdf"
       ]
+    },
+    {
+      "id": "shaneyfelt-station-c",
+      "exhibit": null,
+      "description": "Lyndal L. Shaneyfelt testimony identifying Station C as CE 884 station 2+34.5 and giving distances from Station C for selected Zapruder frames. Station C is taken on the extension of Houston Street's west curb line (scene x = -20).",
+      "volumePage": "Warren Commission Hearings Vol. V pp. 147–153",
+      "urls": [
+        "https://historymatters.com/archive/jfk/wc/wcvols/wh5/pdf/WH5_Shaneyfelt.pdf"
+      ]
     }
   ],
   "ce883Readable": [
@@ -47,7 +56,8 @@
     "Texas School Book Depository footprint at the northwest corner of Houston and Elm.",
     "A sightline drawn from the depository's southeast corner down Elm.",
     "Hash marks along Elm at the reenactment stations (individual labels unreadable at this reduction).",
-    "An inset numeric table on the plat (the CE 884 tabulation; digits unreadable at this reduction; use the typeset CE 884 on p. 902)."
+    "An inset numeric table on the plat (the CE 884 tabulation; digits unreadable at this reduction; use the typeset CE 884 on p. 902).",
+    "CE 882 on the same WH17 p. 901 sheet is illegible at this reduction; this file does not claim a CE 882 fit."
   ],
   "omitted": [
     {
@@ -86,15 +96,37 @@
       "why": "A vertical section sketch is visible at the top of the plat; its numbers are not readable at this reduction."
     },
     {
+      "exhibit": "CE 882",
+      "figure": "Plat tracing at WH17 p. 901",
+      "why": "CE 882 is illegible at the WH17 p. 901 reproduction. This file does not digitize or fit CE 882."
+    },
+    {
       "exhibit": "CE 883",
       "figure": "Street-centerline bearings",
-      "why": "No readable bearing in degrees on the p. 901 print. This PR does not digitize or fit the CE 882/883 curve (Elm 495 ft / CE 882 street fit is out of scope)."
+      "why": "No readable bearing in degrees on the p. 901 print. Street-curve fit remains out of this phase. This file does not claim a CE 882 fit."
     }
   ],
+  "stationC": {
+    "label": "C",
+    "stationLabel": "2+34.5",
+    "stationFeet": 234.5,
+    "houstonWestCurbPlazaX": -20,
+    "source": "Lyndal L. Shaneyfelt testimony: Station C is CE 884 station 2+34.5. Distances from Station C in that testimony are the CE 884 station number minus 2+34.5.",
+    "citationId": "shaneyfelt-station-c",
+    "shaneyfeltDistanceToStationCFeet": {
+      "161": 94.7,
+      "166": 95.6,
+      "185": 114.8,
+      "186": 116.3,
+      "207": 136.6,
+      "210": 138.9,
+      "225": 153.8,
+      "313": 230.8
+    }
+  },
   "placement": {
     "rifleInWindowPlaza": [-26.25, 64.71428571428571, -275],
-    "downElmPlazaXZ": [-250, -113],
-    "method": "CE 883 identifies the rifle in the southeast sixth-floor window and a sightline down Elm, but does not print readable XYZ. The reconstructed TSBD southeast bay (CE 877 100×100×94 ft, eight-bay south facade, sixth-floor row) is used as that window's plaza location. Each CE 884 Zapruder row is placed at the exhibit line-of-sight distance and depression from that rifle point, in the horizontal direction from the bay toward the existing Elm Z313 vicinity already used by the window viewpoint (not a CE 882 street fit, not a digitized plat trace). Station and elevation columns are stored as transcribed and are not used to move Elm Street."
+    "method": "CE 884 Zapruder frames that print a station number are placed in plan on a straight Station C baseline fitted from the CE 884 table itself (least squares of horizontal rifle range versus station minus 2+34.5). Station C is CE 884 station 2+34.5 (Shaneyfelt, 5H 147–153), anchored on the scene Houston west curb line at x = -20. The reconstructed TSBD southeast bay stays the rifle-in-window origin. Position A has a blank station cell, so it is placed by rifle range only, off that baseline; no station is invented. Elevation uses CE 884 ELEV plus one datum constant so mean ELEV-derived window height maps to the existing bay y. Elm Street in the scene is unchanged. This is not a CE 882 fit."
   },
   "ce902": {
     "frame": 313,
