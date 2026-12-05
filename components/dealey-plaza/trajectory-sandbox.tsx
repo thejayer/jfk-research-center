@@ -27,6 +27,8 @@ import {
   impliedWindowElevationStats,
   placedFramesVsScene,
   positionADiscrepancyCopy,
+  CE902_Z313_REPEAT_LABEL,
+  POSITION_A_PLACEMENT_SENTENCE,
   SCENE_ELM_OFFSET_NOTE,
 } from "@/lib/dealey-plaza-survey";
 import type { HistoricalWitnessStatus } from "@/lib/api-client";
@@ -326,7 +328,7 @@ export function TrajectorySandbox({
         <details className={styles.reconstructionNotes}>
           <summary>Reconstruction sources, accuracy and usage</summary>
           <p>Source-informed architectural reconstruction. Documented anchors: 40 ft roadways, 10 ft outer sidewalks, approximately 24 ft fall from Houston to the underpass, and a 94 ft depository height (CE877). The depository footprint is 100 × 100 ft (TSHA). Curves, slopes between anchors, facade details, vegetation and street furniture are visual approximations.</p>
-          <p>The southeast sixth-floor window is the reconstructed SE bay (CE 883/884 rifle-in-window). Zapruder frames that print a station number are placed on a straight Station C baseline fitted from CE 884 (station 2+34.5, Shaneyfelt, Houston west curb x = -20). Position A has a blank station cell and is placed by range only, off that line. Elm Street in the scene is unchanged. The Zapruder pedestal, stockade fence and those camera viewpoints remain documented visual estimates and were not recalibrated. Share a viewpoint using the URL’s view parameter.</p>
+          <p>The southeast sixth-floor window is the reconstructed SE bay (CE 883/884 rifle-in-window). Zapruder frames that print a station number are placed on a straight Station C baseline fitted from CE 884 (station 2+34.5, Shaneyfelt, Houston west curb x = -20). {POSITION_A_PLACEMENT_SENTENCE} Elm Street in the scene is unchanged. The Zapruder pedestal, stockade fence and those camera viewpoints remain documented visual estimates and were not recalibrated. Share a viewpoint using the URL’s view parameter.</p>
           <p>{CE884_NOT_PROOF} {CE884_DISPUTES}</p>
           <p>The window-to-frame ray is hidden initially. Enabling it does not establish a shot source. Straight-line math is unchanged; window and CE 884 frame endpoints are inverse-mapped through the existing rigid plaza orientation so CE 884 distances survive that rotation. The knoll comparison preset stays on its previous schematic anchors. Historical-overlay control sources stay schematic and were not re-fit to the survey.</p>
           <ul>
@@ -527,7 +529,8 @@ export function TrajectorySandbox({
                   <strong>Z313 vs CE 902</strong>
                 </div>
                 <p>
-                  Current origin {ce902Check.lineDistanceFeet.toFixed(1)} ft /{" "}
+                  {CE902_Z313_REPEAT_LABEL} Current origin{" "}
+                  {ce902Check.lineDistanceFeet.toFixed(1)} ft /{" "}
                   {ce902Check.depressionDegrees.toFixed(2)}° depression; table{" "}
                   {ce902Check.expectedDistanceFeet.toFixed(1)} ft /{" "}
                   {formatDms(CE902.angleToRifle)}. Residual{" "}
@@ -630,7 +633,7 @@ export function TrajectorySandbox({
             />
             <Assumption
               name="CE 884 targets"
-              source="Zapruder rows with station numbers are placed on the Station C baseline fitted from CE 884. Position A is range-only, off that line. Researchers dispute some frame labels. The survey is not treated as a shot path. Elm in the scene is a visual estimate until a later phase."
+              source={`Zapruder rows with station numbers are placed on the Station C baseline fitted from CE 884. ${POSITION_A_PLACEMENT_SENTENCE} Researchers dispute some frame labels. The survey is not treated as a shot path. Elm in the scene is a visual estimate until a later phase.`}
             />
             <Assumption
               name="Physics scope"

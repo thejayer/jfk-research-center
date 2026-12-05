@@ -8,6 +8,8 @@ import {
   CE884_ROWS,
   CE884_ZAPRUDER_ROWS,
   CE902,
+  CE902_Z313_REPEAT_LABEL,
+  POSITION_A_PLACEMENT_SENTENCE,
   RIFLE_BASELINE_FIT,
   SCENE_ELM_CATMULLROM,
   SCENE_ELM_CENTERLINE_XZ,
@@ -37,10 +39,12 @@ import {
   plazaRoadGradeAtX,
   positionADiscrepancyCopy,
   positionAOffBaseline,
+  positionAShaneyfeltRangeIntersections,
   sceneElmCenterlinePoint,
   stationSpacing161to313,
   surveyFrameTrajectory,
 } from "../dealey-plaza-survey";
+import { PLAZA_ELM_CENTERLINE_XZ } from "../plaza-elm-centerline";
 import { TRAJECTORY_FRAME_MARKS } from "../trajectory-evidence";
 import { solveTrajectory } from "../trajectory";
 import { grade } from "../../components/dealey-plaza/plaza-1963";
@@ -76,6 +80,21 @@ describe("CE 884 / CE 883 transcription", () => {
     expect(SHANEYFELT_POSITION_A_DISTANCE_TO_STATION_C_FEET).toBe(44);
     expect(placed.placedDistanceToStationCFeet).toBeCloseTo(57.42, 2);
     expect(placed.placedDistanceToStationCFeet).not.toBeCloseTo(44, 0);
+    const { intersections, windowSideDownBaseline } =
+      positionAShaneyfeltRangeIntersections();
+    expect(intersections).toHaveLength(2);
+    const farSide = intersections.find(
+      (point) => point !== windowSideDownBaseline,
+    );
+    expect(windowSideDownBaseline.downBaseline).toBe(true);
+    expect(windowSideDownBaseline.windowSide).toBe(true);
+    expect(windowSideDownBaseline.alongBaselineFeet).toBeCloseTo(43.15, 2);
+    expect(windowSideDownBaseline.offLineFeet).toBeCloseTo(8.60, 2);
+    expect(placed.windowSideDownBaselineOffLineFeet).toBe(
+      windowSideDownBaseline.offLineFeet,
+    );
+    expect(farSide?.alongBaselineFeet).toBeCloseTo(-22.98, 2);
+    expect(farSide?.offLineFeet).toBeCloseTo(-37.52, 2);
     const copy = positionADiscrepancyCopy();
     expect(copy).toContain(
       "Shaneyfelt gives Position A 44 ft from Station C",
@@ -86,7 +105,19 @@ describe("CE 884 / CE 883 transcription", () => {
     expect(copy).toContain(
       "Position A was not re-placed using the 44 ft figure",
     );
-    expect(copy).not.toMatch(/off the (Station C )?line/i);
+    expect(copy).toContain(
+      `A point 44 ft from Station C and ${placed.horizontalRangeFeet.toFixed(1)} ft (horizontal range) from the window exists about ${placed.windowSideDownBaselineOffLineFeet.toFixed(1)} ft off the line, so the gap tests the placement assumption, not the survey.`,
+    );
+    expect(POSITION_A_PLACEMENT_SENTENCE).toBe(
+      "Position A's station cell is blank, and A is placed by range only along an assumed direction parallel to the baseline through the window.",
+    );
+    expect(SURVEY_JSON_SOURCE).toContain(POSITION_A_PLACEMENT_SENTENCE);
+    expect(
+      readFileSync(
+        new URL("../../docs/dealey-plaza-1963/README.md", import.meta.url),
+        "utf8",
+      ),
+    ).toContain(POSITION_A_PLACEMENT_SENTENCE);
   });
 
   it("transcribes every CE 884 Zapruder row used as a frame mark", () => {
@@ -297,22 +328,20 @@ describe("CE 884 residual readouts", () => {
     expect(stats.spreadFeet).toBeLessThanOrEqual(1.2);
   });
 
-  it("places Z313 near the CE 884/902 rifle LOS within the honest 1 ft tolerance", () => {
+  it("labels the CE 902 Z313 residual as a CE 884 repeat readout, not independent corroboration", () => {
     const z313 = surveyFrameTrajectory(313);
     const solution = solveTrajectory(SURVEY_WINDOW_ORIGIN, z313);
     const vsCe902 = checkCe902Z313(SURVEY_WINDOW_ORIGIN, z313);
+    const ce884 = getCe884Row(313);
 
+    expect(CE902.distanceToRifleFeet).toBe(ce884?.rifleLineOfSightFeet);
+    expect(CE902.angleToRifle).toEqual(ce884?.rifleAngle);
+    expect(vsCe902.repeatsCe884Z313).toBe(true);
+    expect(vsCe902.independentCorroboration).toBe(false);
+    expect(vsCe902.label).toBe(CE902_Z313_REPEAT_LABEL);
+    expect(vsCe902).not.toHaveProperty("pass");
     expect(solution.lineDistanceFeet).toBeCloseTo(265.3, 0);
-    expect(Math.abs(solution.lineDistanceFeet - 265.3)).toBeLessThan(
-      SURVEY_HONEST_TOLERANCE_FEET,
-    );
-    expect(Math.abs(solution.elevationAngleDegrees)).toBeCloseTo(
-      dmsToDegrees({ degrees: 15, minutes: 21 }),
-      1,
-    );
-    expect(Math.abs(vsCe902.distanceErrorFeet)).toBeLessThan(
-      SURVEY_HONEST_TOLERANCE_FEET,
-    );
+    expect(vsCe902.distanceErrorFeet).toBeCloseTo(-0.36, 2);
     expect(formatDms(CE902.angleToRifle)).toBe("15°21′");
   });
 
@@ -347,6 +376,19 @@ describe("scene discrepancy versus CE 884 K", () => {
     expect(SCENE_ELM_OFFSET_NOTE).toContain(
       "same centripetal Catmull-Rom used to draw the Elm ribbon",
     );
+  });
+
+  it("exports the same Elm centerline points the scene draws", () => {
+    expect(PLAZA_ELM_CENTERLINE_XZ).toEqual([
+      [95, -250],
+      [0, -250],
+      [-85, -220],
+      [-180, -157],
+      [-295, -84],
+      [-425, -60],
+      [-530, -60],
+    ]);
+    expect(SCENE_ELM_CENTERLINE_XZ).toBe(PLAZA_ELM_CENTERLINE_XZ);
   });
 
   it("matches THREE.CatmullRomCurve3 used to draw the Elm ribbon at sample t", () => {

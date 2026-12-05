@@ -45,5 +45,10 @@ describe("trajectory presets", () => {
     expect(knoll.origin).toEqual({ x: 50, y: 12, z: 24 });
     expect(knoll.target).toEqual({ x: 46, y: 5, z: -58 });
     expect(knoll.uncertaintyDegrees).toBe(4.2);
+    expect(lowerElm.summary).toMatch(/repeats CE 884's Z313 row/);
+    expect(lowerElm.summary.toLowerCase()).not.toContain("residual check");
+    expect(lowerElm.sources[0]?.note).toMatch(
+      /readout, not independent corroboration/,
+    );
   });
 });

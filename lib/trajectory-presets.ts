@@ -38,14 +38,14 @@ export const TRAJECTORY_PRESETS: TrajectoryPreset[] = [
     id: "tsbd-window-lower-elm",
     name: "TSBD window to lower Elm Street",
     summary:
-      "CE 884 rifle-in-window origin to the Z313 station on the Station C baseline (CE 902 265.3 ft / 15°21′ as a residual check).",
+      "CE 884 rifle-in-window origin to the Z313 station on the Station C baseline (CE 902 265.3 ft / 15°21′ repeats CE 884's Z313 row; a readout, not independent corroboration).",
     origin: SURVEY_WINDOW_ORIGIN,
     target: surveyFrameTrajectory(313),
     uncertaintyDegrees: 3.4,
     sources: [
       {
         label: "Scene geometry",
-        note: "Z313 target is the CE 884 station on the Station C baseline, not a fitted Elm centerline. CE 902 265.3 ft / 15°21′ is a residual check, not a by-construction match.",
+        note: "Z313 target is the CE 884 station on the Station C baseline, not a fitted Elm centerline. CE 902 265.3 ft / 15°21′ repeats CE 884's Z313 figures; this residual is a readout, not independent corroboration.",
       },
       {
         label: "Uncertainty",

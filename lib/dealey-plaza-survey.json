@@ -127,7 +127,7 @@
   },
   "placement": {
     "rifleInWindowPlaza": [-26.25, 64.71428571428571, -275],
-    "method": "CE 884 Zapruder frames that print a station number are placed in plan on a straight Station C baseline fitted from the CE 884 table itself (least squares of horizontal rifle range versus station minus 2+34.5). Station C is CE 884 station 2+34.5 (Shaneyfelt, 5H 147–153), anchored on the scene Houston west curb line at x = -20. The reconstructed TSBD southeast bay stays the rifle-in-window origin. Position A has a blank station cell, so it is placed by rifle range only, off that baseline; no station is invented. Elevation uses CE 884 ELEV plus one datum constant so mean ELEV-derived window height maps to the existing bay y. Elm Street in the scene is unchanged. This is not a CE 882 fit."
+    "method": "CE 884 Zapruder frames that print a station number are placed in plan on a straight Station C baseline fitted from the CE 884 table itself (least squares of horizontal rifle range versus station minus 2+34.5). Station C is CE 884 station 2+34.5 (Shaneyfelt, 5H 147–153), anchored on the scene Houston west curb line at x = -20. The reconstructed TSBD southeast bay stays the rifle-in-window origin. Position A's station cell is blank, and A is placed by range only along an assumed direction parallel to the baseline through the window. No station is invented. Elevation uses CE 884 ELEV plus one datum constant so mean ELEV-derived window height maps to the existing bay y. Elm Street in the scene is unchanged. This is not a CE 882 fit."
   },
   "ce902": {
     "frame": 313,

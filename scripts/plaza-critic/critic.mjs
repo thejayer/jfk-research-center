@@ -387,7 +387,7 @@ for (const row of zRows) {
   const expectDist = survey.ce902.distanceToRifleFeet;
   const expectAng = dms(survey.ce902.angleToRifle);
   readout("survey", "ce902-z313",
-    `Z313 vs CE 902 residual: placed ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° (table ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°, ${survey.ce902.angleToRifle.degrees}°${String(survey.ce902.angleToRifle.minutes).padStart(2, "0")}′). Not a by-construction match.`);
+    `Z313 vs CE 902 residual (CE 902's Z313 rifle figures repeat CE 884's Z313 row; this residual is a readout, not independent corroboration): placed ${s.line.toFixed(2)} ft / ${s.depression.toFixed(2)}° (table ${expectDist.toFixed(1)} ft / ${expectAng.toFixed(2)}°, ${survey.ce902.angleToRifle.degrees}°${String(survey.ce902.angleToRifle.minutes).padStart(2, "0")}′).`);
 }
 
 // --- Per-view renders via the select ---------------------------------------

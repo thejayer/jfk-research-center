@@ -1,4 +1,5 @@
 import surveyJson from "./dealey-plaza-survey.json";
+import { PLAZA_ELM_CENTERLINE_XZ } from "./plaza-elm-centerline";
 import { plazaPointToLegacy } from "./plaza-legacy-transform";
 import { solveTrajectory, type TrajectoryPoint } from "./trajectory";
 
@@ -29,6 +30,24 @@ export type SurveySightlineCheck = SurveySightlineMeasurement & {
   distanceErrorFeet: number;
   depressionErrorDegrees: number;
   pass: boolean;
+};
+
+export type PositionACircleIntersection = {
+  alongBaselineFeet: number;
+  offLineFeet: number;
+  downBaseline: boolean;
+  windowSide: boolean;
+};
+
+export type Ce902Z313Readout = SurveySightlineMeasurement & {
+  id: "ce902-z313";
+  expectedDistanceFeet: number;
+  expectedDepressionDegrees: number;
+  distanceErrorFeet: number;
+  depressionErrorDegrees: number;
+  repeatsCe884Z313: true;
+  independentCorroboration: false;
+  label: string;
 };
 
 export type RangeVsStationFit = {
@@ -118,16 +137,13 @@ export const SCENE_ELM_CATMULLROM = {
   lift: 0.18,
 };
 
-/** Must match `elm` in components/dealey-plaza/plaza-1963.ts. */
-export const SCENE_ELM_CENTERLINE_XZ: ReadonlyArray<readonly [number, number]> = [
-  [95, -250],
-  [0, -250],
-  [-85, -220],
-  [-180, -157],
-  [-295, -84],
-  [-425, -60],
-  [-530, -60],
-];
+export const SCENE_ELM_CENTERLINE_XZ = PLAZA_ELM_CENTERLINE_XZ;
+
+export const POSITION_A_PLACEMENT_SENTENCE =
+  "Position A's station cell is blank, and A is placed by range only along an assumed direction parallel to the baseline through the window.";
+
+export const CE902_Z313_REPEAT_LABEL =
+  "CE 902's Z313 rifle figures repeat CE 884's Z313 row; this residual is a readout, not independent corroboration.";
 
 export function dmsToDegrees(angle: SurveyDms): number {
   return angle.degrees + angle.minutes / 60;
@@ -282,9 +298,9 @@ function predictedHorizontalFromFit(
 export function placeCe884RowPlaza(row: Ce884Row): TrajectoryPoint {
   const y = row.elevationFeet + WINDOW_ELEVATION_DATUM_FEET;
   if (row.stationFeet == null) {
-    // Position A: station cell blank. Place by horizontal rifle range only,
-    // along the fitted baseline direction through the window, remaining off
-    // the Station C line by the window's off-line distance. Do not invent a station.
+    // Position A: station cell blank. Place by horizontal rifle range only
+    // along an assumed direction parallel to the baseline through the window.
+    // Do not invent a station.
     const range = rifleHorizontalRangeFeet(row);
     return {
       x: SURVEY_WINDOW_PLAZA.x + STATION_C_BASELINE.unit.x * range,
@@ -363,7 +379,7 @@ export function checkCe884Table(
 export function checkCe902Z313(
   origin: TrajectoryPoint,
   target: TrajectoryPoint,
-): SurveySightlineCheck {
+): Ce902Z313Readout {
   const measured = measureSightline(origin, target);
   const expectedDistanceFeet = CE902.distanceToRifleFeet;
   const expectedDepressionDegrees = dmsToDegrees(CE902.angleToRifle);
@@ -377,9 +393,9 @@ export function checkCe902Z313(
     expectedDepressionDegrees,
     distanceErrorFeet,
     depressionErrorDegrees,
-    pass:
-      Math.abs(distanceErrorFeet) <= DISTANCE_TOLERANCE_FEET &&
-      Math.abs(depressionErrorDegrees) <= DEPRESSION_TOLERANCE_DEGREES,
+    repeatsCe884Z313: true,
+    independentCorroboration: false,
+    label: CE902_Z313_REPEAT_LABEL,
   };
 }
 
@@ -426,6 +442,66 @@ export function ce884BridgeRangeResiduals(): Ce884RangeResidual[] {
   });
 }
 
+export function positionAShaneyfeltRangeIntersections(): {
+  intersections: [PositionACircleIntersection, PositionACircleIntersection];
+  windowSideDownBaseline: PositionACircleIntersection;
+} {
+  const row = CE884_ROWS.find((item) => item.label === "A");
+  if (!row) {
+    throw new Error("CE 884 Position A is required");
+  }
+  const radiusFromWindow = rifleHorizontalRangeFeet(row);
+  const radiusFromC = SHANEYFELT_POSITION_A_DISTANCE_TO_STATION_C_FEET;
+  const origin = STATION_C_PLAZA;
+  const window = SURVEY_WINDOW_PLAZA;
+  const unit = STATION_C_BASELINE.unit;
+  const windowAlong =
+    (window.x - origin.x) * unit.x + (window.z - origin.z) * unit.z;
+  let normalX = window.x - origin.x - windowAlong * unit.x;
+  let normalZ = window.z - origin.z - windowAlong * unit.z;
+  const normalLength = Math.hypot(normalX, normalZ) || 1;
+  normalX /= normalLength;
+  normalZ /= normalLength;
+  const dx = window.x - origin.x;
+  const dz = window.z - origin.z;
+  const centerDistance = Math.hypot(dx, dz);
+  const alongCenters =
+    (radiusFromC * radiusFromC -
+      radiusFromWindow * radiusFromWindow +
+      centerDistance * centerDistance) /
+    (2 * centerDistance);
+  const height = Math.sqrt(
+    Math.max(0, radiusFromC * radiusFromC - alongCenters * alongCenters),
+  );
+  const ux = dx / centerDistance;
+  const uz = dz / centerDistance;
+  const px = -uz;
+  const pz = ux;
+  const intersections = ([1, -1] as const).map((sign) => {
+    const x = origin.x + alongCenters * ux + sign * height * px;
+    const z = origin.z + alongCenters * uz + sign * height * pz;
+    const alongBaselineFeet =
+      (x - origin.x) * unit.x + (z - origin.z) * unit.z;
+    const offLineFeet =
+      (x - origin.x) * normalX + (z - origin.z) * normalZ;
+    return {
+      alongBaselineFeet,
+      offLineFeet,
+      downBaseline: alongBaselineFeet > 0,
+      windowSide: offLineFeet > 0,
+    };
+  }) as [PositionACircleIntersection, PositionACircleIntersection];
+  const windowSideDownBaseline = intersections.find(
+    (point) => point.downBaseline && point.windowSide,
+  );
+  if (!windowSideDownBaseline) {
+    throw new Error(
+      "Position A 44 ft / range circle intersection has no down-baseline window-side root",
+    );
+  }
+  return { intersections, windowSideDownBaseline };
+}
+
 export function positionAOffBaseline(): {
   placed: TrajectoryPoint;
   stationInvented: false;
@@ -433,12 +509,14 @@ export function positionAOffBaseline(): {
   horizontalRangeFeet: number;
   shaneyfeltDistanceToStationCFeet: number;
   placedDistanceToStationCFeet: number;
+  windowSideDownBaselineOffLineFeet: number;
 } {
   const row = CE884_ROWS.find((item) => item.label === "A");
   if (!row) {
     throw new Error("CE 884 Position A is required");
   }
   const placed = placeCe884RowPlaza(row);
+  const { windowSideDownBaseline } = positionAShaneyfeltRangeIntersections();
   return {
     placed,
     stationInvented: false,
@@ -450,6 +528,7 @@ export function positionAOffBaseline(): {
       placed.x - STATION_C_PLAZA.x,
       placed.z - STATION_C_PLAZA.z,
     ),
+    windowSideDownBaselineOffLineFeet: windowSideDownBaseline.offLineFeet,
   };
 }
 
@@ -458,7 +537,8 @@ export function positionADiscrepancyCopy(): string {
   return (
     `Station cell blank, so placed by rifle range only (${readout.horizontalRangeFeet.toFixed(1)} ft); no station is invented. ` +
     `Shaneyfelt gives Position A ${readout.shaneyfeltDistanceToStationCFeet} ft from Station C; the range-only placement puts A ${readout.placedDistanceToStationCFeet.toFixed(2)} ft from C. ` +
-    `Position A was not re-placed using the 44 ft figure.`
+    `Position A was not re-placed using the 44 ft figure. ` +
+    `A point ${readout.shaneyfeltDistanceToStationCFeet} ft from Station C and ${readout.horizontalRangeFeet.toFixed(1)} ft (horizontal range) from the window exists about ${readout.windowSideDownBaselineOffLineFeet.toFixed(1)} ft off the line, so the gap tests the placement assumption, not the survey.`
   );
 }
 
