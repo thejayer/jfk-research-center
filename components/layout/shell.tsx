@@ -4,11 +4,14 @@ import {
   MASTHEAD_STATUS_NOTE,
   mastheadReleaseNote,
 } from "@/lib/corpus-coverage";
+import { isLoginGateEnabled } from "@/lib/login-flag";
+import { LoginGateRuntimeProvider } from "./login-gate-runtime";
 import { SiteHeader } from "./site-header";
 import { SiteFooter } from "./site-footer";
 import { KeyboardShortcuts } from "./keyboard-shortcuts";
 
 export function Shell({ children }: { children: ReactNode }) {
+  const gateOn = isLoginGateEnabled();
   return (
     <div
       style={{
@@ -18,12 +21,14 @@ export function Shell({ children }: { children: ReactNode }) {
         background: "var(--bg)",
       }}
     >
-      <header>
-        <MastheadStrip />
-        <SiteHeader />
-      </header>
-      <main style={{ flex: 1 }}>{children}</main>
-      <SiteFooter />
+      <LoginGateRuntimeProvider serverEnabled={gateOn}>
+        <header>
+          <MastheadStrip />
+          {gateOn ? <SiteHeader showSignIn /> : <SiteHeader />}
+        </header>
+        <main style={{ flex: 1 }}>{children}</main>
+        <SiteFooter showLegalLinks={gateOn} />
+      </LoginGateRuntimeProvider>
       <KeyboardShortcuts />
     </div>
   );

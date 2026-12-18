@@ -240,7 +240,7 @@ describe("app route metadata wiring", () => {
       }
       if (source.includes("generateMetadata")) {
         expect(source, rel).toMatch(
-          /publicPageMetadata|documentSeoMetadata|entitySeoMetadata|notFoundMetadata/,
+          /publicPageMetadata|documentSeoMetadata|entitySeoMetadata|notFoundMetadata|loginPageMetadata|legalPageMetadata/,
         );
         continue;
       }

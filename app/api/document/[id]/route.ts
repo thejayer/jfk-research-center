@@ -1,5 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { parseChunkParam } from "@/lib/document-reader";
+import { NO_STORE_CACHE_CONTROL } from "@/lib/html-cache-control";
+import { readLoginDocumentAccess } from "@/lib/login-access";
+import {
+  applyLoginPrivateCacheHeaders,
+  documentChunkForPreview,
+  toDocumentPreview,
+} from "@/lib/login-gate";
 import { fetchDocument } from "@/lib/warehouse";
 import {
   warehouseRequestContextFromHeaders,
@@ -8,32 +15,46 @@ import {
 
 export const dynamic = "force-dynamic";
 
+const DOCUMENT_PUBLIC_CACHE_CONTROL =
+  "public, s-maxage=3600, stale-while-revalidate=3600";
+
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const chunkOrder = parseChunkParam(new URL(req.url).searchParams.get("chunk"));
+  const access = await readLoginDocumentAccess(req.headers);
+  const chunkOrder = documentChunkForPreview(
+    access,
+    parseChunkParam(new URL(req.url).searchParams.get("chunk")),
+  );
   try {
     const res = await withWarehouseRequestContext(
       warehouseRequestContextFromHeaders(req.headers, "api_document"),
       () => fetchDocument(id, { chunkOrder }),
     );
     if (!res) {
-      return NextResponse.json({ error: "Document not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Document not found" },
+        {
+          status: 404,
+          headers: { "cache-control": NO_STORE_CACHE_CONTROL },
+        },
+      );
     }
-    // The in-process cache can serve a payload up to 24h old, so keep the
-    // shared-cache window short: worst-case staleness is ~24h + 1h + 1h.
-    return NextResponse.json(res, {
-      headers: {
-        "cache-control": "public, s-maxage=3600, stale-while-revalidate=3600",
-      },
-    });
+    const payload = access === "preview" ? toDocumentPreview(res) : res;
+    const headers = new Headers();
+    if (access === "off") {
+      headers.set("cache-control", DOCUMENT_PUBLIC_CACHE_CONTROL);
+    } else {
+      applyLoginPrivateCacheHeaders(headers);
+    }
+    return NextResponse.json(payload, { headers });
   } catch (err) {
     console.error("[api/document]", err);
     return NextResponse.json(
       { error: "warehouse query failed" },
-      { status: 500 },
+      { status: 500, headers: { "cache-control": NO_STORE_CACHE_CONTROL } },
     );
   }
 }

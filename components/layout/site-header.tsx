@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ResearchTray } from "@/components/research/research-tray";
+import { useLoginGateRuntime } from "./login-gate-runtime";
 import { ThemeToggle } from "./theme-toggle";
 import styles from "./site-header.module.css";
 
@@ -177,11 +178,13 @@ const MOBILE_GROUPS: NavGroup[] = [
   },
 ];
 
-export function SiteHeader() {
+export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<MenuKey | null>(null);
   const headerRef = useRef<HTMLDivElement | null>(null);
   const pathname = usePathname();
+  const runtimeSignIn = useLoginGateRuntime();
+  const displaySignIn = showSignIn || runtimeSignIn;
 
   useEffect(() => {
     setOpen(false);
@@ -302,6 +305,11 @@ export function SiteHeader() {
         </nav>
 
         <div className={styles.actions}>
+          {displaySignIn && (
+            <Link href="/login" className={styles.signInLink}>
+              Sign in
+            </Link>
+          )}
           <Link href="/search" className={styles.searchBtn} aria-label="Open search">
             <SearchIcon />
             <span>Search</span>
@@ -331,6 +339,17 @@ export function SiteHeader() {
           className={styles.mobilePanel}
           aria-label="Primary"
         >
+          {displaySignIn && (
+            <div className={styles.mobileGroup}>
+              <div className={styles.mobileGroupTitle}>Account</div>
+              <Link href="/login" className={styles.mobileLink}>
+                Sign in
+              </Link>
+              <Link href="/account" className={styles.mobileLink}>
+                Account
+              </Link>
+            </div>
+          )}
           {MOBILE_GROUPS.map((group) => (
             <div key={group.title} className={styles.mobileGroup}>
               <div className={styles.mobileGroupTitle}>{group.title}</div>
