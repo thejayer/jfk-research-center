@@ -6,16 +6,17 @@
  * so one test cookie verifies; it cannot activate in production because
  * Cloud Run never passes that --import. No env-var session backdoor.
  *
- * CI runs this via `npm test` (may `next build` first). Manual:
+ * CI runs this via `npm test` (shares a lock-guarded `next build` with
+ * html-cache-control-http). Manual:
  *   npx vitest run lib/__tests__/login-next-start-gate.test.ts
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
-import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { USER_SESSION_COOKIE_NAME } from "../user-session";
+import { ensureMockProductionBuild } from "./ensure-next-production-build";
 
 const ROOT = process.cwd();
 const DOC_ID = "wc-report-1964";
@@ -35,15 +36,6 @@ const hooksFile = path.join(ROOT, "scripts/login-test-hooks.mjs");
 let child: ChildProcess | undefined;
 let origin = "";
 const childLogs: string[] = [];
-
-function productionBuildLooksCurrent(): boolean {
-  const mw = path.join(ROOT, ".next/server/middleware.js");
-  if (!existsSync(path.join(ROOT, ".next/BUILD_ID")) || !existsSync(mw)) {
-    return false;
-  }
-  const src = readFileSync(mw, "utf8");
-  return src.includes("x-jfk-login-access") && src.includes("authPublicOrigin");
-}
 
 async function freePort(): Promise<number> {
   return await new Promise((resolve, reject) => {
@@ -117,23 +109,7 @@ function sessionCookieHeader() {
 
 describe("login gate against next start (production build)", { timeout: 45_000 }, () => {
   beforeAll(async () => {
-    if (!productionBuildLooksCurrent()) {
-      const { spawnSync } = await import("node:child_process");
-      const built = spawnSync(process.execPath, [nextBin, "build"], {
-        cwd: ROOT,
-        env: {
-          ...process.env,
-          NODE_ENV: "production",
-          JFK_DATA_SOURCE: "mock",
-        },
-        encoding: "utf8",
-      });
-      if (built.status !== 0) {
-        throw new Error(
-          `next build failed: ${built.stderr || built.stdout}`.slice(0, 4000),
-        );
-      }
-    }
+    await ensureMockProductionBuild();
 
     const port = await freePort();
     origin = `http://127.0.0.1:${port}`;
@@ -164,7 +140,7 @@ describe("login gate against next start (production build)", { timeout: 45_000 }
     child.stdout?.on("data", collect);
     child.stderr?.on("data", collect);
     await waitForReady(`${origin}/`, child, 60_000);
-  }, 180_000);
+  }, 300_000);
 
   afterAll(() => {
     if (!child || child.exitCode != null) return;

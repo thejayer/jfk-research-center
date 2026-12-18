@@ -8,13 +8,13 @@ import {
   PUBLIC_HTML_CACHE_CONTROL,
 } from "../html-cache-control";
 import { MOCK_DEGRADED_ENTITY_SLUG } from "../mock-data";
+import { ensureMockProductionBuild } from "./ensure-next-production-build";
 
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
   "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
 const ROOT = process.cwd();
-const NEXT_BIN = path.join(ROOT, "node_modules/next/dist/bin/next");
 const STANDALONE_DIR = path.join(ROOT, ".next/standalone");
 const STANDALONE_SERVER = path.join(STANDALONE_DIR, "server.js");
 
@@ -274,13 +274,6 @@ async function fetchHtml(pathname: string): Promise<{
   };
 }
 
-async function ensureMockProductionBuild(): Promise<void> {
-  await runCommand(process.execPath, [NEXT_BIN, "build"], {
-    JFK_DATA_SOURCE: "mock",
-    NEXT_TELEMETRY_DISABLED: "1",
-  });
-}
-
 function prepareStandaloneStatic(): void {
   const staticSrc = path.join(ROOT, ".next/static");
   const staticDest = path.join(STANDALONE_DIR, ".next/static");
@@ -296,32 +289,6 @@ function prepareStandaloneStatic(): void {
   if (!existsSync(STANDALONE_SERVER)) {
     throw new Error(`standalone server missing at ${STANDALONE_SERVER}`);
   }
-}
-
-function runCommand(
-  command: string,
-  args: string[],
-  extraEnv: Record<string, string>,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, {
-      cwd: ROOT,
-      env: { ...process.env, ...extraEnv },
-      stdio: "inherit",
-    });
-    child.on("error", reject);
-    child.on("exit", (code, signal) => {
-      if (code === 0) {
-        resolve();
-        return;
-      }
-      reject(
-        new Error(
-          `${command} ${args.join(" ")} failed (${signal ?? `exit ${code}`})`,
-        ),
-      );
-    });
-  });
 }
 
 function freePort(): Promise<number> {

@@ -1,6 +1,7 @@
 node_modules
 .npm-cache/
 .next
+.next-build.lock
 # Ignore generated credentials from google-github-actions/auth
 gha-creds-*.json
 out
