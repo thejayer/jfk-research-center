@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fetchCaseTimeline, fetchDocument, fetchMediaIndex } from "@/lib/api-client";
@@ -10,6 +11,7 @@ import { SourceLinks } from "@/components/documents/source-links";
 import { ReleaseHistory } from "@/components/documents/release-history";
 import { DocumentReadingGuide } from "@/components/documents/document-reading-guide";
 import { DocumentAskPanel } from "@/components/documents/document-ask-panel";
+import { DocumentLoginPreviewNotice } from "@/components/documents/document-login-preview";
 import { DocumentResearchContext } from "@/components/documents/document-research-context";
 import { DocumentTimelineBridge } from "@/components/documents/document-timeline-bridge";
 import { RelatedEntities } from "@/components/entities/related-entities";
@@ -29,6 +31,12 @@ import {
   applyHtmlPageCacheControl,
 } from "@/lib/html-cache-control-apply";
 import { decideDocumentHtmlCache } from "@/lib/html-cache-control";
+import {
+  readLoginDocumentAccess,
+  type LoginDocumentAccess,
+} from "@/lib/login-access";
+import { isLoginGateEnabled } from "@/lib/login-flag";
+import { documentChunkForPreview, toDocumentPreview } from "@/lib/login-gate";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
   breadcrumbListJsonLd,
@@ -56,9 +64,18 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const resolvedSearchParams = await searchParams;
-  const data = await fetchDocument(id, parseChunkParam(resolvedSearchParams.chunk));
+  const access = await documentAccessForRequest();
+  const data = await fetchDocument(
+    id,
+    documentChunkForPreview(
+      access,
+      parseChunkParam(resolvedSearchParams.chunk),
+    ),
+  );
   if (!data) return notFoundMetadata();
-  return documentSeoMetadata(data.document);
+  return documentSeoMetadata(
+    access === "preview" ? toDocumentPreview(data).document : data.document,
+  );
 }
 
 export default async function DocumentPage({
@@ -70,7 +87,12 @@ export default async function DocumentPage({
 }) {
   const { id } = await params;
   const resolvedSearchParams = await searchParams;
-  const requestedChunk = parseChunkParam(resolvedSearchParams.chunk);
+  const access = await documentAccessForRequest();
+  const preview = access === "preview";
+  const requestedChunk = documentChunkForPreview(
+    access,
+    parseChunkParam(resolvedSearchParams.chunk),
+  );
   const [documentResult, timelineResult, mediaResult] = await Promise.allSettled([
     fetchDocument(id, requestedChunk),
     fetchCaseTimeline(),
@@ -85,14 +107,17 @@ export default async function DocumentPage({
     applyHtmlPageCacheControl("error");
     throw documentResult.reason;
   }
-  const data = documentResult.value;
+  const raw = documentResult.value;
+  const data = raw && preview ? toDocumentPreview(raw) : raw;
   const timeline = timelineResult.status === "fulfilled" ? timelineResult.value : null;
   const media = mediaResult.status === "fulfilled" ? mediaResult.value : null;
   if (!data) {
     if (!applyHtmlNotFoundResponse()) notFound();
     return <ArchiveNotFound />;
   }
-  applyHtmlPageCacheControl(cache.kind);
+  // Flag on: session-varying HTML must not be publicly cached. Flag off:
+  // keep the existing complete/public ISR header (do not call headers()).
+  applyHtmlPageCacheControl(access === "off" ? cache.kind : "error");
   const timelineEvents = timeline
     ? findTimelineEventsForDocument(timeline.events, data.document)
     : [];
@@ -168,6 +193,9 @@ export default async function DocumentPage({
       <DocumentReaderProvider initialPage={data.document.ocrPages?.[0] ?? null}>
       <div className={styles.workspaceGrid}>
         <div className={styles.readerStack}>
+          {preview ? (
+            <DocumentLoginPreviewNotice documentId={data.document.id} />
+          ) : null}
           <OcrPanel doc={data.document} mentions={data.mentions} />
         </div>
 
@@ -195,7 +223,9 @@ export default async function DocumentPage({
           </p>
         </div>
 
-        <DocumentAskPanel doc={data.document} mentions={data.mentions} />
+        {preview ? null : (
+          <DocumentAskPanel doc={data.document} mentions={data.mentions} />
+        )}
 
         <DocumentResearchContext
           doc={data.document}
@@ -236,6 +266,13 @@ export default async function DocumentPage({
       </DocumentReaderProvider>
     </div>
   );
+}
+
+async function documentAccessForRequest(): Promise<LoginDocumentAccess> {
+  // Do not call headers() while the flag is off: that would opt the
+  // archival document page out of ISR.
+  if (!isLoginGateEnabled()) return "off";
+  return readLoginDocumentAccess(await headers());
 }
 
 function parseReturnHref(

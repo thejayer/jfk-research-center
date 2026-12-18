@@ -23,6 +23,22 @@ import {
   validateInternalRequestMarker,
 } from "@/lib/cost-request";
 import { middlewareHtmlCacheControl } from "@/lib/html-cache-control";
+import { stripLoginAccessRequestHeaders } from "@/lib/login-access";
+import { isLoginGateEnabled } from "@/lib/login-flag";
+import {
+  applyLoginPrivateCacheHeaders,
+  classifyLoginGatePath,
+  isAuthUiPassthroughMethod,
+  isAuthUiPath,
+  loginGateDisabledResponse,
+  loginPathNeedsUserSession,
+  loginRedirectResponse,
+  loginUnauthorizedResponse,
+} from "@/lib/login-gate";
+import {
+  readUserSession,
+  USER_SESSION_COOKIE_NAME,
+} from "@/lib/user-session";
 
 type CostRateLimitBucket = {
   count: number;
@@ -94,12 +110,43 @@ export async function middleware(req: NextRequest) {
     return rateLimitResponse;
   }
 
+  // Login gate: after crawler 403s and cost 429s so blocked clients
+  // still get 403/429, never a login redirect. Flag off is a no-op
+  // except OPTIONS/every-method 404s on the undocumented `/ui` pages.
+  const loginGateEnabled = isLoginGateEnabled();
+  if (!loginGateEnabled) {
+    if (isAuthUiPath(pathname) && !isAuthUiPassthroughMethod(req.method)) {
+      return loginGateDisabledResponse();
+    }
+  } else {
+    const loginKind = classifyLoginGatePath(pathname);
+    const session = loginPathNeedsUserSession(loginKind)
+      ? await readLoginSession(req)
+      : null;
+    if (loginKind === "html-gated" && !session) {
+      return loginRedirectResponse(req);
+    }
+    if (loginKind === "api-gated" && !session) {
+      return loginUnauthorizedResponse();
+    }
+    const isAdminPath =
+      pathname === "/admin" ||
+      pathname.startsWith("/admin/") ||
+      pathname.startsWith("/api/admin/");
+    if (!isAdminPath) {
+      return loginEnabledPublicResponse(req, costSignals, loginKind);
+    }
+  }
+
   const isAdmin = pathname === "/admin" ||
     pathname.startsWith("/admin/") ||
     pathname.startsWith("/api/admin/");
   if (!isAdmin) {
     if (costSignals) return nextResponseWithCostSignals(req, costSignals);
-    const response = NextResponse.next();
+    const requestHeaders = forwardedRequestHeaders(req, null);
+    const response = NextResponse.next({
+      request: { headers: requestHeaders },
+    });
     const htmlCacheControl = middlewareHtmlCacheControl(pathname);
     if (htmlCacheControl) {
       response.headers.set("cache-control", htmlCacheControl);
@@ -129,6 +176,54 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
   return NextResponse.next();
+}
+
+async function readLoginSession(req: NextRequest) {
+  const value = req.cookies.get(USER_SESSION_COOKIE_NAME)?.value;
+  if (!value) return null;
+  try {
+    return await readUserSession(value);
+  } catch {
+    return null;
+  }
+}
+
+function forwardedRequestHeaders(
+  req: NextRequest,
+  costSignals: CostRequestSignals | null,
+): Headers {
+  const headers = costSignals
+    ? costRequestHeaders(req, costSignals)
+    : new Headers(req.headers);
+  return stripLoginAccessRequestHeaders(headers);
+}
+
+async function loginEnabledPublicResponse(
+  req: NextRequest,
+  costSignals: CostRequestSignals | null,
+  kind: ReturnType<typeof classifyLoginGatePath>,
+): Promise<NextResponse> {
+  const requestHeaders = forwardedRequestHeaders(req, costSignals);
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+  if (costSignals && !isPubliclyCacheableCostApi(req.nextUrl.pathname)) {
+    response.headers.set(JFK_REQUEST_ID_HEADER, costSignals.requestId);
+  }
+  const htmlCacheControl = middlewareHtmlCacheControl(req.nextUrl.pathname);
+  if (htmlCacheControl) {
+    response.headers.set("cache-control", htmlCacheControl);
+  }
+  if (
+    kind === "document-html" ||
+    kind === "document-api" ||
+    kind === "document-emails" ||
+    kind === "api-gated" ||
+    kind === "html-gated"
+  ) {
+    applyLoginPrivateCacheHeaders(response.headers);
+  }
+  return response;
 }
 
 async function verifyDocumentSearchBot(
@@ -187,14 +282,7 @@ function nextResponseWithCostSignals(
   req: NextRequest,
   signals: CostRequestSignals,
 ): NextResponse {
-  const requestHeaders = new Headers(req.headers);
-  requestHeaders.delete(JFK_INTERNAL_REQUEST_MARKER_HEADER);
-  requestHeaders.set(JFK_REQUEST_ID_HEADER, signals.requestId);
-  requestHeaders.set(
-    JFK_REQUEST_FINGERPRINT_HEADER,
-    signals.requestFingerprint,
-  );
-  requestHeaders.set(JFK_TRAFFIC_CLASS_HEADER, signals.trafficClass);
+  const requestHeaders = forwardedRequestHeaders(req, signals);
 
   const response = NextResponse.next({
     request: {
@@ -209,6 +297,18 @@ function nextResponseWithCostSignals(
     response.headers.set("cache-control", htmlCacheControl);
   }
   return response;
+}
+
+function costRequestHeaders(req: NextRequest, signals: CostRequestSignals): Headers {
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.delete(JFK_INTERNAL_REQUEST_MARKER_HEADER);
+  requestHeaders.set(JFK_REQUEST_ID_HEADER, signals.requestId);
+  requestHeaders.set(
+    JFK_REQUEST_FINGERPRINT_HEADER,
+    signals.requestFingerprint,
+  );
+  requestHeaders.set(JFK_TRAFFIC_CLASS_HEADER, signals.trafficClass);
+  return requestHeaders;
 }
 
 function logCostControlEvent(
@@ -289,7 +389,13 @@ function pruneExpiredCostRateLimitBuckets(now: number): void {
   }
 }
 
+/** Test-only: clear the process-local cost-path buckets between cases. */
+export function resetCostRateLimitBucketsForTests(): void {
+  costRateLimitBuckets.clear();
+}
+
 export const config = {
+  runtime: "nodejs",
   matcher: [
     "/admin/:path*",
     "/api/admin/:path*",
@@ -302,6 +408,14 @@ export const config = {
     "/topic/:path*",
     "/compare/:path*",
     "/api/compare/:path*",
+    "/graph/:path*",
+    "/api/graph/:path*",
     "/api/v1/:path*",
+    "/login/:path*",
+    "/signup/:path*",
+    "/account/:path*",
+    "/privacy/:path*",
+    "/terms/:path*",
+    "/api/auth/:path*",
   ],
 };

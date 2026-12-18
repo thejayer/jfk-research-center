@@ -187,6 +187,26 @@
   min-width: 0;
 }
 
+.signInLink {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--motion), color var(--motion), border-color var(--motion);
+}
+
+.signInLink:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  text-decoration: none;
+}
+
 .searchBtn {
   display: inline-flex;
   align-items: center;

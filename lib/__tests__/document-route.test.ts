@@ -91,6 +91,6 @@ describe("first-party document route", () => {
       { params: Promise.resolve({ id: "missing" }) },
     );
     expect(response.status).toBe(404);
-    expect(response.headers.get("cache-control")).toBeNull();
+    expect(response.headers.get("cache-control")).toBe("no-store");
   });
 });

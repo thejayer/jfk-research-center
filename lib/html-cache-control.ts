@@ -26,6 +26,9 @@ export const PUBLIC_HTML_CACHE_CONTROL =
 
 export const PRIVATE_NO_STORE_CACHE_CONTROL = "private, no-store";
 
+/** Auth 404s and other non-personalized no-store JSON. */
+export const NO_STORE_CACHE_CONTROL = "no-store";
+
 export type HtmlPageCacheKind = "complete" | "not-found" | "error" | "degraded";
 
 export type EntityHtmlCacheInput = {

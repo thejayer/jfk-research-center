@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:login-gate": "vitest run lib/__tests__/login-next-start-gate.test.ts",
     "check:bundle-size": "node scripts/check-bundle-size.mjs",
     "critic:plaza": "node scripts/plaza-critic/critic.mjs"
   },
@@ -33,6 +34,7 @@
     "d3-time-format": "^4.1.0",
     "d3-transition": "^3.0.1",
     "d3-zoom": "^3.0.0",
+    "firebase-admin": "^13.5.0",
     "google-auth-library": "^10.6.2",
     "next": "15.5.28",
     "react": "19.2.6",

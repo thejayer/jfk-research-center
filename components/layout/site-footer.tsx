@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { LegalFooterLinks } from "./legal-footer-links";
 
-export function SiteFooter() {
+export function SiteFooter({
+  showLegalLinks = false,
+}: { showLegalLinks?: boolean } = {}) {
   return (
     <footer
       style={{
@@ -84,7 +87,10 @@ export function SiteFooter() {
         }}
       >
         <span>© {new Date().getFullYear()} JFK Research Center — non-commercial research MVP.</span>
-        <span>Built with Next.js · Backed by BigQuery.</span>
+        <span>
+          Built with Next.js · Backed by BigQuery.
+          <LegalFooterLinks serverEnabled={showLegalLinks} />
+        </span>
       </div>
     </footer>
   );
