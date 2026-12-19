@@ -143,10 +143,24 @@ jobs:
             --set-secrets="^|^JFK_API_KEYS=jfk-api-keys:latest|ADMIN_TOKEN=jfk-admin-token:latest|ADMIN_SESSION_SECRET=jfk-admin-session-secret:latest" \
             --quiet
 
+  # Keep the browser entirely separate from the deployment identity.
+  research-pages:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check public research pages
-        # An external availability failure should warn without retrying the deploy.
-        continue-on-error: true
-        timeout-minutes: 3
         run: node scripts/check-research-pages.mjs
 
   axe:
