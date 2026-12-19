@@ -62,3 +62,24 @@ Leave incomplete attempts isolated. A failed load does not affect the current
 reader. Reverting code does not remove BigQuery data. Keep the manifest and
 review evidence with the capture, and review any proposed cleanup separately.
 No production rollback or cache flush is needed for staging.
+
+## Search preview
+
+Run [SQL/98](../sql/98_january_search_preview.sql) only after the page reconciliation.
+The additional table is limited to staging. Never treat preview eligibility as approval.
+It retains a disposition for every page and a separate search field. SQL/97 deliberately
+counts raw OCR hits. SQL/98 measures preview hits against the original text and links.
+Each hit must resolve to the same source, digest, physical page and record ID.
+
+- NARA's [historical list](https://www.archives.gov/files/foia/pdf/jfk-list-of-denied-documents-redacted.pdf)
+  identifies 180-10142-10055 and 180-10142-10194 as typewriter ribbon records.
+  Preserve the source scans. Exclude all 1,156 pages from preview text even if
+  an OCR score looks strong. Every one contained the name Kennedy in raw OCR.
+- Hold the four existing editions and both files for the shared record outside
+  the preview. Also hold empty pages, flagged OCR, suspect release stamps and
+  pages with fewer than eight words of at least three letters after filtering.
+- Remove recognizable release notices from search text only. This heuristic
+  can miss stamps or suppress real mentions. Inspect the raw scan before citing.
+  In the 12-record pilot, a whole-word search for Kennedy returned 632 raw
+  pages and two preview pages. Check 179-10003-10078 page 4 and
+  203-10001-10000 page 1. A surname alone cannot establish a person's identity.
