@@ -51,7 +51,7 @@ jobs:
 
           revision="$(jq -r '.status.latestReadyRevisionName // "unknown"' "$service_json")"
           ready="$(jq -r '[.status.conditions[] | select(.type == "Ready")][0].status // "False"' "$service_json")"
-          traffic="$(jq -r '[.status.traffic[].percent] | add // 0' "$service_json")"
+          traffic="$(jq -r --arg latest "$revision" '[.status.traffic[] | select(.revisionName == $latest) | .percent] | add // 0' "$service_json")"
           curl --fail --silent --show-error --output /dev/null \
             https://researchjfk.ai/
 
@@ -172,7 +172,7 @@ jobs:
             echo
             echo "- Revision: \`$REVISION\`"
             echo "- Ready: \`$READY\`"
-            echo "- Traffic on ready revisions: \`$TRAFFIC%\`"
+            echo "- Traffic on latest ready revision: \`$TRAFFIC%\`"
             echo
             echo "## Block reasons"
             echo
