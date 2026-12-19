@@ -1,3 +1,4 @@
+import { publicationProbe } from "./reviewed-publications";
 import { recordIdentifier } from "./record-identifier";
 /**
  * BigQuery warehouse adapter.
@@ -1529,7 +1530,7 @@ async function loadWarehouseDocument(
       : null;
 
   const [ocrBody, relatedTopics] = await Promise.all([
-    fetchDocumentOcrFirstPage(canonicalId, options.chunkOrder),
+    fetchDocumentOcrFirstPage(canonicalId, options.chunkOrder, !!doc.has_ocr),
     topicSlugs
       ? topicCardsFromSlugs(topicSlugs)
       : fetchDocumentTopics(canonicalId),
@@ -1610,17 +1611,32 @@ type LoadedDocumentBundle = DocumentBundleRow & {
   related_rows: RecordRow[];
 };
 
+const recentlyPublished = publicationProbe(() =>
+  query<{ document_id: string; has_ocr: boolean }>(
+    `SELECT document_id, has_ocr FROM \`${PROJECT}.${DATASET_CURATED}.jfk_records\`
+      WHERE release_set = 'unassigned'
+      LIMIT ${DOCUMENT_RECORD_INDEX_MAX_ROWS}`,
+  ),
+);
+
 async function loadDocumentReadBundle(
   id: string,
   relatedIds: readonly string[] = [],
 ): Promise<LoadedDocumentBundle | null> {
-  const index = await loadDocumentRecordIndex().catch((error) => {
+  const initial = loadDocumentRecordIndex().catch((error) => {
     console.warn(
       "[warehouse] document records index failed; using per-document fallback",
       error,
     );
     return { kind: "unavailable" as const };
   });
+  const snapshot = documentRecordIndexCache;
+  let index = await initial;
+  if (index.kind === "ready" && !index.byId.has(id) && await recentlyPublished(id)) {
+    // Concurrent misses must reuse the first refresh, never evict it.
+    if (documentRecordIndexCache === snapshot) documentRecordIndexCache = null;
+    index = await loadDocumentRecordIndex();
+  }
   if (index.kind === "ready") {
     return documentBundleFromRecordIndex(index.byId, id, relatedIds);
   }
@@ -3094,12 +3110,21 @@ function normalizePageRow(
 
 async function fetchDocumentOcrPageMeta(
   documentId: string,
+  expectsText?: boolean,
 ): Promise<{ kind: "meta"; meta: DocumentOcrPageMeta } | { kind: "none" } | { kind: "unavailable" }> {
   if (isOcrPageMetaTableUnavailable()) return { kind: "unavailable" };
   const cached = ocrPageMetaCache.get(documentId);
   if (cached) return { kind: "meta", meta: cached };
 
-  const index = await loadOcrPageMetaIndex();
+  const initial = loadOcrPageMetaIndex();
+  const snapshot = documentOcrPageMetaIndexCache;
+  let index = await initial;
+  // A fresh record row already tells us if its OCR should exist.
+  if (index.kind === "ready" && !index.byId.has(documentId) &&
+      (expectsText ?? await recentlyPublished(documentId, true))) {
+    if (documentOcrPageMetaIndexCache === snapshot) documentOcrPageMetaIndexCache = null;
+    index = await loadOcrPageMetaIndex();
+  }
   if (index.kind === "ready") {
     const meta = index.byId.get(documentId) ?? null;
     if (!meta) return { kind: "none" };
@@ -3188,8 +3213,9 @@ async function fetchDocumentOcrPageRows(
 async function fetchDocumentOcrFirstPage(
   documentId: string,
   chunkOrder?: number | null,
+  expectsText?: boolean,
 ): Promise<DocumentOcrFirstPage> {
-  const metaResult = await fetchDocumentOcrPageMeta(documentId);
+  const metaResult = await fetchDocumentOcrPageMeta(documentId, expectsText);
   if (metaResult.kind !== "meta") return metaResult;
   return fetchDocumentOcrFirstPageFromMeta(documentId, metaResult.meta, chunkOrder);
 }

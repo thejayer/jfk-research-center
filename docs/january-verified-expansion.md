@@ -1,0 +1,15 @@
+# Verified expansion after the January pilot
+
+The cumulative BigQuery input jfk_staging.nara_verified_v2 contains the two-page pilot unchanged plus ten reviewed records. Retain v1 and its original publication script for history. The pilot script is never part of a rebuild. Do not run it again.
+
+The NARA source URL, file name, SHA-256, record number and physical page count identify each scan. The raw identification form date is retained separately from the catalog date. Two plans only identify 1962, so their exact dates remain null. For 203-10001-10012 the memorandum date on page 2 takes precedence for the catalog. Its description also records the conference date and the conflicting form date. Square brackets around the title of 124-10223-10219 indicate an editorial title for an untitled file.
+
+The four new transcripts cover 22 PDF pages, including covers and routing sheets. Spacing and line breaks are normalized. Handwriting, review stamps and signatures require the facsimile. The uncertain reading on page 6 of 203-10001-10000 is marked in brackets. For six other files, an empty pages array identifies a scan with no checked transcript. Preserve the physical page count. Descriptions may be indexed as descriptions only. Never infer a release date from the folder name.
+
+## Publication
+
+1. Verify the US project jfk-vault, SHA-256 pin and prior citation positions. Run SQL/09 and the read-only rebuild preview from development-workflow.md. Expect 10 additional records and versions, 4 additional transcripts, 22 searchable pages and no new integrity errors. Snapshot all eight targets, input, view and index definitions before writing.
+2. Deploy the reader and let the normal public checks warm its indexes. Apply SQL/11a, which requires a matching live version. Submit sql/ops/publish_verified_expansion.sql as a single one-time job. Check the job status if the client times out. The transaction refuses existing keys. Normal rebuilds use SQL/10a through SQL/11a and the standard search transforms.
+3. Repeat SQL/09 and SQL/93. Compare every new reader page with its corresponding array element, check its label and neighboring positions, and verify no OCR access rows exist for scan-only files. Test the public source links, search, navigation and pre-existing citations.
+4. For newly added unassigned records, a valid missing record number triggers a shared publication lookup per instance. Concurrent requests share the same check. Negative results and failures expire after 15 seconds. Reload stale record and OCR indexes only when a published row indicates a miss. Previously cached search lists, sitemaps and existing documents retain their own TTLs. Changes to existing documents and rollbacks still require cache invalidation.
+5. If verification fails, pause publication. Restore the matching snapshot set and view only after ruling out intervening writes. Otherwise use a separately reviewed, key-specific rollback. Revert the corresponding rebuild input as well. Refresh the serving instances after rollback.

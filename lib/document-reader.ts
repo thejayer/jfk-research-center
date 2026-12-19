@@ -379,7 +379,9 @@ export function documentSourceLinks(doc: SourceRecord): DocumentSourceLink[] {
         kind: "pdf",
         href,
         label: scan ? `${scan} NARA scan (PDF)` : "NARA scan (PDF)",
-        note: transcript === "unassigned"
+        note: !transcript && doc.releaseHistory?.some((entry) => entry.releaseSet === "unassigned")
+          ? "Original scan available. No checked transcript is available yet."
+          : transcript === "unassigned"
           ? "Transcript checked against this scan. The release date is unverified."
           : scan
           ? `The transcript comes from the ${transcript} release. Text and redactions may differ.`

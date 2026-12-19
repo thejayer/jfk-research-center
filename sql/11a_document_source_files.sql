@@ -36,8 +36,8 @@ select d.doc_id, 'primary-source', 'primary_source', null, null, null, null,
 from jfk_staging.primary_source_docs d
 union all
 select document_id, 'unassigned', 'nara-reviewed', file_name, null, null,
-       cast(doc_date as string), pdf_url, null, null, null, true
-from jfk_staging.nara_verified_v1 r
+       date_as_printed, pdf_url, null, null, null, array_length(pages) > 0
+from jfk_staging.nara_verified_v2 r
 where exists (
   select 1 from jfk_curated.document_versions v
   where v.document_id = r.document_id and v.source_kind = 'nara-reviewed'
