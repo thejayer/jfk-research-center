@@ -1,0 +1,42 @@
+name: January source inspection
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/*january*.py"
+      - "scripts/january.Dockerfile"
+      - "data/nara/january-candidates.json"
+      - ".github/workflows/january-*.yml"
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 scripts/test_ocr_january.py
+  inspect:
+    if: github.event_name == 'workflow_dispatch'
+    needs: offline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Inspect NARA PDF identities and page counts
+        run: |
+          if ! command -v pdfinfo >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
+          python3 scripts/inspect_january.py "$RUNNER_TEMP/january"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: january-manifest
+          path: ${{ runner.temp }}/january/manifest.json
+          retention-days: 14
