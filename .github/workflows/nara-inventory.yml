@@ -1,0 +1,46 @@
+name: NARA release inventory
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/nara/**"
+      - "scripts/*nara_release_review.py"
+      - "sql/94_nara_release_review.sql"
+      - ".github/workflows/nara-inventory.yml"
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 scripts/test_nara_release_review.py
+  source:
+    needs: offline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Read public index and three sample PDFs
+        run: |
+          if ! command -v pdftotext >/dev/null || ! command -v tesseract >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng
+          fi
+          python3 scripts/nara_release_review.py --fetch --samples --out "$RUNNER_TEMP/nara"
+      - name: Save the review metadata and query
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nara-release-review
+          path: |
+            ${{ runner.temp }}/nara/review.json
+            ${{ runner.temp }}/nara/inventory.json
+            ${{ runner.temp }}/nara/review.sql
+          retention-days: 14
+          if-no-files-found: warn
