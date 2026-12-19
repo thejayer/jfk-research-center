@@ -38,9 +38,21 @@ def retry(task):
     path, row, page = task
     sha = row["pdf_sha256"]
     args = ["-f", str(page), "-l", str(page), "-singlefile", str(path / (sha + ".pdf"))]
-    raster = cmd(["pdftoppm", "-gray", "-scale-to", "2450" if row["match_status"] == "absent_rif" else "2900", *args])
+    raster = cmd(["pdftoppm", "-gray", "-scale-to", "2450", *args])
     if not raster.startswith(b"P5"):
         raise ValueError("Missing page")
+    # Suppress local background bands before text recognition only.
+    from PIL import Image, ImageFilter
+    import numpy as np
+    from io import BytesIO
+    original = Image.open(BytesIO(raster)).convert("L")
+    smooth = original.filter(ImageFilter.GaussianBlur(1.05))
+    local = smooth.filter(ImageFilter.GaussianBlur(15))
+    a = np.asarray(smooth, dtype=np.float32)
+    b = np.asarray(local, dtype=np.float32)
+    outbuf = BytesIO()
+    Image.fromarray(np.where((b-a) > (12 + (255-b)*.09), 0, 255).astype("uint8")).save(outbuf,format="PPM")
+    raster = outbuf.getvalue()
     # A uniform block is often useful on typewritten memos and damaged layouts.
     mode = 6
     try:
@@ -48,23 +60,8 @@ def retry(task):
     except subprocess.TimeoutExpired:
         mode = 3
         text, words, score = recognize(raster, mode)
-    if row["match_status"] != "absent_rif" and (words < 12 or (score or 0) < 70):
-        try:
-            alt = recognize(raster, 11)
-        except subprocess.TimeoutExpired:
-            pass  # Keep the successful reading if the optional sparse pass times out.
-        else:
-            if alt[1] >= max(8, words * .6) and (alt[2] or 0) > (score or 0):
-                text, words, score = alt
-                mode = 11
     out = dict(pdf_sha256=sha, page_num=page, alt_text=text, alt_sha256=digest(text.encode()),
                alt_words=words, alt_confidence=score, alt_mode=mode)
-    if row["match_status"] == "absent_rif":
-        for key, size in (("small", "360"), ("detail", "1550")):
-            data = cmd(["pdftoppm", "-jpeg", "-jpegopt", "quality=78", "-scale-to", size, *args])
-            if not data.startswith(b"\xff\xd8"):
-                raise ValueError("Failed to render preview")
-            out[key] = base64.b64encode(data).decode("ascii")
     return out
 
 
@@ -74,7 +71,10 @@ if __name__ == "__main__":
     cli.add_argument("shard", type=int, choices=range(7))
     cli.add_argument("path", type=Path)
     args = cli.parse_args()
-    batch = batches()[args.shard]
+    flagged = {"179-10003-10047": list(range(2,9)), "179-10003-10016":[3], "124-10223-10219":[2]}
+    batch = [(r,flagged[r["rif"]]) for r, _ in batches()[args.shard] if r["rif"] in flagged]
+    if len(batch) != 3:
+        raise ValueError("Expected three files")
     if args.action == "fetch":
         get_pdfs([r for r, _ in batch], args.path)
     else:
