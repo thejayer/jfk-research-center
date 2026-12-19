@@ -61,7 +61,12 @@ bq query --project_id=jfk-vault --use_legacy_sql=false --maximum_bytes_billed=26
 
 Use the baseline SQL to reproduce the original classification. Only the live
 capture binds actual hrefs. Omit `--samples` to skip downloading PDFs. The
-three optional probes use Poppler's pdftotext with layout preserved. Run
+three optional probes read the [ABBYY mirror](https://github.com/abbyy/JFK-OCR)
+and the original government scans. They require Poppler and Tesseract with
+English data. Each probe compares page counts, rendered grayscale pages and
+local OCR token overlap, and hashes the extracted text for comparison with staging.
+Image-only PDFs have a null text hash. The OCR overlap score is a review aid.
+Never promote an edition from this score or a filename alone. Run
 these on an isolated runner without cloud credentials. To replay just the
 table use `--html /tmp/jfk-live/source.html`. The output includes source and
 baseline hashes, a filename diff, and a SELECT for the warehouse. A source

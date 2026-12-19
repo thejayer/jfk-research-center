@@ -28,12 +28,12 @@ jobs:
           persist-credentials: false
       - name: Read public index and three sample PDFs
         run: |
-          if ! command -v pdftotext >/dev/null; then
+          if ! command -v pdftotext >/dev/null || ! command -v tesseract >/dev/null; then
             sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends poppler-utils
+            sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng
           fi
           python3 scripts/nara_release_review.py --fetch --samples --out "$RUNNER_TEMP/nara"
-      - name: Retain review data privately within the repository
+      - name: Save the review metadata and query
         if: always()
         uses: actions/upload-artifact@v4
         with:

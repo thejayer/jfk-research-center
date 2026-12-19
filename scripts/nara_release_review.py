@@ -9,6 +9,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import os
 import subprocess
 from urllib.parse import quote, unquote, urljoin, urlsplit
 from urllib.request import build_opener, HTTPRedirectHandler, Request
@@ -114,17 +115,71 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def sample(url):
+MIRROR = "https://media.githubusercontent.com/media/abbyy/JFK-OCR/main/Data/"
+
+
+def run(cmd, data):
+    return subprocess.run(cmd, input=data, stdout=subprocess.PIPE, check=True, timeout=40,
+                          env={**os.environ, "OMP_THREAD_LIMIT": "1", "LC_ALL": "C"}).stdout
+
+
+def read_pdf(url):
     data = fetch(url, 8 * 1024 * 1024)
     if not data.startswith(b"%PDF-"):
         raise ValueError("Expected a PDF")
-    # Match the existing ABBYY ingester's layout and universal newlines.
-    text = subprocess.run(["pdftotext", "-layout", "-", "-"], input=data,
-                          stdout=subprocess.PIPE, check=True, timeout=30).stdout
-    normalized = text.decode("utf8").replace("\r\n", "\n").replace("\r", "\n")
-    if not normalized.strip():
-        raise ValueError("Empty PDF text")
-    return {"pdf_sha256": digest(data), "text_sha256": digest(normalized.encode())}
+    info = run(["pdfinfo", "-"], data)
+    pages = int(re.search(rb"(?m)^Pages:\s+(\d+)", info)[1])
+    if not 1 <= pages <= 10:
+        raise ValueError("Sample page count outside review budget")
+    text = run(["pdftotext", "-layout", "-", "-"], data).decode("utf8")
+    return data, pages, text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def text_hash(text):
+    return digest(text.encode()) if text.strip() else None
+
+
+def render(data, number):
+    return run(["pdftoppm", "-gray", "-scale-to", "2100", "-f", str(number),
+                "-l", str(number), "-singlefile", "-"], data)
+
+
+def token_score(first, second):
+    # Multiset Dice similarity is a triage signal, never proof of identity.
+    def tokens(text):
+        return Counter(re.findall(r"[a-z0-9]{3,}", text.lower()))
+    a, b = tokens(first), tokens(second)
+    if not a or not b:
+        return None
+    return round(2 * sum((a & b).values()) / (sum(a.values()) + sum(b.values())), 4)
+
+
+def sample(name, url):
+    if name not in SAMPLES:
+        raise ValueError("Outside the fixed three-document pilot")
+    data, pages, text = read_pdf(url)
+    mirror_url = MIRROR + quote(name, safe="")
+    mirror, mirror_pages, mirror_text = read_pdf(mirror_url)
+    result = {"nara_url": url, "pdf_sha256": digest(data), "pages": pages,
+              "text_sha256": text_hash(text), "mirror_url": mirror_url,
+              "mirror_pdf_sha256": digest(mirror), "mirror_pages": mirror_pages,
+              "mirror_text_sha256": text_hash(mirror_text), "page_checks": []}
+    if pages != mirror_pages:
+        result["status"] = "page_count_mismatch"
+        return result
+    mirror_texts = mirror_text.split("\f")
+    for number in range(1, pages + 1):
+        image = render(data, number)
+        other = render(mirror, number)
+        if not image.startswith(b"P5") or not other.startswith(b"P5"):
+            raise ValueError("Expected a grayscale page")
+        ocr = run(["tesseract", "stdin", "stdout", "-l", "eng", "--dpi", "180"], image)
+        score = token_score(ocr.decode("utf8"), mirror_texts[number-1] if number <= len(mirror_texts) else "")
+        result["page_checks"].append({"page": number, "same_raster": image == other,
+                                      "ocr_token_overlap": score})
+    result["status"] = ("matching_rasters" if all(x["same_raster"] for x in result["page_checks"])
+                        else "visual_review")
+    return result
 
 
 def compare(current, reviewed):
@@ -177,10 +232,12 @@ def main():
         raise SystemExit("Inventory changed. Review the diff before reassigning any batch.")
     if args.samples:
         for name in SAMPLES:
-            report["samples"][name] = sample(current[name][1])
+            report["samples"][name] = sample(name, current[name][1])
+            print(json.dumps(report["samples"][name]), flush=True)
             write_json(args.out / "review.json", report)
 
-    inventory = [[n, date, reviewed[n][1], url, report["samples"].get(n, {}).get("text_sha256")]
+    inventory = [[n, date, reviewed[n][1], url, report["samples"].get(n, {}).get("text_sha256"),
+                  report["samples"].get(n, {}).get("mirror_text_sha256")]
                  for n, (date, url) in sorted(current.items())]
     # A hex literal keeps external data out of executable SQL syntax.
     template = (ROOT / "sql/94_nara_release_review.sql").read_text(encoding="utf8")
@@ -190,7 +247,7 @@ def main():
     if len(sql.encode()) > 1_000_000 or "json_query_array(@inventory)" in sql or payload not in sql:
         raise ValueError("SQL template or query size changed")
     (args.out / "review.sql").write_text(sql, encoding="utf8")
-    print(json.dumps({k: report[k] for k in ("files", "rifs", "displayed_dates", "samples")}))
+    print(json.dumps({k: report[k] for k in ("files", "rifs", "displayed_dates")}))
 
 
 if __name__ == "__main__":

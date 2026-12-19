@@ -5,7 +5,8 @@ with source_rows as (
          json_value(item, '$[1]') as displayed_date,
          json_value(item, '$[2]') as candidate_batch,
          json_value(item, '$[3]') as pdf_url,
-         json_value(item, '$[4]') as extracted_sha256
+         json_value(item, '$[4]') as extracted_sha256,
+         json_value(item, '$[5]') as mirror_sha256
   from unnest(json_query_array(@inventory)) as item
 ),
 files as (
@@ -28,6 +29,8 @@ coverage as (
   select f.*, r.document_id is not null as in_catalog, coalesce(r.has_ocr, false) as has_text,
          e.file_id as selected_abbyy_id,
          if(m.candidates=1,m.file_id,null) as exact_filename_id,
+         if(m.candidates = 1 and mirror_sha256 is not null,
+            mirror_sha256 = m.staged_sha256, null) as mirror_matches_staging,
          case
            when m.candidates > 1 then 'ambiguous_filename'
            when m.candidates = 1 and extracted_sha256 is not null then

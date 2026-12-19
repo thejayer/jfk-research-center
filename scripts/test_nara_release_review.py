@@ -33,6 +33,13 @@ class InventoryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 review.parse(html)
 
+    def test_image_only_is_not_a_text_match(self):
+        self.assertIsNone(review.text_hash("\f\n"))
+        self.assertIsNone(review.token_score("", "some text"))
+        self.assertEqual(review.token_score("CIA file CIA", "CIA file"), 0.8)
+        self.assertEqual(review.token_score("123 CIA", "cia 123"), 1)
+        self.assertEqual(review.token_score("ABC", "DEF"), 0)
+
     def test_drift_is_independent_of_row_order(self):
         ref = {"a": ("date", None), "b": ("date", None)}
         self.assertFalse(any(review.compare(dict(reversed(list(ref.items()))), ref).values()))
