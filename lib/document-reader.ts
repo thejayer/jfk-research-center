@@ -38,6 +38,18 @@ export function requestedReaderChunk(
   };
 }
 
+/** The reader is not mounted when the server could not resolve the query.
+ * Retry a conflicting fragment as a server-visible query once. */
+export function recoverCitationUrl(location: URL): string | null {
+  const hash = parseHashChunk(location.hash);
+  if (hash == null || !Number.isSafeInteger(hash) || hash < 0) return null;
+  const query = parseChunkParam(location.searchParams.get("chunk"));
+  if (query === hash) return null;
+  const next = new URL(location.href);
+  next.searchParams.set("chunk", String(hash));
+  return next.href;
+}
+
 /** A failed location request must not reveal text from another edition. */
 export function shouldHideOcrForHashDeepLink(input: {
   hideUntilLoad: boolean;

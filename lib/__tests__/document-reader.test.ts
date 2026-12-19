@@ -15,6 +15,7 @@ import {
   parseOcrJumpInput,
   parsePageLabelNumber,
   primaryDocumentAction,
+  recoverCitationUrl,
   requestedReaderChunk,
   shouldHideOcrForHashDeepLink,
 } from "../document-reader";
@@ -68,6 +69,19 @@ describe("requestedReaderChunk", () => {
       chunk: 0,
       hashOnly: false,
     });
+  });
+
+  it("recovers a valid hash after rollback without retrying a missing edition forever", () => {
+    const url = new URL("https://researchjfk.ai/document/104-10004-10143?chunk=5&view=full#chunk-1");
+    const next = recoverCitationUrl(url);
+    expect(next).toBe("https://researchjfk.ai/document/104-10004-10143?chunk=1&view=full#chunk-1");
+    expect(recoverCitationUrl(new URL(next!))).toBeNull();
+    for (const hash of ["#chunk-5", "#chunk--1", "#chunk-9007199254740992", "#ocr-text", ""]) {
+      url.hash = hash;
+      expect(recoverCitationUrl(url)).toBeNull();
+    }
+    url.hash = "#chunk-0";
+    expect(recoverCitationUrl(url)).toContain("?chunk=0&view=full#chunk-0");
   });
 
   it("keeps the query when hash and query agree", () => {
