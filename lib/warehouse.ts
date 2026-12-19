@@ -1236,34 +1236,33 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
 
   const mentionExcerpts: MentionExcerpt[] = docRows.slice(0, 10).map((r) => {
     const ocr = excerptByDoc.get(r.document_id);
-    if (ocr) {
+    if (ocr && textContainsAlias(ocr.excerpt, entity.aliases)) {
+      const excerpt = truncateAround(ocr.excerpt, entity.aliases, 260);
       return {
         id: `m-ocr-${r.document_id}`,
         documentId: r.document_id,
         documentTitle: recordDisplayTitle(r),
         documentHref: documentReaderHref(r.document_id, ocr.chunk_order),
-        excerpt: truncateAround(ocr.excerpt, entity.aliases, 260),
-        matchedTerms: entity.aliases.slice(0, 3),
+        excerpt,
+        matchedTerms: entity.aliases.filter((alias) => textContainsAlias(excerpt, [alias])).slice(0, 3),
         confidence: (r.confidence as ConfidenceLevel) ?? "low",
         source: "ocr",
         pageLabel: ocr.page_label,
         chunkOrder: ocr.chunk_order,
       };
     }
+    const title = recordDisplayTitle(r);
+    const useTitle = !r.description || textContainsAlias(title, entity.aliases);
+    const excerpt = useTitle ? title : (r.description ?? title);
     return {
       id: `m-${r.document_id}`,
       documentId: r.document_id,
       documentTitle: recordDisplayTitle(r),
       documentHref: `/document/${encodeURIComponent(r.document_id)}`,
-      excerpt: r.description || recordDisplayTitle(r),
-      matchedTerms: entity.aliases.slice(0, 3),
+      excerpt,
+      matchedTerms: entity.aliases.filter((alias) => textContainsAlias(excerpt, [alias])).slice(0, 3),
       confidence: (r.confidence as ConfidenceLevel) ?? "medium",
-      source:
-        r.match_source === "title"
-          ? "title"
-          : r.match_source === "description"
-            ? "description"
-            : "description",
+      source: useTitle ? "title" : "description",
       pageLabel: null,
     };
   });
@@ -1378,7 +1377,7 @@ export async function fetchTopic(slug: string): Promise<TopicResponse | null> {
     documentTitle: recordDisplayTitle(r),
     documentHref: `/document/${encodeURIComponent(r.document_id)}`,
     excerpt: r.description || recordDisplayTitle(r),
-    matchedTerms: [t.title],
+    matchedTerms: textContainsAlias(r.description || recordDisplayTitle(r), [t.title]) ? [t.title] : [],
     confidence: "medium",
     source: "description",
     pageLabel: null,
@@ -1555,13 +1554,14 @@ async function loadWarehouseDocument(
     const e = entities.find((x) => x.entity_id === m.entity_id);
     const aliases = e?.aliases ?? [];
     if (!textContainsAlias(loadedPage.chunk_text, aliases)) continue;
+    const excerpt = truncateAround(loadedPage.chunk_text, aliases, 280);
     mentions.push({
       id: `m-${m.entity_id}-${loadedPage.chunk_id}`,
       documentId: canonicalId,
       documentTitle: recordDisplayTitle(doc),
       documentHref: documentReaderHref(canonicalId, loadedPage.chunk_order),
-      excerpt: truncateAround(loadedPage.chunk_text, aliases, 280),
-      matchedTerms: aliases.filter((alias) => textContainsAlias(loadedPage.chunk_text, [alias])).slice(0, 3),
+      excerpt,
+      matchedTerms: aliases.filter((alias) => textContainsAlias(excerpt, [alias])).slice(0, 3),
       confidence: asConfidenceLevel(m.confidence),
       source: "ocr",
       pageLabel: loadedPage.page_label,

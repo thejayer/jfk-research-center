@@ -319,7 +319,7 @@ export function buildDocumentSearchSql(
             WHEN 'low' THEN 2
             ELSE 3
           END,
-          start_date DESC NULLS LAST
+          start_date DESC NULLS LAST, document_id ASC
         LIMIT ${Number(limit)} OFFSET ${Number(offset)}`;
 }
 

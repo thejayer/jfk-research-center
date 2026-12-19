@@ -4,7 +4,7 @@ import { mentionsOnPage } from "../reader-mentions";
 import { buildSearchUrl, parseSearchParams } from "../search";
 import { searchCacheKey } from "../search-cache";
 import { documentMatchesFilters } from "../search-facet-aggregates";
-import { buildMentionPassagesSql, entityDocumentFilterSql } from "../warehouse-search-sql";
+import { buildDocumentSearchSql, buildMentionPassagesSql, entityDocumentFilterSql } from "../warehouse-search-sql";
 
 const tables = { project: "test", curatedDataset: "example", mvpDataset: "mvp" };
 const id = "104-10002-10008";
@@ -69,6 +69,8 @@ describe("shared graph records", () => {
     });
     expect(buildSearchUrl("", "document", filters, 2))
       .toBe("/search?entity=cia&entity=oswald&match=graph&yearFrom=1960&yearTo=1965&page=2");
+    expect(buildDocumentSearchSql(tables, "", 50, 50))
+      .toContain("start_date DESC NULLS LAST, document_id ASC");
     const sql = entityDocumentFilterSql(tables, true);
     expect(sql).toContain("confidence IN ('high', 'medium')");
     expect(sql).toContain("HAVING COUNT(DISTINCT entity_id) = ARRAY_LENGTH(@entities)");

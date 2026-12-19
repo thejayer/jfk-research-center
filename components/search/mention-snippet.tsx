@@ -35,12 +35,12 @@ export function MentionSnippet({
           Document match. No single passage was verified for these terms.
         </p>
       ) : (
-      <p
-        className={styles.mentionText}
-        dangerouslySetInnerHTML={{
-          __html: `“${highlightHTML(mention.excerpt, terms)}”`,
-        }}
-      />
+        <p
+          className={styles.mentionText}
+          dangerouslySetInnerHTML={{
+            __html: `“${highlightHTML(mention.excerpt, terms)}”`,
+          }}
+        />
       )}
 
       <div className={styles.mentionMeta}>
