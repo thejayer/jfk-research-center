@@ -1,0 +1,26 @@
+name: Verify January staging destination
+on:
+  push:
+    branches: [feat/jfk-january-staging]
+    paths: [.github/workflows/january-destination.yml]
+permissions: {}
+jobs:
+  check:
+    if: github.repository == 'thejayer/jfk-research-center' && github.actor == 'thejayer'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      id-token: write
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: jfk-vault
+          workload_identity_provider: projects/690906762945/locations/global/workloadIdentityPools/github/providers/thejayer-jfk-research-center
+          service_account: jfk-deployer@jfk-vault.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: jfk-vault
+      - name: Confirm candidate count and publication hold
+        run: |
+          bq --project_id=jfk-vault --location=US query --use_legacy_sql=false --maximum_bytes_billed=10485760 \
+            'SELECT COUNT(*) AS candidates, SUM(pdf_pages) AS pages, COUNTIF(approved_for_publication) AS approved FROM jfk_staging.nara_jan2026_candidates_v1'
