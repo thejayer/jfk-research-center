@@ -1,5 +1,7 @@
-// Anonymous, read-only smoke checks against the public server-rendered HTML.
-// Keep paths fixed. Never forward credentials or follow links from a response.
+import { chromium } from "playwright-core";
+
+// Anonymous read-only checks. Keep the paths fixed and use a fresh browser
+// context for the reader, which accepts browser traffic only.
 async function page(path) {
   const res = await fetch("https://researchjfk.ai" + path, {
     redirect: "error",
@@ -28,13 +30,31 @@ await check("OCR citation", async () => {
   if (!mentions.includes('href="' + path + '#chunk-1"')) {
     throw new Error("Expected Oswald result to link to chunk 1.");
   }
-  const html = await page(path);
-  const passage = html.match(/<article\b[^>]*\bid="chunk-1"[^>]*>([\s\S]*?)<\/article>/i)?.[1];
-  const text = passage?.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? "";
-  if (!/\boswald\b/i.test(text.replace(/<[^>]*>/g, ""))) {
-    throw new Error("Linked OCR text did not contain Oswald.");
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    const reader = await browser.newPage();
+    reader.setDefaultTimeout(20000);
+    const response = await reader.goto("https://researchjfk.ai" + path + "#chunk-1", {
+      waitUntil: "load", timeout: 45000,
+    });
+    if (!response?.ok()) throw new Error("Reader returned " + response?.status());
+    const hit = reader.locator("article#chunk-1 > p").filter({ hasText: /\boswald\b/i });
+    await hit.waitFor();
+    console.log("Oswald verified in the linked OCR text of 104-10002-10008, chunk 1.");
+
+    const pages = reader.getByRole("navigation", { name: "OCR pages" });
+    await pages.getByRole("button", { name: "Previous", exact: true }).click();
+    const cover = reader.locator("article#chunk-0 > p");
+    await cover.waitFor();
+    if (/\boswald\b/i.test(await cover.innerText())) {
+      throw new Error("Unexpected Oswald text on the cover.");
+    }
+    await pages.getByRole("button", { name: "Next", exact: true }).click();
+    await hit.waitFor();
+    console.log("Reader navigation verified from chunk 1 to the cover and back.");
+  } finally {
+    await browser.close();
   }
-  console.log("Oswald verified in the linked OCR text of 104-10002-10008, chunk 1.");
 });
 
 const scope = "entity=cia&entity=oswald&match=graph&yearFrom=1960&yearTo=1965";
