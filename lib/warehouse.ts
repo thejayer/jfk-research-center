@@ -559,7 +559,7 @@ function compactTags(r: RecordRow): string[] {
   const tags: string[] = [];
   if (r.agency) tags.push(r.agency);
   if (r.document_type) tags.push(titleCase(r.document_type));
-  if (r.release_set) tags.push(`Release ${r.release_set}`);
+  if (r.release_set && r.release_set !== "unassigned") tags.push(`Release ${r.release_set}`);
   return tags.slice(0, 4);
 }
 

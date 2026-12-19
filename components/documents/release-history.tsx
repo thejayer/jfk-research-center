@@ -15,6 +15,17 @@ export function ReleaseHistory({
 }) {
   if (entries.length === 0 || entries.every((e) => e.releaseSet === "primary-source")) return null;
 
+  if (entries.every((e) => e.releaseSet === "unassigned")) {
+    return (
+      <section id="release-history" aria-label="Release history">
+        <h2 className="eyebrow">Release history</h2>
+        <p className="muted">
+          The National Archives lists the scan. Its release date has not been verified.
+        </p>
+      </section>
+    );
+  }
+
   return (
     <section
       aria-label="Release history"

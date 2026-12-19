@@ -56,7 +56,12 @@ reports as (
   left join jfk_staging.primary_source_chunks c using (doc_id)
   group by 1, 2
 ),
+reviewed as (
+  select * from jfk_staging.nara_verified_v1
+),
 versions as (
+  select document_id, 'unassigned' as release_set from reviewed
+  union distinct
   select * from manifest
   union distinct
   select document_id, '2025' from abbyy
@@ -72,10 +77,19 @@ missing_transcripts as (
     select document_id from abbyy
     union all select document_id from docai_text
     union all select document_id from reports
+    union all select document_id from reviewed
   )
 ),
 checks as (
   select
+    (select count(*) != 1 or count(distinct document_id) != 1
+       or to_hex(sha256(string_agg(to_json_string(r), '\n' order by document_id)))
+         is distinct from 'a84f9129dd1e746a4274af374278f1883d2e497309fce0041ed9d6acc5aa965d'
+     from reviewed r) as changed_pilot,
+    (select count(*) from reviewed where document_id in (
+       select document_id from manifest union all select document_id from reports
+       union all select document_id from abbyy union all select document_id from docai_text
+    )) as pilot_conflicts,
     (select to_hex(sha256(string_agg(to_json_string(struct(document_id, abbyy_doc_id, chunk_order, page_label, chunk_text)), '\n' order by document_id, chunk_order)))
       from replacement_pages) is distinct from
       '196ae73447baca042b578d0ebff82b0417e317b6f4973f95d15a6fc689fd3283' as changed_replacements,
@@ -108,6 +122,7 @@ checks as (
 )
 select if(
   manifest_versions > 0 and abbyy_records > 0 and docai_records > 0 and primary_reports > 0
+  and not changed_pilot and pilot_conflicts = 0
   and not changed_replacements and not changed_reports
   and lost_versions + lost_transcripts + bad_manifest + bad_abbyy + bad_docai + bad_reports + lost_reports = 0,
   'ready', error(concat('Warehouse preflight failed: ', to_json_string(c)))

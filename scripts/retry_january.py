@@ -38,7 +38,7 @@ def retry(task):
     path, row, page = task
     sha = row["pdf_sha256"]
     args = ["-f", str(page), "-l", str(page), "-singlefile", str(path / (sha + ".pdf"))]
-    raster = cmd(["pdftoppm", "-gray", "-scale-to", "2450", *args])
+    raster = cmd(["pdftoppm", "-gray", "-scale-to", "2450" if row["match_status"] == "absent_rif" else "2900", *args])
     if not raster.startswith(b"P5"):
         raise ValueError("Missing page")
     # A uniform block is often useful on typewritten memos and damaged layouts.
@@ -48,6 +48,15 @@ def retry(task):
     except subprocess.TimeoutExpired:
         mode = 3
         text, words, score = recognize(raster, mode)
+    if row["match_status"] != "absent_rif" and (words < 12 or (score or 0) < 70):
+        try:
+            alt = recognize(raster, 11)
+        except subprocess.TimeoutExpired:
+            pass  # Keep the successful reading if the optional sparse pass times out.
+        else:
+            if alt[1] >= max(8, words * .6) and (alt[2] or 0) > (score or 0):
+                text, words, score = alt
+                mode = 11
     out = dict(pdf_sha256=sha, page_num=page, alt_text=text, alt_sha256=digest(text.encode()),
                alt_words=words, alt_confidence=score, alt_mode=mode)
     if row["match_status"] == "absent_rif":

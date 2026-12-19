@@ -31,7 +31,7 @@ select
   page_label,
   substr(chunk_text, 1, 500) as excerpt
 from `jfk-vault.jfk_curated.jfk_text_chunks`
-where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source')
+where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source', 'nara_reviewed')
 qualify row_number() over (
   partition by document_id
   order by chunk_order, chunk_id

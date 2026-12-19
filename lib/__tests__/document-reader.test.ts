@@ -362,3 +362,17 @@ describe("document title and source actions", () => {
     ).toEqual({ href: pdf, label: "Open PDF" });
   });
 });
+
+it("does not infer the release year of an undated transcript from the NARA directory", () => {
+  const href = "https://www.archives.gov/files/research/jfk/releases/2025/0318/179-10003-10015.PDF";
+  const doc = {
+    digitalObjectUrl: href,
+    sourceUrl: href,
+    releaseHistory: [{ releaseSet: "unassigned", isOcrSource: true }],
+  };
+  expect(primaryDocumentAction(doc)).toEqual({ href, label: "Open PDF" });
+  const links = documentSourceLinks(doc);
+  expect(links).toHaveLength(1);
+  expect(links[0].label).toBe("NARA scan (PDF)");
+  expect(links[0].note).toContain("unverified");
+});

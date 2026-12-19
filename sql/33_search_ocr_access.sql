@@ -37,7 +37,7 @@ from (
     token
   from `jfk-vault.jfk_curated.jfk_text_chunks`,
   unnest(regexp_extract_all(lower(chunk_text), r'[a-z0-9]{3,}')) as token
-  where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source')
+  where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source', 'nara_reviewed')
 )
 group by token, document_id;
 
@@ -52,4 +52,4 @@ select
   page_label,
   source_type
 from `jfk-vault.jfk_curated.jfk_text_chunks`
-where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source');
+where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source', 'nara_reviewed');

@@ -1,17 +1,20 @@
 name: January OCR review
 on:
-  push:
-    branches: [feat/jfk-verified-pilot]
-    paths: [.github/workflows/january-review.yml]
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Run seven OCR workers and create new BigQuery staging tables'
+        type: boolean
+        default: false
 permissions: {}
 jobs:
   stage:
-    if: github.repository == 'thejayer/jfk-research-center' && github.actor == 'thejayer'
+    if: inputs.confirm && github.ref == 'refs/heads/main' && github.repository == 'thejayer/jfk-research-center' && github.actor == 'thejayer'
     strategy:
       fail-fast: false
       max-parallel: 7
       matrix:
-        shard: [0]
+        shard: [0, 1, 2, 3, 4, 5, 6]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     permissions:

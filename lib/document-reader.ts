@@ -352,7 +352,7 @@ type SourceRecord = {
 function alternateScanYear(href: string, doc: SourceRecord) {
   const year = href.match(/\/releases\/(20\d{2})\//i)?.[1];
   const transcript = doc.releaseHistory?.find((entry) => entry.isOcrSource)?.releaseSet;
-  return transcript && year && year !== transcript ? year : undefined;
+  return transcript && transcript !== "unassigned" && year && year !== transcript ? year : undefined;
 }
 
 export function documentSourceLinks(doc: SourceRecord): DocumentSourceLink[] {
@@ -379,7 +379,9 @@ export function documentSourceLinks(doc: SourceRecord): DocumentSourceLink[] {
         kind: "pdf",
         href,
         label: scan ? `${scan} NARA scan (PDF)` : "NARA scan (PDF)",
-        note: scan
+        note: transcript === "unassigned"
+          ? "Transcript checked against this scan. The release date is unverified."
+          : scan
           ? `The transcript comes from the ${transcript} release. Text and redactions may differ.`
           : "Archival PDF / scanned pages",
       });
