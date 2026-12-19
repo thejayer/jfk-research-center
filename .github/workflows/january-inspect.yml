@@ -1,0 +1,31 @@
+name: January source inspection
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/jfk-january-staging]
+    paths:
+      - scripts/inspect_january.py
+      - .github/workflows/january-inspect.yml
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Inspect NARA PDF identities and page counts
+        run: |
+          if ! command -v pdfinfo >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
+          python3 scripts/inspect_january.py "$RUNNER_TEMP/january"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: january-manifest
+          path: ${{ runner.temp }}/january/manifest.json
+          retention-days: 14
