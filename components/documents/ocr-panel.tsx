@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { useDocumentReaderState } from "./document-reader-state";
 import type { DocumentDetail, MentionExcerpt } from "@/lib/api-types";
 import { archivalPageCount, formatOcrReaderStatus } from "@/lib/document-reader";
@@ -18,12 +17,7 @@ export function OcrPanel({
   mentions: MentionExcerpt[];
 }) {
   const reader = useDocumentReaderState();
-  const firstFromWarehouse = doc.ocrPages?.[0];
-  // Preserve identity across context changes, including excerpt-only records.
-  const firstOcrPage = useMemo(() => firstFromWarehouse ??
-    (doc.ocrExcerpt
-      ? { pageLabel: "p. 1", text: doc.ocrExcerpt, chunkOrder: doc.ocrFirstChunkOrder ?? 0 }
-      : null), [firstFromWarehouse, doc.ocrExcerpt, doc.ocrFirstChunkOrder]);
+  const firstOcrPage = doc.ocrPages?.[0];
 
   if (!doc.hasOcr) {
     return (
@@ -46,11 +40,20 @@ export function OcrPanel({
     );
   }
 
+  // An excerpt carries no verified page or chunk. Keep it out of the interactive reader.
+  if (!firstOcrPage && doc.ocrExcerpt) {
+    return (
+      <section className={styles.ocrPanel} id="ocr-text" aria-labelledby="ocr-text-title">
+        <h2 id="ocr-text-title" className={styles.ocrTitle}>OCR excerpt</h2>
+        <p className={styles.ocrFullPageText}>{doc.ocrExcerpt}</p>
+      </section>
+    );
+  }
+
   const ocrMentions = reader?.pageMentions ?? mentions.filter(
     (mention) => mention.source === "ocr" && mention.chunkOrder != null,
   );
   const terms = Array.from(new Set(ocrMentions.flatMap((m) => m.matchedTerms)));
-  const readerChunkCount = firstFromWarehouse ? (doc.chunkCount ?? 1) : 1;
   const lastPageLabel = doc.ocrLastPageLabel ?? null;
   const pages = archivalPageCount({
     pageCount: doc.pageCount,
@@ -129,13 +132,9 @@ export function OcrPanel({
           key={`${doc.id}-${firstOcrPage.chunkOrder ?? "first"}`}
           doc={doc}
           initialPage={firstOcrPage}
-          chunkCount={readerChunkCount}
+          chunkCount={doc.chunkCount ?? 1}
           firstChunkOrder={doc.ocrFirstChunkOrder ?? firstOcrPage.chunkOrder ?? null}
-          lastChunkOrder={
-            firstFromWarehouse
-              ? (doc.ocrLastChunkOrder ?? firstOcrPage.chunkOrder ?? null)
-              : (firstOcrPage.chunkOrder ?? null)
-          }
+          lastChunkOrder={doc.ocrLastChunkOrder ?? firstOcrPage.chunkOrder ?? null}
           prevChunkOrder={doc.ocrPrevChunkOrder ?? null}
           nextChunkOrder={doc.ocrNextChunkOrder ?? null}
           lastPageLabel={lastPageLabel}

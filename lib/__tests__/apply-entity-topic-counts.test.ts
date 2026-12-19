@@ -688,6 +688,14 @@ describe("entity_topic_counts workflow isolation", () => {
     expect(applyWf).toContain("GITHUB_STEP_SUMMARY");
   });
 
+  it("reports costs and freshness before failing an unhealthy revision", () => {
+    const health = costMonitor.slice(costMonitor.indexOf("id: service"), costMonitor.indexOf("id: signals"));
+    expect(health).toContain("continue-on-error: true");
+    expect(health).toContain("select(.revisionName == $latest)");
+    expect(health).toContain('test "$traffic" = "100"');
+    expect(costMonitor).toMatch(/Publish report[\s\S]*--check-freshness[\s\S]*steps\.service\.outcome == 'failure'[\s\S]*exit 1/);
+  });
+
   it("cost-monitor checks freshness and never applies sql/52", () => {
     expect(costMonitor).toContain("apply_entity_topic_counts.sh");
     expect(costMonitor).toContain("--check-freshness");

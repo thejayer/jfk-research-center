@@ -26,8 +26,12 @@ describe("optional reviewer notes", () => {
       const { applyRedactionAction } = await import("../warehouse");
       await applyRedactionAction("example", { type, redactionIds: ["x"] }, "reviewer");
       expect(createQueryJob).toHaveBeenLastCalledWith(expect.objectContaining({
+        query: expect.stringMatching(/WHERE document_id = @doc[\s\S]*AND review_status = 'unreviewed'/),
         params: expect.objectContaining({ notes: null }),
         types: { notes: "STRING" },
+      }));
+      expect(createQueryJob).toHaveBeenLastCalledWith(expect.objectContaining({
+        query: expect.stringContaining("reviewer_notes = COALESCE(@notes, reviewer_notes)"),
       }));
     },
   );

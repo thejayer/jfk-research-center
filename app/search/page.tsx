@@ -168,7 +168,7 @@ export default async function SearchPage({
 
             <div className={styles.main}>
               <ActiveTopicChip topicLabels={response.filters.topicLabels} />
-              {filters.graphMatch && (
+              {filters.graphMatch && group === "results" && (
                 <p className="muted">
                   Graph records with medium or high confidence for every selected entity
                   {" "}({filters.entity.map((id) => response.filters.entityLabels[id] ?? id).join(", ")}).
@@ -445,7 +445,7 @@ function SearchGroupTabs({
       value: "media",
       label: "Media",
       count: counts.media,
-      detail: "Official JFK Library records",
+      detail: filters.graphMatch ? "Media tagged with any selected entity" : "Official JFK Library records",
     },
     {
       value: "timeline",
@@ -727,7 +727,7 @@ function MediaGroupPanel({
         <h2 className={styles.panelTitle} style={{ marginBottom: 0 }}>
           {query
             ? `JFK Library media matching ${query}`
-            : "JFK Library media matching current filters"}
+            : "Related JFK Library media"}
         </h2>
         <Link
           href={query ? `/media?q=${encodeURIComponent(query)}` : "/media"}
@@ -736,9 +736,14 @@ function MediaGroupPanel({
           Open media explorer
         </Link>
       </div>
+      <p className="muted">
+        Media matches your search text. If you select entities or topics, a record
+        needs one match from each group you use. Document dates, agencies and
+        confidence levels do not apply.
+      </p>
       {mediaResults.length === 0 ? (
         <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
-          No official media records match this query and filter combination yet.
+          No media matches the selected search text, entities and topics.
         </p>
       ) : (
         <div className={styles.mediaGrid}>

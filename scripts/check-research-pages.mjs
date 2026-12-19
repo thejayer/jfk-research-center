@@ -1,0 +1,66 @@
+// Anonymous, read-only smoke checks against the public server-rendered HTML.
+// Keep paths fixed. Never forward credentials or follow links from a response.
+async function page(path) {
+  const res = await fetch("https://researchjfk.ai" + path, {
+    redirect: "error",
+    signal: AbortSignal.timeout(30000),
+    headers: { "User-Agent": "JFK-Research-Center/deploy-check" },
+  });
+  if (!res.ok) throw new Error(path + " returned " + res.status);
+  return (await res.text())
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replaceAll("&amp;", "&");
+}
+
+async function check(name, run) {
+  try {
+    await run();
+  } catch (error) {
+    console.error("::warning::" + name + " failed. " + error.message);
+    process.exitCode = 1;
+  }
+}
+
+await check("OCR citation", async () => {
+  const mentions = await page("/search?q=Oswald&mode=mention");
+  const path = "/document/104-10002-10008?chunk=1";
+  if (!mentions.includes('href="' + path + '#chunk-1"')) {
+    throw new Error("Expected Oswald result to link to chunk 1.");
+  }
+  const html = await page(path);
+  const passage = html.match(/<article\b[^>]*\bid="chunk-1"[^>]*>([\s\S]*?)<\/article>/i)?.[1];
+  const text = passage?.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? "";
+  if (!/\boswald\b/i.test(text.replace(/<[^>]*>/g, ""))) {
+    throw new Error("Linked OCR text did not contain Oswald.");
+  }
+  console.log("Oswald verified in the linked OCR text of 104-10002-10008, chunk 1.");
+});
+
+const scope = "entity=cia&entity=oswald&match=graph&yearFrom=1960&yearTo=1965";
+const banner = "Graph records with medium or high confidence for every selected entity";
+await check("Shared records", async () => {
+  const firstPath = "/search?" + scope;
+  const nextPath = firstPath + "&page=2";
+  const first = await page(firstPath);
+  if (!first.includes(banner) || !first.includes('href="' + nextPath + '"')) {
+    throw new Error("Missing shared-record scope or next-page link.");
+  }
+  const second = await page(nextPath);
+  const ids = html => Array.from(html.matchAll(/href="\/document\/([^"?]+)\?from=/g), m => m[1]);
+  const a = ids(first);
+  const b = ids(second);
+  if (!second.includes(banner) || a.length !== 50 || !b.length ||
+      new Set([...a, ...b]).size !== a.length + b.length) {
+    throw new Error("Expected two non-overlapping result pages with the same graph filters.");
+  }
+  console.log("CIA + Oswald, 1960–1965. Distinct records on first two pages", a.length, b.length);
+});
+
+await check("Media scope", async () => {
+  const html = await page("/search?group=media&" + scope);
+  if (html.includes(banner) || !html.includes("Related JFK Library media")) {
+    throw new Error("Expected a separate media heading without the graph evidence claim.");
+  }
+  console.log("Media scope verified.");
+});

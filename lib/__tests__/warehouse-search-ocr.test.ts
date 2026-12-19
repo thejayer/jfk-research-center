@@ -66,6 +66,31 @@ describe("warehouse OCR search", () => {
     expect(reads[0][0].params).toEqual({ shards: [13, 249], tokens: ["oswald", "ruby"] });
   });
 
+  it("never quotes an agency-derived display name as a source title", async () => {
+    const id = "104-10002-10008";
+    const description = "FBI memorandum about Oswald";
+    bqQuery.mockImplementation(async ({ query }) => {
+      if (query.includes(".jfk_entities`")) return [[{
+        entity_id: "fbi", entity_name: "FBI", entity_type: "org", aliases: ["FBI"],
+      }]];
+      if (query.includes("m.match_source, m.score")) return [[{
+        document_id: id, naid: id, title: "Untitled Record", agency: "FBI",
+        start_date: null, description, confidence: "medium", match_source: "description",
+      }]];
+      if (query.includes("search_ocr_card_excerpts")) return [[{
+        document_id: id, excerpt: "Unrelated cover sheet", chunk_order: 0, page_label: "p. 1",
+      }]];
+      return [[]];
+    });
+
+    const { fetchEntity } = await import("../warehouse");
+    const entity = await fetchEntity("fbi");
+    expect(entity?.mentionExcerpts).toMatchObject([{
+      documentTitle: expect.stringMatching(/^FBI /), excerpt: description,
+      matchedTerms: ["FBI"], source: "description", pageLabel: null,
+    }]);
+  });
+
   it("queries the OCR token table with only the filtered exact token parameters", async () => {
     const { fetchSearch } = await import("../warehouse");
     await fetchSearch({ query: "The Oswal and 1963", mode: "mention" });

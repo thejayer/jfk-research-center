@@ -1251,15 +1251,17 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
         chunkOrder: ocr.chunk_order,
       };
     }
-    const title = recordDisplayTitle(r);
-    const useTitle = !r.description || textContainsAlias(title, entity.aliases);
-    const excerpt = useTitle ? title : (r.description ?? title);
+    // A display label can include a generated agency name. Only quote source fields.
+    const title = r.title?.trim() ?? "";
+    const useTitle = !r.description?.trim() || textContainsAlias(title, entity.aliases);
+    const excerpt = useTitle ? title : (r.description ?? "");
     return {
       id: `m-${r.document_id}`,
       documentId: r.document_id,
       documentTitle: recordDisplayTitle(r),
       documentHref: `/document/${encodeURIComponent(r.document_id)}`,
       excerpt,
+      ...(!excerpt ? { documentOnly: true } : {}),
       matchedTerms: entity.aliases.filter((alias) => textContainsAlias(excerpt, [alias])).slice(0, 3),
       confidence: (r.confidence as ConfidenceLevel) ?? "medium",
       source: useTitle ? "title" : "description",
@@ -1376,10 +1378,11 @@ export async function fetchTopic(slug: string): Promise<TopicResponse | null> {
     documentId: r.document_id,
     documentTitle: recordDisplayTitle(r),
     documentHref: `/document/${encodeURIComponent(r.document_id)}`,
-    excerpt: r.description || recordDisplayTitle(r),
-    matchedTerms: textContainsAlias(r.description || recordDisplayTitle(r), [t.title]) ? [t.title] : [],
+    excerpt: r.description || r.title || "",
+    ...(!r.description && !r.title ? { documentOnly: true } : {}),
+    matchedTerms: textContainsAlias(r.description || r.title || "", [t.title]) ? [t.title] : [],
     confidence: "medium",
-    source: "description",
+    source: r.description ? "description" : "title",
     pageLabel: null,
   }));
 
@@ -4417,7 +4420,7 @@ export async function applyRedactionAction(
         SET review_status = 'confirmed',
             reviewed_by = @reviewer,
             reviewed_at = CURRENT_TIMESTAMP(),
-            reviewer_notes = @notes
+            reviewer_notes = COALESCE(@notes, reviewer_notes)
         WHERE document_id = @doc
           AND review_status = 'unreviewed'
       `,
@@ -4445,9 +4448,10 @@ export async function applyRedactionAction(
       SET review_status = @status,
           reviewed_by = @reviewer,
           reviewed_at = CURRENT_TIMESTAMP(),
-          reviewer_notes = @notes
+          reviewer_notes = COALESCE(@notes, reviewer_notes)
       WHERE document_id = @doc
         AND redaction_id IN UNNEST(@ids)
+        AND review_status = 'unreviewed'
     `,
     ...jobOptions,
     params: { doc: documentId, status: newStatus, reviewer, notes, ids },
