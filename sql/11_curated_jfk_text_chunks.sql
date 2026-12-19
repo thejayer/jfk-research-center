@@ -31,10 +31,20 @@
 -- and recreate.
 begin
   create or replace temp table _new_chunks as
-  with abbyy_chunks as (
-    -- If multiple ABBYY variants map to the same document_id (e.g. parenthetical
-    -- siblings), keep the chunk set from the first abbyy_doc_id (stable choice
-    -- via row_number over the alphabetical abbyy_doc_id).
+  with ranked_variants as (
+    -- Choose an entire transcript, never fill its tail from a sibling PDF.
+    -- Prefer the most usable positions. Preserve the established ID tie break.
+    select m.document_id, m.naid, m.abbyy_doc_id
+    from jfk_staging.abbyy_to_nara_map m
+    join jfk_staging.abbyy_text_chunks c using (abbyy_doc_id)
+    where c.chunk_chars > 40
+    group by m.document_id, m.naid, m.abbyy_doc_id
+    qualify row_number() over (
+      partition by m.document_id
+      order by count(distinct c.chunk_order) desc, m.abbyy_doc_id
+    ) = 1
+  ),
+  abbyy_chunks as (
     select
       m.document_id,
       m.naid,
@@ -44,12 +54,8 @@ begin
       c.token_estimate,
       c.page_label,
       c.abbyy_doc_id
-    from jfk_staging.abbyy_to_nara_map m
+    from ranked_variants m
     join jfk_staging.abbyy_text_chunks c using (abbyy_doc_id)
-    qualify row_number() over (
-      partition by m.document_id, c.chunk_order
-      order by m.abbyy_doc_id
-    ) = 1
   ),
   docs_with_abbyy as (
     select distinct document_id from abbyy_chunks
@@ -105,6 +111,14 @@ begin
       *,
       'description' as source_type
     from description_fallback
+  ),
+  numbered as (
+    -- Previous editions own the original URL positions, including unchanged pages.
+    select * replace (chunk_order + case document_id
+      when '104-10004-10143' then 4
+      when '104-10326-10014' then 7
+      else 0 end as chunk_order)
+    from all_chunks
   )
   select
     concat(document_id, '-', cast(chunk_order as string), '-', source_type) as chunk_id,
@@ -117,12 +131,36 @@ begin
     page_label,
     source_type,
     abbyy_doc_id
-  from all_chunks
+  from numbered
   where length(trim(chunk_text)) > 40;
 
   create table if not exists jfk_curated.jfk_text_chunks as
     select * from _new_chunks limit 0;
 
-  truncate table jfk_curated.jfk_text_chunks;
-  insert into jfk_curated.jfk_text_chunks select * from _new_chunks;
+  assert (select count(*) > 0 and count(*) = count(distinct chunk_id) from _new_chunks)
+    as 'Missing or duplicate transcript keys';
+  assert (
+    select count(*) = 11 and to_hex(sha256(string_agg(to_json_string(struct(
+      document_id, chunk_id, chunk_order, chunk_text, page_label, doc_shard,
+      prev_chunk_order, next_chunk_order
+    )), '\n' order by document_id, chunk_order))) = 'a45a30690334c14ad8814ec42f1fda86fb082b776b1839cf6ab272f5140c12a7'
+    from jfk_curated.ocr_citation_archive
+  ) as 'Missing or altered historical citations. Restore the verified archive before rebuilding';
+  assert (
+    select count(*) = 11
+      and to_hex(sha256(string_agg(to_json_string(struct(document_id, abbyy_doc_id, chunk_order, page_label, chunk_text)), '\n' order by document_id, chunk_order)))
+        = '196ae73447baca042b578d0ebff82b0417e317b6f4973f95d15a6fc689fd3283'
+      and countif(document_id = '104-10004-10143'
+        and abbyy_doc_id = '104-10004-10143__C06932208'
+        and chunk_order between 4 and 7) = 4
+      and countif(document_id = '104-10326-10014'
+        and abbyy_doc_id = '104-10326-10014__c06931192'
+        and chunk_order between 7 and 13) = 7
+    from _new_chunks
+    where document_id in ('104-10004-10143', '104-10326-10014')
+  ) as 'Transcript edition changed. Review citations before assigning new positions';
+  begin transaction;
+    truncate table jfk_curated.jfk_text_chunks;
+    insert into jfk_curated.jfk_text_chunks select * from _new_chunks;
+  commit transaction;
 end;

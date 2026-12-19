@@ -13,7 +13,7 @@ export function ReleaseHistory({
 }: {
   entries: ReleaseHistoryEntry[];
 }) {
-  if (entries.length === 0) return null;
+  if (entries.length === 0 || entries.every((e) => e.releaseSet === "primary-source")) return null;
 
   return (
     <section
@@ -124,9 +124,8 @@ export function ReleaseHistory({
             marginBottom: 0,
           }}
         >
-          The highlighted release is where the OCR text on this page was
-          sourced. Earlier releases are the record&rsquo;s prior
-          appearances (typically with heavier redaction).
+          The highlighted release supplied the transcript. Other releases may have
+          different text or redactions. A year without a date identifies the release batch.
         </p>
       )}
     </section>

@@ -1,3 +1,4 @@
+import { recordIdentifier } from "@/lib/record-identifier";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -131,7 +132,7 @@ export default async function DocumentPage({
     sourceId: data.document.id,
     title: displayDocumentTitle(data.document),
     href: data.document.href,
-    context: `NAID ${data.document.naid}`,
+    context: recordIdentifier(data.document.naid),
   };
   const readingGuide = buildDocumentReadingGuide({
     mentions: data.mentions,
@@ -174,7 +175,7 @@ export default async function DocumentPage({
         <Link href="/search">Records</Link>
         <span aria-hidden>/</span>
         <span className={styles.breadcrumbCurrent}>
-          NAID {data.document.naid}
+          {recordIdentifier(data.document.naid)}
         </span>
       </nav>
 

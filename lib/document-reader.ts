@@ -1,3 +1,4 @@
+import { recordIdentifier } from "./record-identifier";
 import { formatNumber } from "./format";
 
 /**
@@ -37,12 +38,24 @@ export function requestedReaderChunk(
   };
 }
 
-/** Hide the SSR first page only while a hash-only target is still in flight. */
+/** The reader is not mounted when the server could not resolve the query.
+ * Retry a conflicting fragment as a server-visible query once. */
+export function recoverCitationUrl(location: URL): string | null {
+  const hash = parseHashChunk(location.hash);
+  if (hash == null || !Number.isSafeInteger(hash) || hash < 0) return null;
+  const query = parseChunkParam(location.searchParams.get("chunk"));
+  if (query === hash) return null;
+  const next = new URL(location.href);
+  next.searchParams.set("chunk", String(hash));
+  return next.href;
+}
+
+/** A failed location request must not reveal text from another edition. */
 export function shouldHideOcrForHashDeepLink(input: {
   hideUntilLoad: boolean;
-  settled: boolean;
+  status: "idle" | "loading" | "error";
 }): boolean {
-  return input.hideUntilLoad && !input.settled;
+  return input.hideUntilLoad && input.status !== "idle";
 }
 
 /** Ignore OCR responses that finished after a newer page turn started. */
@@ -299,7 +312,7 @@ export function displayDocumentTitle(doc: DocumentTitleInput): string {
   if (agency) return `${agency} ${kind}`;
   if (kind !== "record") return kind.charAt(0).toUpperCase() + kind.slice(1);
   const naid = doc.naid?.trim();
-  return naid ? `NAID ${naid}` : "Untitled record";
+  return naid ? recordIdentifier(naid) : "Untitled record";
 }
 
 /** Display title plus the raw warehouse/NARA title for API consumers. */
@@ -330,10 +343,21 @@ export type DocumentSourceLink = {
   note: string;
 };
 
-export function documentSourceLinks(doc: {
+type SourceRecord = {
   sourceUrl?: string | null;
   digitalObjectUrl?: string | null;
-}): DocumentSourceLink[] {
+  releaseHistory?: readonly { releaseSet: string; isOcrSource: boolean }[];
+};
+
+function alternateScanYear(href: string, doc: SourceRecord) {
+  const year = href.match(/\/releases\/(20\d{2})\//i)?.[1];
+  const transcript = doc.releaseHistory?.find((entry) => entry.isOcrSource)?.releaseSet;
+  return transcript && year && year !== transcript ? year : undefined;
+}
+
+export function documentSourceLinks(doc: SourceRecord): DocumentSourceLink[] {
+  const report = doc.releaseHistory?.some((entry) => entry.releaseSet === "primary-source");
+  const transcript = doc.releaseHistory?.find((entry) => entry.isOcrSource)?.releaseSet;
   const hrefs = [doc.digitalObjectUrl, doc.sourceUrl].filter(
     (href): href is string => Boolean(href),
   );
@@ -342,12 +366,22 @@ export function documentSourceLinks(doc: {
   for (const href of hrefs) {
     if (seen.has(href)) continue;
     seen.add(href);
-    if (isPdfUrl(href)) {
+    const scan = alternateScanYear(href, doc);
+    if (report) {
+      links.push({
+        kind: isPdfUrl(href) ? "pdf" : "catalog",
+        href,
+        label: "Published report",
+        note: "Original report or collection page",
+      });
+    } else if (isPdfUrl(href)) {
       links.push({
         kind: "pdf",
         href,
-        label: "NARA scan (PDF)",
-        note: "Archival PDF / scanned pages",
+        label: scan ? `${scan} NARA scan (PDF)` : "NARA scan (PDF)",
+        note: scan
+          ? `The transcript comes from the ${transcript} release. Text and redactions may differ.`
+          : "Archival PDF / scanned pages",
       });
     } else {
       links.push({
@@ -361,13 +395,16 @@ export function documentSourceLinks(doc: {
   return links;
 }
 
-export function primaryDocumentAction(doc: {
-  sourceUrl?: string | null;
-  digitalObjectUrl?: string | null;
-}): { href: string; label: string } | null {
+export function primaryDocumentAction(doc: SourceRecord): { href: string; label: string } | null {
   const links = documentSourceLinks(doc);
   const pdf = links.find((link) => link.kind === "pdf");
-  if (pdf) return { href: pdf.href, label: "Open PDF" };
+  if (links[0] && doc.releaseHistory?.some((e) => e.releaseSet === "primary-source")) {
+    return { href: links[0].href, label: "Open report" };
+  }
+  if (pdf) {
+    const year = alternateScanYear(pdf.href, doc);
+    return { href: pdf.href, label: year ? `Open ${year} PDF` : "Open PDF" };
+  }
   if (links[0]) return { href: links[0].href, label: "Open catalog record" };
   return null;
 }

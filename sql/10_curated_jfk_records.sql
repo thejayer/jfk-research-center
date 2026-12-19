@@ -8,7 +8,6 @@
 --
 -- Dependencies:
 --   - jfk_curated.document_versions (sql/10a — one row per (NAID × release))
---   - jfk_raw.nara_manifest         (only for the safe_date UDF below)
 --
 -- Notes:
 --   - Metadata columns (title, description, agency, document_type, etc.)
@@ -21,47 +20,8 @@
 --   - `release_history` holds one struct per (release_set, release_date,
 --     is_ocr_source) sorted earliest → latest so the UI can render a
 --     strip without extra queries.
---   - Schema changed on 2026-04-18 (added release_history array).
---     Downstream rebuilds must drop + re-create this table; the block
---     below handles that idempotently.
-
-create or replace function jfk_curated.safe_date(s string)
-  returns date
-  as ((
-    with p as (
-      select regexp_extract_all(coalesce(s, ''), r'\d+') as parts
-    )
-    select case
-      when array_length(p.parts) < 3 then null
-      else safe.date(
-        cast(p.parts[offset(2)] as int64),
-        cast(if(cast(p.parts[offset(0)] as int64) = 0, 1, cast(p.parts[offset(0)] as int64)) as int64),
-        cast(if(cast(p.parts[offset(1)] as int64) = 0, 1, cast(p.parts[offset(1)] as int64)) as int64)
-      )
-    end
-    from p
-  ));
-
--- Drop if the table exists with the pre-release_history schema so the
--- rebuild below picks up the new shape. TRUNCATE+INSERT cannot accept a
--- changed schema; this one-time drop paves the way. Subsequent rebuilds
--- (with schema unchanged) will TRUNCATE+INSERT and preserve search
--- indexes as before.
-begin
-  declare needs_drop bool default (
-    select exists(
-      select 1 from `jfk-vault.jfk_curated.INFORMATION_SCHEMA.TABLES`
-      where table_name = 'jfk_records'
-    )
-    and not exists(
-      select 1 from `jfk-vault.jfk_curated.INFORMATION_SCHEMA.COLUMNS`
-      where table_name = 'jfk_records' and column_name = 'release_history'
-    )
-  );
-  if needs_drop then
-    execute immediate 'drop table `jfk-vault.jfk_curated.jfk_records`';
-  end if;
-end;
+--   - The date parser lives in sql/10a. An incompatible live schema must
+--     be migrated explicitly. Never drop an existing records table here.
 
 begin
   create or replace temp table _versions_ordered as
@@ -123,6 +83,9 @@ begin
     m.end_date                                       as end_date,
     l.latest_release_date                            as release_date,
     l.latest_release_set                             as release_set,
+    -- The last manifest scan may predate the transcript. Keep its original
+    -- dated URL and expose the release distinction in the reader. Per-file
+    -- provenance and alternative scans are available in sql/11a.
     m.pdf_url                                        as source_url,
     cast(null as string)                             as thumbnail_url,
     m.pdf_url                                        as digital_object_url,
@@ -140,6 +103,10 @@ begin
   create table if not exists jfk_curated.jfk_records as
     select * from _new_records limit 0;
 
-  truncate table jfk_curated.jfk_records;
-  insert into jfk_curated.jfk_records select * from _new_records;
+  assert (select count(*) > 0 and count(*) = count(distinct document_id) from _new_records)
+    as 'Missing or duplicate record keys';
+  begin transaction;
+    truncate table jfk_curated.jfk_records;
+    insert into jfk_curated.jfk_records select * from _new_records;
+  commit transaction;
 end;

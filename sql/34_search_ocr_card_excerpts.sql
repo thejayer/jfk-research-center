@@ -17,7 +17,7 @@
 -- Notes:
 --   - No Vertex / no new GCP product.
 --   - Excerpt is SUBSTR of the first OCR chunk (lowest chunk_order),
---     500 chars. Not query-specific; the card may not highlight the
+--     500 chars. Includes primary reports. Not query-specific; the card may not highlight the
 --     typed term. Document totals / OCR-id hits are unchanged.
 --   - /api/document full OCR is sql/35 (search_ocr_pages), not this
 --     500-char card window. Do not use this table as the document body.
@@ -31,7 +31,7 @@ select
   page_label,
   substr(chunk_text, 1, 500) as excerpt
 from `jfk-vault.jfk_curated.jfk_text_chunks`
-where source_type in ('abbyy_ocr', 'docai_ocr')
+where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source')
 qualify row_number() over (
   partition by document_id
   order by chunk_order, chunk_id

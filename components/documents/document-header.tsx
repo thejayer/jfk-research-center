@@ -1,3 +1,4 @@
+import { recordIdentifier, identifierLabel } from "@/lib/record-identifier";
 import type { DocumentDetail } from "@/lib/api-types";
 import type { ReactNode } from "react";
 import { formatCitation } from "@/lib/citations";
@@ -94,7 +95,7 @@ export function DocumentHeader({ doc }: { doc: DocumentDetail }) {
                   sourceId: doc.id,
                   title: heading,
                   href: doc.href,
-                  context: doc.naid ? `NAID ${doc.naid}` : doc.agency ?? undefined,
+                  context: doc.naid ? recordIdentifier(doc.naid) : doc.agency ?? undefined,
                 }}
               />
             </span>
@@ -107,15 +108,15 @@ export function DocumentHeader({ doc }: { doc: DocumentDetail }) {
         >
           <div className={styles.profileHeader}>
             <div className="eyebrow">
-              National Archives identifier
+              Record identifier
             </div>
             <div className={styles.profileTitle}>
-              NAID {doc.naid}
+              {recordIdentifier(doc.naid)}
             </div>
           </div>
           <dl className={styles.profileList}>
             <Stat
-              label="NAID"
+              label={identifierLabel(doc.naid)}
               value={
                 <span className={styles.inlineStat}>
                   {doc.naid}
@@ -130,7 +131,7 @@ export function DocumentHeader({ doc }: { doc: DocumentDetail }) {
               />
             )}
             {doc.chunkCount ? (
-              <Stat label="OCR pages" value={formatNumber(doc.chunkCount)} />
+              <Stat label="Text chunks" value={formatNumber(doc.chunkCount)} />
             ) : null}
             {dateRange && <Stat label="Date range" value={dateRange} compact />}
           </dl>

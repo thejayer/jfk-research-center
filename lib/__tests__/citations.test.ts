@@ -11,6 +11,23 @@ const baseDoc = {
 };
 
 describe("formatCitation", () => {
+  it("keeps record numbers out of catalog URLs and preserves numeric catalog IDs", () => {
+    const rif = formatCitation({ ...baseDoc, naid: "104-10002-10008", sourceUrl: null });
+    for (const text of Object.values(rif)) {
+      expect(text).toContain("RIF 104-10002-10008");
+      expect(text).not.toMatch(/catalog\.archives\.gov|NAID/);
+    }
+    expect(formatCitation({ ...baseDoc, sourceUrl: null }).apa)
+      .toContain("https://catalog.archives.gov/id/1234567");
+    const report = formatCitation({
+      title: "Report", naid: "ps-church-book-v", agency: "Senate", sourceUrl: "https://example.org/report.pdf",
+    });
+    for (const text of Object.values(report)) {
+      expect(text).toContain("https://example.org/report.pdf");
+      expect(text).not.toMatch(/NAID|National Archives/);
+    }
+  });
+
   it("renders Bluebook/Chicago/APA without a chunk anchor", () => {
     const out = formatCitation(baseDoc);
     expect(out.bluebook).toContain("NAID 1234567");

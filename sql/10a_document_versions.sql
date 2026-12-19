@@ -19,7 +19,7 @@
 -- Dependencies:
 --   - jfk_raw.nara_manifest     (the 4 XLSX releases, 72k raw rows)
 --   - jfk_staging.abbyy_documents (ABBYY 2025-release OCR'd PDFs)
---   - jfk_curated.safe_date     (defined in sql/10)
+--   - jfk_staging.docai_documents + docai_text_chunks (loaded OCR)
 --
 -- Notes on dedup:
 --   The NARA XLSX manifests contain same-release duplicates — RIF
@@ -28,15 +28,34 @@
 --   (NAID × release) using MAX across available metadata, preferring
 --   non-null values.
 --
--- Notes on the synthesized 2025 rows:
---   NARA has not published an XLSX manifest for the 2025 release. ABBYY
---   OCR'd the re-released PDFs but we have no release_date, title, or
---   pages_released per record from their side. We synthesize a 2025 row
---   for every ABBYY-matched RIF using '2025-03-18' (the first March 2025
---   drop) as a conservative release_date placeholder. Title and agency
---   carry forward from the most recent prior manifest appearance so the
---   site still has something to render; `is_ocr_source` flags that the
---   OCR we hold came from this release.
+-- ABBYY identifies the release batch. It does not supply a per-file
+-- release date or an original NARA URL. Keep both null until verified.
+-- Never borrow a prior release's PDF for this version.
+
+-- Handle the actual XLSX timestamp representation before grouping rows.
+-- Preserve the historical first-of-month/year convention for partial MM/DD/YYYY
+-- dates. Never invent a century for a two-digit year or accept invalid dates.
+create temp function manifest_date(s string) as (
+  case
+    when regexp_contains(trim(s), r'^\d{4}-\d{2}-\d{2}( 00:00:00)?$')
+      then safe.parse_date('%Y-%m-%d', substr(trim(s), 1, 10))
+    when regexp_contains(trim(s), r'^\d{1,2}/\d{1,2}/\d{4}$')
+      then safe.date(
+        safe_cast(split(trim(s), '/')[safe_offset(2)] as int64),
+        greatest(1, safe_cast(split(trim(s), '/')[safe_offset(0)] as int64)),
+        greatest(1, safe_cast(split(trim(s), '/')[safe_offset(1)] as int64))
+      )
+  end
+);
+
+assert manifest_date('2021-12-15 00:00:00') = date '2021-12-15'
+   and manifest_date('1964-02-29') = date '1964-02-29'
+   and manifest_date('12/00/1978') = date '1978-12-01'
+   and manifest_date('00/00/0000') is null
+   and manifest_date('12/00/63') is null
+   and manifest_date('2021-02-29') is null
+   and manifest_date('') is null
+  as 'NARA manifest date parsing failed';
 
 create or replace table jfk_curated.document_versions as
 with manifest_grouped as (
@@ -46,7 +65,7 @@ with manifest_grouped as (
     record_num                                           as document_id,
     record_num                                           as naid,
     release_set,
-    max(jfk_curated.safe_date(release_date))             as release_date,
+    max(manifest_date(release_date))             as release_date,
     max(nullif(trim(coalesce(title, '')), ''))           as raw_title,
     max(nullif(trim(coalesce(agency, '')), ''))          as raw_agency,
     max(nullif(trim(coalesce(agency_from_prefix, '')), '')) as agency_from_prefix,
@@ -57,7 +76,7 @@ with manifest_grouped as (
     max(nullif(trim(coalesce(comments, '')), ''))        as raw_comments,
     max(nullif(trim(coalesce(formerly_withheld, '')), '')) as raw_withholding,
     max(nullif(trim(coalesce(record_series, '')), ''))   as raw_record_group,
-    max(jfk_curated.safe_date(doc_date))                 as doc_date,
+    max(manifest_date(doc_date))                 as doc_date,
     max(safe_cast(num_pages as int64))                   as num_pages,
     max(safe_cast(pages_released as int64))              as pages_released,
     max(pdf_url)                                         as pdf_url
@@ -65,14 +84,12 @@ with manifest_grouped as (
   group by record_num, release_set
 ),
 abbyy_2025 as (
-  -- One synthesized 2025 row per ABBYY-matched RIF. Metadata fields are
-  -- pulled from the most-recent prior manifest appearance so the row is
-  -- usable even though NARA hasn't published a 2025 XLSX.
+  -- Keep only the 2025 batch. A separate manifest row supplies display metadata.
   select distinct
     a.normalized_key as document_id,
     a.normalized_key as naid,
     '2025'           as release_set,
-    date '2025-03-18' as release_date,  -- first March 2025 drop
+    cast(null as date) as release_date,
     cast(null as string) as raw_title,
     cast(null as string) as raw_agency,
     cast(null as string) as agency_from_prefix,
@@ -88,10 +105,30 @@ abbyy_2025 as (
     cast(null as int64)  as pages_released,
     cast(null as string) as pdf_url
   from jfk_staging.abbyy_documents a
-  where a.normalized_key is not null and a.normalized_key != ''
+  where a.release_batch = '2025-release'
+    and a.normalized_key in (select document_id from manifest_grouped)
+    and exists (
+      select 1 from jfk_staging.abbyy_text_chunks c
+      where c.abbyy_doc_id = a.abbyy_doc_id and c.chunk_chars > 40
+    )
+),
+docai_sources as (
+  -- Multiple processing logs can describe one input. Only attribute a
+  -- release when exactly one loaded PDF backs the document's usable text.
+  select d.document_id, min(d.release_set) as release_set
+  from jfk_staging.docai_documents d
+  where d.processing_status = 'loaded'
+    and d.document_id in (
+      select document_id from jfk_staging.docai_text_chunks where chunk_chars > 40
+    )
+    and d.document_id not in (select document_id from abbyy_2025)
+  group by d.document_id
+  having count(distinct d.release_set) = 1 and count(distinct d.gcs_pdf_uri) = 1
 ),
 combined as (
-  select *, 'manifest' as source_kind, false as is_ocr_source from manifest_grouped
+  select m.*, 'manifest' as source_kind, d.document_id is not null as is_ocr_source
+  from manifest_grouped m
+  left join docai_sources d using (document_id, release_set)
   union all
   select *, 'abbyy-2025-synth' as source_kind, true as is_ocr_source from abbyy_2025
 ),

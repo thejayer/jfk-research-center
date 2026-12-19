@@ -1,8 +1,10 @@
 "use client";
 
+import { identifierLabel } from "@/lib/record-identifier";
 import { useState } from "react";
 
 export function CopyNaidButton({ naid }: { naid: string }) {
+  const label = identifierLabel(naid);
   const [copied, setCopied] = useState(false);
 
   const onCopy = async () => {
@@ -20,8 +22,8 @@ export function CopyNaidButton({ naid }: { naid: string }) {
     <button
       type="button"
       onClick={onCopy}
-      aria-label={copied ? "NAID copied" : "Copy NAID"}
-      title={copied ? "Copied" : "Copy NAID"}
+      aria-label={copied ? `${label} copied` : `Copy ${label}`}
+      title={copied ? "Copied" : `Copy ${label}`}
       style={{
         marginLeft: 4,
         padding: "0 6px",

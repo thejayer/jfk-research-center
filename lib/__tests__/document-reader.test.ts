@@ -15,6 +15,7 @@ import {
   parseOcrJumpInput,
   parsePageLabelNumber,
   primaryDocumentAction,
+  recoverCitationUrl,
   requestedReaderChunk,
   shouldHideOcrForHashDeepLink,
 } from "../document-reader";
@@ -70,6 +71,19 @@ describe("requestedReaderChunk", () => {
     });
   });
 
+  it("recovers a valid hash after rollback without retrying a missing edition forever", () => {
+    const url = new URL("https://researchjfk.ai/document/104-10004-10143?chunk=5&view=full#chunk-1");
+    const next = recoverCitationUrl(url);
+    expect(next).toBe("https://researchjfk.ai/document/104-10004-10143?chunk=1&view=full#chunk-1");
+    expect(recoverCitationUrl(new URL(next!))).toBeNull();
+    for (const hash of ["#chunk-5", "#chunk--1", "#chunk-9007199254740992", "#ocr-text", ""]) {
+      url.hash = hash;
+      expect(recoverCitationUrl(url)).toBeNull();
+    }
+    url.hash = "#chunk-0";
+    expect(recoverCitationUrl(url)).toContain("?chunk=0&view=full#chunk-0");
+  });
+
   it("keeps the query when hash and query agree", () => {
     expect(requestedReaderChunk("?chunk=40", "#chunk-40")).toEqual({
       chunk: 40,
@@ -79,15 +93,18 @@ describe("requestedReaderChunk", () => {
 });
 
 describe("hash-pending reveal and load races", () => {
-  it("hides the SSR first page only while a hash-only fetch is in flight", () => {
+  it("keeps unrelated text hidden after a failed hash fetch but allows ordinary paging errors", () => {
     expect(
-      shouldHideOcrForHashDeepLink({ hideUntilLoad: true, settled: false }),
+      shouldHideOcrForHashDeepLink({ hideUntilLoad: true, status: "loading" }),
     ).toBe(true);
     expect(
-      shouldHideOcrForHashDeepLink({ hideUntilLoad: true, settled: true }),
+      shouldHideOcrForHashDeepLink({ hideUntilLoad: true, status: "error" }),
+    ).toBe(true);
+    expect(
+      shouldHideOcrForHashDeepLink({ hideUntilLoad: true, status: "idle" }),
     ).toBe(false);
     expect(
-      shouldHideOcrForHashDeepLink({ hideUntilLoad: false, settled: false }),
+      shouldHideOcrForHashDeepLink({ hideUntilLoad: false, status: "error" }),
     ).toBe(false);
   });
 
@@ -134,7 +151,7 @@ describe("document page fetch alignment", () => {
     expect(source).not.toMatch(/doc\.pageCount \? formatNumber\(doc\.pageCount\)/);
   });
 
-  it("the reader clears hash-pending on apply and on error, and ignores stale loads", () => {
+  it("the reader hides citation controls during a location failure and ignores stale loads", () => {
     const source = readFileSync(
       new URL("../../components/documents/ocr-page-reader.tsx", import.meta.url),
       "utf8",
@@ -143,6 +160,8 @@ describe("document page fetch alignment", () => {
     expect(source).toContain("isLatestReaderLoad(generation, loadGenRef.current)");
     expect(source).toContain("requestedReaderChunk(");
     expect(source).toContain("shouldHideOcrForHashDeepLink");
+    expect(source).toMatch(/if \(hideForHashDeepLink\)[\s\S]*The cited passage is unavailable[\s\S]*<ChunkActions/);
+    expect(source).not.toMatch(/setStatus\("error"\);\s*setHashPending\(false\)/);
   });
 });
 
@@ -307,6 +326,21 @@ describe("document title and source actions", () => {
     expect(
       formatArchivalPageCount({ pageCount: 14, lastPageLabel: "p. 2119" }),
     ).toEqual({ label: "Pages", value: "14" });
+  });
+
+  it("distinguishes a scan from another release and handles standalone reports", () => {
+    const sourceUrl = "https://www.archives.gov/files/research/jfk/releases/2022/file.pdf";
+    const doc = { sourceUrl, releaseHistory: [
+      { releaseSet: "2022", isOcrSource: false }, { releaseSet: "2025", isOcrSource: true },
+    ] };
+    expect(primaryDocumentAction(doc)?.label).toBe("Open 2022 PDF");
+    expect(documentSourceLinks(doc)[0].note).toContain("2025 release");
+    const report = {
+      sourceUrl: "https://www.archives.gov/research/jfk/warren-commission-report",
+      releaseHistory: [{ releaseSet: "primary-source", isOcrSource: true }],
+    };
+    expect(primaryDocumentAction(report)?.label).toBe("Open report");
+    expect(documentSourceLinks(report)[0].label).toBe("Published report");
   });
 
   it("labels a PDF as the scan, not the catalog", () => {

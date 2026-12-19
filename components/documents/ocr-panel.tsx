@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import { useDocumentReaderState } from "./document-reader-state";
 import type { DocumentDetail, MentionExcerpt } from "@/lib/api-types";
-import { archivalPageCount, formatOcrReaderStatus } from "@/lib/document-reader";
+import { archivalPageCount, documentReaderHref, formatOcrReaderStatus, recoverCitationUrl } from "@/lib/document-reader";
 import { formatNumber, highlightHTML } from "@/lib/format";
 import { ChunkActions } from "./chunk-actions";
 import { OcrPageReader } from "./ocr-page-reader";
@@ -18,6 +19,20 @@ export function OcrPanel({
 }) {
   const reader = useDocumentReaderState();
   const firstOcrPage = doc.ocrPages?.[0];
+  const report = doc.releaseHistory?.some((e) => e.releaseSet === "primary-source");
+
+  const unavailable = doc.hasOcr && doc.ocrBodyUnavailable && !firstOcrPage;
+  useEffect(() => {
+    if (!unavailable) return;
+    const recover = () => {
+      document.documentElement.removeAttribute("data-ocr-deeplink");
+      const target = recoverCitationUrl(new URL(window.location.href));
+      if (target) window.location.replace(target);
+    };
+    recover();
+    window.addEventListener("hashchange", recover);
+    return () => window.removeEventListener("hashchange", recover);
+  }, [unavailable, doc.id]);
 
   if (!doc.hasOcr) {
     return (
@@ -75,11 +90,12 @@ export function OcrPanel({
         <div>
           <div className="eyebrow">Document transcript</div>
           <h2 id="ocr-text-title" className={styles.ocrTitle}>
-            OCR reader
+            {report ? "Report reader" : "OCR reader"}
           </h2>
           <div className="muted" style={{ fontSize: "0.84rem" }}>
-            Page-at-a-time machine text. The first page is often a cover
-            sheet, not the whole file.
+            {report
+              ? "The report is divided into searchable sections. Chunk numbers identify passages within this edition."
+              : "Machine text is shown one chunk at a time. The first page is often a cover sheet."}
           </div>
         </div>
         <span className={`muted num ${styles.ocrHeaderCount}`}>
@@ -95,8 +111,8 @@ export function OcrPanel({
         doc={doc}
         statuses={[
           {
-            label: "OCR",
-            value: doc.hasOcr ? "Machine text available" : "Metadata only",
+            label: report ? "Report" : "OCR",
+            value: report && firstOcrPage ? "Report text available" : doc.hasOcr ? "Machine text available" : "Metadata only",
             tone: doc.hasOcr ? "good" : "warn",
           },
           {
@@ -118,12 +134,10 @@ export function OcrPanel({
         compact
       />
 
-      {doc.ocrBodyUnavailable && !firstOcrPage && (
+      {unavailable && (
         <p className="muted" style={{ fontSize: "0.95rem", maxWidth: "62ch" }}>
-          This record has machine-generated OCR, but the page-at-a-time
-          transcript table is not available yet. The reader will not
-          substitute a short search-card excerpt. Apply{" "}
-          <code>sql/35_search_ocr_pages.sql</code> and reload.
+          The requested passage is unavailable.{" "}
+          <a href={documentReaderHref(doc.id)}>Open current transcript</a>
         </p>
       )}
 
