@@ -18,6 +18,7 @@ export function OcrPanel({
 }) {
   const reader = useDocumentReaderState();
   const firstOcrPage = doc.ocrPages?.[0];
+  const report = doc.releaseHistory?.some((e) => e.releaseSet === "primary-source");
 
   if (!doc.hasOcr) {
     return (
@@ -75,11 +76,12 @@ export function OcrPanel({
         <div>
           <div className="eyebrow">Document transcript</div>
           <h2 id="ocr-text-title" className={styles.ocrTitle}>
-            OCR reader
+            {report ? "Report reader" : "OCR reader"}
           </h2>
           <div className="muted" style={{ fontSize: "0.84rem" }}>
-            Page-at-a-time machine text. The first page is often a cover
-            sheet, not the whole file.
+            {report
+              ? "The report is divided into searchable sections. Chunk numbers identify passages within this edition."
+              : "Machine text is shown one chunk at a time. The first page is often a cover sheet."}
           </div>
         </div>
         <span className={`muted num ${styles.ocrHeaderCount}`}>
@@ -95,8 +97,8 @@ export function OcrPanel({
         doc={doc}
         statuses={[
           {
-            label: "OCR",
-            value: doc.hasOcr ? "Machine text available" : "Metadata only",
+            label: report ? "Report" : "OCR",
+            value: report && firstOcrPage ? "Report text available" : doc.hasOcr ? "Machine text available" : "Metadata only",
             tone: doc.hasOcr ? "good" : "warn",
           },
           {

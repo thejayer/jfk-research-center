@@ -309,6 +309,21 @@ describe("document title and source actions", () => {
     ).toEqual({ label: "Pages", value: "14" });
   });
 
+  it("distinguishes a scan from another release and handles standalone reports", () => {
+    const sourceUrl = "https://www.archives.gov/files/research/jfk/releases/2022/file.pdf";
+    const doc = { sourceUrl, releaseHistory: [
+      { releaseSet: "2022", isOcrSource: false }, { releaseSet: "2025", isOcrSource: true },
+    ] };
+    expect(primaryDocumentAction(doc)?.label).toBe("Open 2022 PDF");
+    expect(documentSourceLinks(doc)[0].note).toContain("2025 release");
+    const report = {
+      sourceUrl: "https://www.archives.gov/research/jfk/warren-commission-report",
+      releaseHistory: [{ releaseSet: "primary-source", isOcrSource: true }],
+    };
+    expect(primaryDocumentAction(report)?.label).toBe("Open report");
+    expect(documentSourceLinks(report)[0].label).toBe("Published report");
+  });
+
   it("labels a PDF as the scan, not the catalog", () => {
     const pdf =
       "https://www.archives.gov/files/research/jfk/releases/2022/docid-32989529.pdf";

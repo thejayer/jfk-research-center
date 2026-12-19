@@ -157,6 +157,7 @@ function runBash(
 ): RunResult {
   const log = env.BQ_STUB_LOG ?? path.join(stubDir, "bq.log");
   const baseEnv = { ...process.env };
+  delete baseEnv.JFK_BQ_PROJECT;
   delete baseEnv.GITHUB_RUN_ID;
   delete baseEnv.GITHUB_OUTPUT;
   delete baseEnv.GITHUB_STEP_SUMMARY;
@@ -619,13 +620,76 @@ describe("apply_entity_topic_counts.sh", () => {
   });
 });
 
+describe("warehouse rebuild boundaries", () => {
+  it("generates a single preview using staging and raw data only", () => {
+    const result = spawnSync(process.execPath, ["scripts/preview-research-integrity.mjs"], {
+      encoding: "utf8",
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toMatch(/^with candidate_versions as/i);
+    expect(result.stdout).not.toContain("jfk_curated.");
+    expect(result.stdout).toContain("jfk_raw.nara_manifest");
+    expect(result.stdout).toContain("jfk_staging.primary_source_chunks");
+    expect(result.stdout).toContain("jfk_staging.abbyy_text_chunks");
+    expect(result.stdout).toContain("jfk_staging.docai_documents");
+    expect(result.stdout).toContain("safe.parse_date('%Y-%m-%d'");
+    expect(result.stdout).toContain("order by count(distinct c.chunk_order) desc");
+    expect(result.stdout.match(/'abbyy_ocr', 'docai_ocr', 'primary_source'/g))
+      .toHaveLength(4);
+    expect(result.stdout.trim().split(";")).toHaveLength(2);
+  });
+
+  it("prints an offline plan without starting bq", () => {
+    const dir = tempDir("jfk-plan-");
+    writeStub(dir);
+    const result = runBash(REBUILD_SH, [], {}, dir);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("Plan only");
+    expect(result.stdout).toContain("11a_document_source_files.sql");
+    expect(result.log).toBe("");
+  });
+
+  it("rejects conflicting, missing and unconfirmed targets before any job", () => {
+    const dir = tempDir("jfk-target-");
+    writeStub(dir);
+    for (const args of [
+      ["--project", "sandbox"], ["--project"], ["--apply"], ["--apply-counts"],
+      ["--project", "sandbox", "--project", "jfk-vault", "--apply"],
+      ["--project", "jfk-vault", "--apply", "--check"],
+    ]) {
+      const result = runBash(REBUILD_SH, args, {}, dir);
+      expect(result.status).toBe(2);
+      expect(result.log).toBe("");
+    }
+    const override = runBash(REBUILD_SH, ["--project", "jfk-vault", "--apply"],
+      { JFK_BQ_PROJECT: "sandbox" }, dir);
+    expect(override.status).toBe(2);
+    expect(override.log).toBe("");
+  });
+
+  it("checks inputs with one capped read and stops on a failed preflight", () => {
+    const dir = tempDir("jfk-check-");
+    writeStub(dir);
+    const check = runBash(REBUILD_SH, ["--check"], {}, dir);
+    expect(check.status, check.stderr).toBe(0);
+    expect(check.log.match(/ARGS query/g)).toHaveLength(1);
+    expect(check.log).toContain("--maximum_bytes_billed=268435456");
+    expect(check.log).toContain("Warehouse preflight failed");
+    expect(check.log).not.toMatch(/\b(create|insert|update|delete|drop|truncate|merge)\b/i);
+    const failed = runBash(REBUILD_SH, ["--apply", "--project", "jfk-vault"],
+      { BQ_STUB_FAIL_REAL: "9" }, dir);
+    expect(failed.status).toBe(9);
+    expect(failed.log).not.toMatch(/create or replace table/i);
+  });
+});
+
 describe("rebuild_warehouse.sh --apply-counts", () => {
   it("does not apply counts unless --apply-counts is passed", () => {
     const dir = tempDir("jfk-rebuild-off-");
     writeStub(dir);
     const result = runBash(
       REBUILD_SH,
-      ["--skip-indexes", "--skip-summaries"],
+      ["--apply", "--project", "jfk-vault", "--skip-indexes", "--skip-summaries"],
       { BQ_STUB_DRY_RUN_BYTES: String(MIB_120) },
       dir,
     );
@@ -640,7 +704,7 @@ describe("rebuild_warehouse.sh --apply-counts", () => {
     writeStub(dir);
     const result = runBash(
       REBUILD_SH,
-      ["--skip-indexes", "--skip-summaries", "--apply-counts"],
+      ["--apply", "--project", "jfk-vault", "--skip-indexes", "--skip-summaries", "--apply-counts"],
       {
         BQ_STUB_DRY_RUN_BYTES: String(MIB_120),
         BQ_STUB_ROW_COUNT: "276",

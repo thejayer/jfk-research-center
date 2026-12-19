@@ -79,6 +79,55 @@ fails, keep the issue open and include the failing workflow and job detail.
 
 ## Warehouse Safety
 
+### Research data checks
+
+Use the repository root. The first command only lists the rebuild plan. The
+next three run bounded reads. SQL/09 checks the current production inputs.
+SQL/93 measures live discrepancies. The preview runs the proposed transforms
+over raw and staging tables in one SELECT and reports the same measures.
+
+```bash
+bash scripts/rebuild_warehouse.sh
+bash scripts/rebuild_warehouse.sh --check
+bq query --project_id=jfk-vault --use_legacy_sql=false --maximum_bytes_billed=268435456 < sql/93_research_integrity.sql
+node scripts/preview-research-integrity.mjs | bq query --project_id=jfk-vault --use_legacy_sql=false --maximum_bytes_billed=268435456
+```
+
+Only `--apply --project jfk-vault` enables rebuild writes. Alternate projects
+are refused because several scripts use production-qualified names. Rebuilds
+need existing live tables for comparison. Keep `--skip-summaries` for data
+repairs unless AI regeneration is separately intended. The counts step remains
+opt-in. CI uses a stub for rebuild commands. Merging does not run them.
+
+Before a live rebuild, reconcile any lost keys, duplicate positions or source
+conflicts. Preserve a restorable snapshot of affected tables, view definitions
+and indexes. Coordinate a maintenance window. Record and chunk replacements
+each use a transaction, but the full rebuild spans multiple jobs. If a later
+job fails, stop publication and restore the matching set or complete the
+reviewed rebuild before serving the results. Reverting Git does not restore data.
+
+After a rebuild compare SQL/93 against the saved preview. Check the dated
+source links and open report and OCR pages. Verify both affected ABBYY
+records (104-10004-10143 and 104-10326-10014) against the selected files
+before approval. A single longer variant preserves coverage but can change
+the text underneath existing chunk links. SQL/11a records all source files
+including alternate variants and multipart manifests. It does not certify
+that the linked historical PDF matches a later OCR batch.
+
+### Release and date policy
+
+- Retain raw file dates, identifiers and URLs. A synthesized 2025 batch
+  has no verified per-file date or original PDF in staging. Show the older
+  manifest scan with its own year. Keep unverified 2025 fields null.
+- Accept ISO calendar dates, midnight XLSX timestamps and four-digit-year
+  slash dates. Preserve the existing day/month floor for partial slash dates.
+  A two-digit year remains unresolved. The raw fields in SQL/11a are the
+  source for precision checks.
+- Attribute Document AI text only to an unambiguous loaded release. Choose
+  one ABBYY file by usable position count, breaking ties by file ID.
+  Keep published reports separate from NARA release versions.
+
+
 Production warehouse work should stay issue-tracked and explicit.
 
 Before enabling or changing warehouse-backed behavior, confirm:

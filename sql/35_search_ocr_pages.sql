@@ -29,7 +29,7 @@
 --   - jfk_curated.jfk_text_chunks (sql/11 + sql/18)
 --
 -- Notes:
---   - Source is abbyy_ocr + docai_ocr only (same as sql/33 and sql/34).
+--   - Includes ABBYY, DocAI and primary reports (same as sql/33 and sql/34).
 --     Description-fallback rows are not a document-page transcript.
 --   - No Vertex / no new GCP product / no BI Engine.
 --   - Search cards stay on search_ocr_card_excerpts (sql/34). Do not
@@ -46,7 +46,7 @@ select
   max(chunk_order) as last_chunk_order,
   mod(abs(farm_fingerprint(document_id)), 256) as doc_shard
 from `jfk-vault.jfk_curated.jfk_text_chunks`
-where source_type in ('abbyy_ocr', 'docai_ocr')
+where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source')
 group by document_id;
 
 create or replace table `jfk-vault.jfk_curated.search_ocr_pages`
@@ -71,4 +71,4 @@ select
     order by chunk_order, chunk_id
   ) as next_chunk_order
 from `jfk-vault.jfk_curated.jfk_text_chunks`
-where source_type in ('abbyy_ocr', 'docai_ocr');
+where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source');

@@ -1,3 +1,4 @@
+import { identifierLabel } from "@/lib/record-identifier";
 import type { DocumentDetail } from "@/lib/api-types";
 import { formatArchivalPageCount } from "@/lib/document-reader";
 import { formatDateRange, formatNumber } from "@/lib/format";
@@ -11,7 +12,7 @@ export function MetadataPanel({ doc }: { doc: DocumentDetail }) {
   const naraTitle =
     doc.sourceTitle && doc.sourceTitle !== doc.title ? doc.sourceTitle : null;
   const allRows: Array<[string, string | null | undefined]> = [
-    ["NAID", doc.naid],
+    [identifierLabel(doc.naid), doc.naid],
     ["NARA title", naraTitle],
     ["Record Group", doc.recordGroup],
     ["Collection", doc.collectionName],
@@ -20,7 +21,7 @@ export function MetadataPanel({ doc }: { doc: DocumentDetail }) {
     ["Date", doc.dateLabel],
     ["Date Range", formatDateRange(doc.startDate, doc.endDate)],
     [pages?.label ?? "Pages", pages?.value ?? null],
-    ["OCR pages", doc.chunkCount ? formatNumber(doc.chunkCount) : null],
+    ["Text chunks", doc.chunkCount ? formatNumber(doc.chunkCount) : null],
     ["Has OCR", doc.hasOcr ? "Yes" : "No"],
   ];
   const rows = allRows.filter(
@@ -43,7 +44,7 @@ export function MetadataPanel({ doc }: { doc: DocumentDetail }) {
             </dt>
             <dd
               className={`${styles.metadataValue} ${
-                k === "NAID" || k === "Pages" || k === "Archival pages" || k === "OCR Chunks" || k === "OCR pages" ? "num" : ""
+                k === identifierLabel(doc.naid) || k === "Pages" || k === "Archival pages" || k === "OCR Chunks" || k === "Text chunks" ? "num" : ""
               }`}
             >
               {v}

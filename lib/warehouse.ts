@@ -1,3 +1,4 @@
+import { recordIdentifier } from "./record-identifier";
 /**
  * BigQuery warehouse adapter.
  *
@@ -456,7 +457,8 @@ function readReleaseHistory(
           : ((r.release_date as string | null) ?? null),
       isOcrSource: !!r.is_ocr_source,
     }))
-    .sort((a, b) => (a.releaseDate ?? "").localeCompare(b.releaseDate ?? ""));
+    // An undated OCR batch still follows the earlier manifest releases.
+    .sort((a, b) => a.releaseSet.localeCompare(b.releaseSet));
 }
 
 function readDate(d: RecordRow["start_date"]): string | null {
@@ -528,9 +530,9 @@ function rowToDetail(
     ocrNextChunkOrder: ocr?.ocrNextChunkOrder,
     ocrLastPageLabel: ocr?.ocrLastPageLabel,
     hasOcr: ocr?.hasOcrText ?? !!r.has_ocr,
-    citation: r.record_group
-      ? `NAID ${r.naid} · ${r.record_group}`
-      : `NAID ${r.naid} · JFK Assassination Records Collection`,
+    citation: r.release_set === "primary-source"
+      ? [r.agency, r.title, readDate(r.start_date)?.slice(0, 4)].filter(Boolean).join(" · ")
+      : `${recordIdentifier(r.naid)} · ${r.record_group || "JFK Assassination Records Collection"}`,
     releaseHistory: readReleaseHistory(r.release_history),
   };
 }

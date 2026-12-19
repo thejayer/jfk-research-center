@@ -36,7 +36,7 @@ select
   d.doc_id                                                           as naid,
   d.title                                                            as title,
   format(
-    '%s, %d. %d chunks of full text indexed for search. Primary-source report published outside the JFK Assassination Records Collection; linked here for contextual reading.',
+    '%s, %d. This report contains %d searchable text chunks. It was published separately from the JFK Assassination Records Collection.',
     d.agency, d.year, d.num_chunks
   )                                                                  as description,
   'Primary source report'                                            as record_group,

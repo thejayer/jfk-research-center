@@ -1,3 +1,4 @@
+import { identifierLabel, recordIdentifier } from "./record-identifier";
 /**
  * Citation formatter for archival records. Generates Bluebook, Chicago, and
  * APA formats from document metadata. Used by the Cite button on document
@@ -45,7 +46,9 @@ export function formatCitation(doc: CitationInput): CitationFormats {
     "John F. Kennedy Assassination Records Collection";
   const archivesUrl =
     doc.sourceUrl ??
-    `https://catalog.archives.gov/id/${encodeURIComponent(doc.naid)}`;
+    (identifierLabel(doc.naid) === "NAID"
+      ? `https://catalog.archives.gov/id/${doc.naid}`
+      : doc.siteUrl ?? "");
   const rgSuffix = doc.recordGroup ? `, ${doc.recordGroup}` : "";
   const title = stripTrailingPeriod(doc.title);
 
@@ -62,17 +65,26 @@ export function formatCitation(doc: CitationInput): CitationFormats {
   const chicagoUrl = deepUrl ?? archivesUrl;
   const apaUrl = deepUrl ?? archivesUrl;
 
+  if (identifierLabel(doc.naid) === "Report ID") {
+    const href = deepUrl ?? archivesUrl;
+    return {
+      bluebook: `${author}, ${title} (${year})${blueChunk}. ${href}`.trim(),
+      chicago: `${author}. ${year}. ${title}${chicagoChunk}. ${href}`.trim(),
+      apa: `${author}. (${year}). ${title}${apaChunk}. ${href}`.trim(),
+    };
+  }
+
   const bluebook =
-    `${title}, NAID ${doc.naid} (${year})${rgSuffix}${blueChunk}, ` +
-    `${collection}, U.S. National Archives, ${blueUrl}.`;
+    `${title}, ${recordIdentifier(doc.naid)} (${year})${rgSuffix}${blueChunk}, ` +
+    `${collection}, U.S. National Archives${blueUrl ? `, ${blueUrl}` : ""}.`;
 
   const chicago =
-    `${author}. ${year}. "${title}." NAID ${doc.naid}${chicagoChunk}. ` +
-    `${collection}, U.S. National Archives. ${chicagoUrl}.`;
+    `${author}. ${year}. "${title}." ${recordIdentifier(doc.naid)}${chicagoChunk}. ` +
+    `${collection}, U.S. National Archives.${chicagoUrl ? ` ${chicagoUrl}.` : ""}`;
 
   const apa =
-    `${author}. (${year}). ${title} [NAID ${doc.naid}${apaChunk}]. ` +
-    `${collection}. U.S. National Archives. ${apaUrl}`;
+    `${author}. (${year}). ${title} [${recordIdentifier(doc.naid)}${apaChunk}]. ` +
+    `${collection}. U.S. National Archives.${apaUrl ? ` ${apaUrl}` : ""}`;
 
   return { bluebook, chicago, apa };
 }

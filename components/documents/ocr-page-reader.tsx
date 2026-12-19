@@ -353,7 +353,9 @@ export function OcrPageReader({
             <span>
               chunk {currentOrder}
               {page.pageLabel ? ` · ${page.pageLabel}` : ""}
-              {" · source: ocr"}
+              {doc.releaseHistory?.some((entry) => entry.releaseSet === "primary-source")
+                ? " · Published report"
+                : " · source: ocr"}
             </span>
             <ChunkActions
               naid={doc.naid}

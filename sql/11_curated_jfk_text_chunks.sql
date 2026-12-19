@@ -31,10 +31,20 @@
 -- and recreate.
 begin
   create or replace temp table _new_chunks as
-  with abbyy_chunks as (
-    -- If multiple ABBYY variants map to the same document_id (e.g. parenthetical
-    -- siblings), keep the chunk set from the first abbyy_doc_id (stable choice
-    -- via row_number over the alphabetical abbyy_doc_id).
+  with ranked_variants as (
+    -- Choose an entire transcript, never fill its tail from a sibling PDF.
+    -- Prefer the most usable positions. Preserve the established ID tie break.
+    select m.document_id, m.naid, m.abbyy_doc_id
+    from jfk_staging.abbyy_to_nara_map m
+    join jfk_staging.abbyy_text_chunks c using (abbyy_doc_id)
+    where c.chunk_chars > 40
+    group by m.document_id, m.naid, m.abbyy_doc_id
+    qualify row_number() over (
+      partition by m.document_id
+      order by count(distinct c.chunk_order) desc, m.abbyy_doc_id
+    ) = 1
+  ),
+  abbyy_chunks as (
     select
       m.document_id,
       m.naid,
@@ -44,12 +54,8 @@ begin
       c.token_estimate,
       c.page_label,
       c.abbyy_doc_id
-    from jfk_staging.abbyy_to_nara_map m
+    from ranked_variants m
     join jfk_staging.abbyy_text_chunks c using (abbyy_doc_id)
-    qualify row_number() over (
-      partition by m.document_id, c.chunk_order
-      order by m.abbyy_doc_id
-    ) = 1
   ),
   docs_with_abbyy as (
     select distinct document_id from abbyy_chunks
@@ -123,6 +129,10 @@ begin
   create table if not exists jfk_curated.jfk_text_chunks as
     select * from _new_chunks limit 0;
 
-  truncate table jfk_curated.jfk_text_chunks;
-  insert into jfk_curated.jfk_text_chunks select * from _new_chunks;
+  assert (select count(*) > 0 and count(*) = count(distinct chunk_id) from _new_chunks)
+    as 'Missing or duplicate transcript keys';
+  begin transaction;
+    truncate table jfk_curated.jfk_text_chunks;
+    insert into jfk_curated.jfk_text_chunks select * from _new_chunks;
+  commit transaction;
 end;

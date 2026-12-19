@@ -1,5 +1,6 @@
 "use client";
 
+import { recordIdentifier } from "@/lib/record-identifier";
 import { useDocumentReaderState } from "./document-reader-state";
 import type {
   DocumentCard,
@@ -95,7 +96,7 @@ export function DocumentResearchContext({
     {
       href: `/search?q=${encodeURIComponent(doc.title)}&mode=document`,
       label: "Search this title",
-      detail: `NAID ${doc.naid}`,
+      detail: recordIdentifier(doc.naid),
       reliability: "curated_metadata",
     },
   ];

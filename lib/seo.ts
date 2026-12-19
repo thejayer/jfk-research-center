@@ -1,3 +1,4 @@
+import { recordIdentifier } from "./record-identifier";
 import type { Metadata } from "next";
 import type { DocumentDetail, EntityDetail } from "./api-types";
 import { PUBLIC_SITE_ORIGIN, SITE_NAME } from "./constants";
@@ -100,7 +101,7 @@ export function documentMetaDescription(doc: {
   const fallback = lead
     ? `${lead.charAt(0).toUpperCase()}${lead.slice(1)} in the JFK Assassination Records Collection.`
     : "Archival record in the JFK Assassination Records Collection.";
-  const withNaid = doc.naid ? `${fallback} NAID ${doc.naid}.` : fallback;
+  const withNaid = doc.naid ? `${fallback} ${recordIdentifier(doc.naid)}.` : fallback;
   return clipMetaDescription(withNaid);
 }
 
@@ -253,7 +254,7 @@ export function documentJsonLd(doc: DocumentDetail): Record<string, unknown> {
     headline: fullTitle,
     description: documentMetaDescription(doc),
     url: absoluteUrl(doc.href),
-    identifier: doc.naid ? `NAID ${doc.naid}` : doc.id,
+    identifier: doc.naid ? recordIdentifier(doc.naid) : doc.id,
     ...(doc.date ? { datePublished: doc.date } : {}),
     ...(doc.agency ? { creator: { "@type": "Organization", name: doc.agency } } : {}),
     isPartOf: {

@@ -10,7 +10,7 @@
 --     one cluster, not the whole OCR corpus.
 --
 --   search_ocr_chunks
---     OCR-only projection of jfk_text_chunks (no description-fallback
+--     Transcript projection including standalone primary reports of jfk_text_chunks (no description-fallback
 --     rows, no unused columns). CLUSTER BY document_id so mention excerpts
 --     and /api/document page reads only touch that document's blocks.
 --
@@ -37,7 +37,7 @@ from (
     token
   from `jfk-vault.jfk_curated.jfk_text_chunks`,
   unnest(regexp_extract_all(lower(chunk_text), r'[a-z0-9]{3,}')) as token
-  where source_type in ('abbyy_ocr', 'docai_ocr')
+  where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source')
 )
 group by token, document_id;
 
@@ -52,4 +52,4 @@ select
   page_label,
   source_type
 from `jfk-vault.jfk_curated.jfk_text_chunks`
-where source_type in ('abbyy_ocr', 'docai_ocr');
+where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source');
