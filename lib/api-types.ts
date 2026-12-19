@@ -142,6 +142,8 @@ export type TimelineEvent = {
 };
 
 export type MentionExcerpt = {
+  /** Indexed terms match this document, but no single verified passage is available. */
+  documentOnly?: boolean;
   id: string;
   documentId: string;
   documentTitle: string;
@@ -197,6 +199,8 @@ export type SearchFilterInput = {
   yearTo?: number | null;
   topics?: string[];
   entities?: string[];
+  /** Require every selected entity at graph confidence (medium or high). */
+  graphMatch?: boolean;
   confidence?: ConfidenceLevel[];
 };
 

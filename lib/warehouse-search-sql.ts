@@ -4,7 +4,8 @@
  * Search jobs must stay under JFK_BQ_MAX_BYTES_BILLED (256 MiB in production).
  * Document search must not scan jfk_text_chunks or search_ocr_chunks bodies.
  * OCR document IDs come from the token table (sql/33). Card snippets and
- * mention excerpts come from search_ocr_card_excerpts (sql/34). Document
+ * mention candidates come from search_ocr_card_excerpts (sql/34). Verified
+ * hits use a single shard-pruned page lookup per results page. Document
  * reader pages come from search_ocr_page_meta + search_ocr_pages (sql/35).
  * Document topic chips come from document_topic_map (sql/36), not EXISTS
  * over jfk_mvp.*_docs. Entity pages read jfk_document_entity_map (sql/13)
@@ -118,6 +119,18 @@ export function entityTopicCountsTable({
 
 export function entitiesTable({ project, curatedDataset }: WarehouseTableRef): string {
   return `\`${project}.${curatedDataset}.jfk_entities\``;
+}
+
+/** Graph links mean shared records with the same confidence rule as the edge. */
+export function entityDocumentFilterSql(
+  tables: WarehouseTableRef,
+  graphMatch = false,
+): string {
+  return `SELECT document_id FROM ${entityMapTable(tables)}
+      WHERE entity_id IN UNNEST(@entities)${graphMatch ? `
+        AND confidence IN ('high', 'medium')
+      GROUP BY document_id
+      HAVING COUNT(DISTINCT entity_id) = ARRAY_LENGTH(@entities)` : ""}`;
 }
 
 export function searchDocumentSelectSql(alias = "r"): string {
@@ -367,7 +380,7 @@ export function buildMentionSearchSql(
   const extraWhere = whereSql.trim() ? `AND ${whereSql}` : "";
   return `SELECT r.document_id, r.naid, r.title,
               r.agency, r.description, r.document_type,
-              e.chunk_id, e.chunk_order, e.excerpt AS chunk_text, e.page_label,
+              MOD(ABS(FARM_FINGERPRINT(e.document_id)), 256) AS doc_shard,
               COUNT(*) OVER() AS total_count
          FROM ${ocrCardExcerptsTable(tables)} e
          JOIN ${recordsTable(tables)} r
@@ -376,6 +389,28 @@ export function buildMentionSearchSql(
           ${extraWhere}
         ORDER BY e.document_id, e.chunk_order
         LIMIT ${Number(limit)} OFFSET ${Number(offset)}`;
+}
+
+/** One exact-token passage per displayed document. Keep document pagination
+ * independent of how many hits occur in a file. Never scan the legacy corpus. */
+export function buildMentionPassagesSql(
+  tables: WarehouseTableRef,
+  documentIds: readonly string[],
+): string {
+  if (!documentIds.length || documentIds.length > 200) {
+    throw new RangeError("Expected a single mention result page");
+  }
+  return `SELECT document_id, chunk_id, chunk_order, chunk_text, page_label
+          FROM ${ocrPagesTable(tables)}
+         WHERE doc_shard IN UNNEST(@shards)
+           AND ${sqlDocumentIdInList("document_id", documentIds)}
+           AND NOT EXISTS (
+             SELECT 1 FROM UNNEST(@tokens) AS wanted
+             WHERE wanted NOT IN UNNEST(REGEXP_EXTRACT_ALL(LOWER(chunk_text), r'[a-z0-9]{3,}'))
+           )
+       QUALIFY ROW_NUMBER() OVER (
+         PARTITION BY document_id ORDER BY chunk_order, chunk_id
+       ) = 1`;
 }
 
 export function buildMentionSearchCountSql(

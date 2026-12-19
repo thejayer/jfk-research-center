@@ -66,6 +66,8 @@ export function CaseLinkChart({
   const [yearFrom, setYearFrom] = useState(initial.appliedRange.yearFrom);
   const [yearTo, setYearTo] = useState(initial.appliedRange.yearTo);
   const [loading, setLoading] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const { yearFrom: appliedFrom, yearTo: appliedTo } = graph.appliedRange;
   const [activeTypes, setActiveTypes] = useState<CooccurrenceNode["type"][]>(
     () =>
       initialUrlState.types?.filter((type) => allTypeValues.includes(type)) ??
@@ -209,8 +211,8 @@ export function CaseLinkChart({
       activeTypes.length === allTypeValues.length ? undefined : activeTypes;
     const selectedPath = pathStartId || pathEndId;
     const state = {
-      yearFrom: yearFrom === initial.yearBounds.min ? undefined : yearFrom,
-      yearTo: yearTo === initial.yearBounds.max ? undefined : yearTo,
+      yearFrom: appliedFrom === initial.yearBounds.min ? undefined : appliedFrom,
+      yearTo: appliedTo === initial.yearBounds.max ? undefined : appliedTo,
       types: selectedTypes,
       node:
         !selectedPath &&
@@ -239,8 +241,8 @@ export function CaseLinkChart({
     pathStartId,
     selectedLinkId,
     selectedNodeId,
-    yearFrom,
-    yearTo,
+    appliedFrom,
+    appliedTo,
   ]);
 
   const selectedNode = useMemo(
@@ -285,6 +287,7 @@ export function CaseLinkChart({
       const requestId = latestRequestIdRef.current + 1;
       latestRequestIdRef.current = requestId;
       setLoading(true);
+      setRefreshFailed(false);
       try {
         const res = await fetch(`/api/graph?yearFrom=${lo}&yearTo=${hi}`, {
           cache: "no-store",
@@ -295,8 +298,14 @@ export function CaseLinkChart({
         const data = (await res.json()) as CooccurrenceGraph;
         if (latestRequestIdRef.current === requestId) {
           setGraph(data);
+          setYearFrom(data.appliedRange.yearFrom);
+          setYearTo(data.appliedRange.yearTo);
         }
       } catch (err) {
+        if (latestRequestIdRef.current !== requestId) return;
+        setYearFrom(appliedFrom);
+        setYearTo(appliedTo);
+        setRefreshFailed(true);
         console.error("Graph refetch failed:", err);
       } finally {
         if (latestRequestIdRef.current === requestId) {
@@ -304,7 +313,7 @@ export function CaseLinkChart({
         }
       }
     },
-    [],
+    [appliedFrom, appliedTo],
   );
 
   const toggleType = (type: CooccurrenceNode["type"]) => {
@@ -458,7 +467,10 @@ export function CaseLinkChart({
         <div className="case-link-stats" aria-live="polite">
           <strong>{layout.nodes.length}</strong> cards
           <span>{layout.links.length} labeled links</span>
-          {loading ? <span>Refreshing...</span> : null}
+          {loading ? <span role="status">Refreshing. Showing {appliedFrom}–{appliedTo}.</span> : null}
+          {refreshFailed && (
+            <span role="alert">Could not update dates. Showing {appliedFrom}–{appliedTo}.</span>
+          )}
         </div>
 
         <section
@@ -876,7 +888,7 @@ export function CaseLinkChart({
                       : "Open entity"}
                 </Link>
                 {selectedNode.searchHref ? (
-                  <Link href={selectedNode.searchHref}>Search mentions</Link>
+                  <Link href={selectedNode.searchHref}>Search records</Link>
                 ) : null}
                 {selectedNode.sourceUrl ? (
                   <a

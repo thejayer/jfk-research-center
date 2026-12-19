@@ -195,6 +195,8 @@ import {
   buildIdentifierSearchSql,
   buildMentionSearchCountSql,
   buildMentionSearchSql,
+  buildMentionPassagesSql,
+  entityDocumentFilterSql,
   buildOcrHitDocumentIdSql,
   buildOcrSnippetSql,
   buildQueryMatchedDocumentsSql,
@@ -205,6 +207,7 @@ import {
   type TopicTableRef,
   type WarehouseTableRef,
 } from "./warehouse-search-sql";
+import { mentionForDocument, type MentionPassage } from "./mention-passage";
 import { readEntityTopicCounts } from "./entity-topic-counts";
 import {
   textContainsAlias,
@@ -256,7 +259,9 @@ function bigQueryParamTypes(
 ): Record<string, string | string[]> | undefined {
   const types: Record<string, string | string[]> = {};
   for (const [key, value] of Object.entries(params)) {
-    if (Array.isArray(value) && value.length === 0) {
+    if (key === "notes" && value === null) {
+      types[key] = "STRING";
+    } else if (Array.isArray(value) && value.length === 0) {
       types[key] = ["STRING"];
     } else if (
       Array.isArray(value) &&
@@ -2120,10 +2125,9 @@ async function fetchSearchUncached({
   }
   if (filters.entities?.length) {
     where.push(`document_id IN (
-      SELECT document_id FROM \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\`
-      WHERE entity_id IN UNNEST(@entities)
+      ${entityDocumentFilterSql(WAREHOUSE_TABLES, filters.graphMatch)}
     )`);
-    params.entities = filters.entities;
+    params.entities = [...new Set(filters.entities)];
   }
   if (filters.topics?.length) {
     // physical-evidence has no jfk_mvp.* table — it redirects to /evidence
@@ -2237,10 +2241,9 @@ async function fetchMentionSearch({
   }
   if (filters.entities?.length) {
     mentionWhere.push(`r.document_id IN (
-      SELECT document_id FROM \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\`
-      WHERE entity_id IN UNNEST(@entities)
+      ${entityDocumentFilterSql(WAREHOUSE_TABLES, filters.graphMatch)}
     )`);
-    params.entities = filters.entities;
+    params.entities = [...new Set(filters.entities)];
   }
   if (filters.topics?.length) {
     const unionSql = topicDocumentUnionSql(filters.topics);
@@ -2265,20 +2268,13 @@ async function fetchMentionSearch({
     (offset > 0
       ? await fetchMentionTotal(mentionWhereSql, ocrHitIds, params)
       : 0);
+  const tokens = ocrLookupTokens(qNorm);
+  const passages = await fetchMentionPassages(ocrRows, tokens);
   const results: SearchResult[] = ocrRows.map((row) => ({
     kind: "mention",
-    mention: {
-      id: `mx-${row.chunk_id}`,
-      documentId: row.document_id,
-      documentTitle: recordDisplayTitle(row),
-      documentHref: documentReaderHref(row.document_id, row.chunk_order),
-      excerpt: truncateAround(row.chunk_text, [qNorm], 280),
-      matchedTerms: [qNorm],
-      confidence: "low",
-      source: "ocr",
-      pageLabel: row.page_label,
-      chunkOrder: row.chunk_order,
-    },
+    mention: mentionForDocument(
+      row.document_id, recordDisplayTitle(row), tokens, passages.get(row.document_id),
+    ),
   }));
 
   return {
@@ -2323,10 +2319,9 @@ async function fetchIdentifierSearch({
   }
   if (filters.entities?.length) {
     where.push(`r.document_id IN (
-      SELECT document_id FROM \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\`
-      WHERE entity_id IN UNNEST(@entities)
+      ${entityDocumentFilterSql(WAREHOUSE_TABLES, filters.graphMatch)}
     )`);
-    params.entities = filters.entities;
+    params.entities = [...new Set(filters.entities)];
   }
   if (filters.topics?.length) {
     const unionSql = topicDocumentUnionSql(filters.topics);
@@ -2429,10 +2424,9 @@ async function fetchTitleSearch({
   if (typeof filters.yearTo === "number") params.yearTo = filters.yearTo;
   if (filters.entities?.length) {
     where.push(`r.document_id IN (
-      SELECT document_id FROM \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\`
-      WHERE entity_id IN UNNEST(@entities)
+      ${entityDocumentFilterSql(WAREHOUSE_TABLES, filters.graphMatch)}
     )`);
-    params.entities = filters.entities;
+    params.entities = [...new Set(filters.entities)];
   }
   if (filters.topics?.length) {
     const unionSql = topicDocumentUnionSql(filters.topics);
@@ -2597,10 +2591,9 @@ async function fetchSemanticSearch({
   }
   if (filters.entities?.length) {
     where.push(`r.document_id IN (
-      SELECT document_id FROM \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\`
-      WHERE entity_id IN UNNEST(@entities)
+      ${entityDocumentFilterSql(WAREHOUSE_TABLES, filters.graphMatch)}
     )`);
-    params.entities = filters.entities;
+    params.entities = [...new Set(filters.entities)];
   }
   if (filters.topics?.length) {
     const unionSql = topicDocumentUnionSql(filters.topics);
@@ -2895,12 +2888,26 @@ type MentionRow = {
   agency: string | null;
   description: string | null;
   document_type: string | null;
-  chunk_id: string;
-  chunk_order: number;
-  chunk_text: string;
-  page_label: string | null;
+  doc_shard: number;
   total_count: number;
 };
+
+async function fetchMentionPassages(rows: MentionRow[], tokens: string[]) {
+  const byId = new Map<string, MentionPassage>();
+  if (!rows.length || !tokens.length) return byId;
+  const shards = [...new Set(rows.map((r) => Number(r.doc_shard)))];
+  try {
+    const passages = await query<MentionPassage>(
+      buildMentionPassagesSql(WAREHOUSE_TABLES, rows.map((r) => r.document_id)),
+      { shards, tokens },
+    );
+    for (const row of passages) byId.set(row.document_id, row);
+  } catch (error) {
+    if (!isBigQueryNotFound(error) && !isBigQueryBytesBilledExceeded(error)) throw error;
+    console.warn("[warehouse] No verified OCR passages available, returning document links");
+  }
+  return byId;
+}
 
 async function fetchMentionRows({
   whereSql,
@@ -3309,14 +3316,15 @@ export async function fetchDocumentOcrPage(
   };
 }
 
-async function loadEntityMembership(): Promise<Map<string, string[]>> {
+async function loadEntityMembership(graphMatch = false): Promise<Map<string, string[]>> {
   const index = await loadDocumentEntityGraph();
   const membership = new Map<string, string[]>();
   if (index.kind !== "ready") return membership;
   for (const [documentId, rows] of index.graph.byDocument) {
     membership.set(
       documentId,
-      rows.map((row) => row.entity_id),
+      rows.filter((row) => !graphMatch || row.confidence === "high" || row.confidence === "medium")
+        .map((row) => row.entity_id),
     );
   }
   return membership;
@@ -3450,7 +3458,7 @@ async function querySearchFacets(
           : {},
       ),
       loadEntities(),
-      loadEntityMembership(),
+      loadEntityMembership(filters.graphMatch),
       loadTopicMembership(),
     ]);
 
@@ -4394,6 +4402,12 @@ export async function applyRedactionAction(
   reviewer: string,
 ): Promise<{ updated: number }> {
   const notes = action.notes ?? null;
+  const maximumBytesBilled = readBigQueryMaximumBytesBilled();
+  const jobOptions = {
+    types: { notes: "STRING" },
+    labels: warehouseJobLabels(),
+    ...(maximumBytesBilled ? { maximumBytesBilled } : {}),
+  };
 
   // confirm_all targets every unreviewed detection on the doc.
   if (action.type === "confirm_all") {
@@ -4407,6 +4421,7 @@ export async function applyRedactionAction(
         WHERE document_id = @doc
           AND review_status = 'unreviewed'
       `,
+      ...jobOptions,
       params: { doc: documentId, reviewer, notes },
       location: "US",
     });
@@ -4434,6 +4449,7 @@ export async function applyRedactionAction(
       WHERE document_id = @doc
         AND redaction_id IN UNNEST(@ids)
     `,
+    ...jobOptions,
     params: { doc: documentId, status: newStatus, reviewer, notes, ids },
     location: "US",
   });

@@ -35,6 +35,7 @@ export function searchCacheKey(input: {
       yearFrom: filters.yearFrom ?? null,
       yearTo: filters.yearTo ?? null,
       entities: normalizeList(filters.entities),
+      graphMatch: !!filters.graphMatch,
       topics: normalizeList(filters.topics),
       confidence: normalizeList(filters.confidence),
     },

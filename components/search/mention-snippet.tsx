@@ -30,12 +30,18 @@ export function MentionSnippet({
           : `search-result-focusable ${styles.mentionCard}`
       }
     >
+      {mention.documentOnly ? (
+        <p className={styles.mentionText}>
+          Document match. No single passage was verified for these terms.
+        </p>
+      ) : (
       <p
         className={styles.mentionText}
         dangerouslySetInnerHTML={{
           __html: `“${highlightHTML(mention.excerpt, terms)}”`,
         }}
       />
+      )}
 
       <div className={styles.mentionMeta}>
         <Link

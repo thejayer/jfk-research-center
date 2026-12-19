@@ -168,6 +168,12 @@ export default async function SearchPage({
 
             <div className={styles.main}>
               <ActiveTopicChip topicLabels={response.filters.topicLabels} />
+              {filters.graphMatch && (
+                <p className="muted">
+                  Graph records with medium or high confidence for every selected entity
+                  {" "}({filters.entity.map((id) => response.filters.entityLabels[id] ?? id).join(", ")}).
+                </p>
+              )}
               <ResultHeading
                 q={q}
                 mode={effectiveMode}
@@ -224,7 +230,7 @@ export default async function SearchPage({
                       ) : null,
                     )}
                   </div>
-                  {q && (
+                  {hasSearchCriteria && (
                     <PaginationControls
                       q={q}
                       mode={effectiveMode}
