@@ -23,6 +23,7 @@ export type ParsedSearch = {
     yearFrom: number | null;
     yearTo: number | null;
     entity: string[];
+    graphMatch?: boolean;
     topic: string[];
     confidence: ConfidenceLevel[];
   };
@@ -79,6 +80,7 @@ export function parseSearchParams(
       yearFrom: singleInt(searchParams.yearFrom),
       yearTo: singleInt(searchParams.yearTo),
       entity: multi(searchParams.entity),
+      ...(searchParams.match === "graph" && multi(searchParams.entity).length ? { graphMatch: true } : {}),
       topic: multi(searchParams.topic),
       confidence: multi(searchParams.confidence) as ConfidenceLevel[],
     },
@@ -99,6 +101,7 @@ export function buildSearchUrl(
   for (const key of ["agency", "entity", "topic", "confidence"] as const) {
     for (const v of filters[key]) params.append(key, v);
   }
+  if (filters.graphMatch && filters.entity.length) params.set("match", "graph");
   if (filters.yearFrom !== null) params.set("yearFrom", String(filters.yearFrom));
   if (filters.yearTo !== null) params.set("yearTo", String(filters.yearTo));
   if (page > 1) params.set("page", String(page));

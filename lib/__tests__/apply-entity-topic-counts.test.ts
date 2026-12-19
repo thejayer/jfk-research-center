@@ -68,6 +68,7 @@ done
 echo "SHOW \$is_show DRY \$is_dry CAP \$has_cap TABLE \$table_id" >> "$LOG"
 
 if [[ "$is_show" -eq 1 ]]; then
+  if [[ -n "\${BQ_STUB_WARNING:-}" ]]; then echo "$BQ_STUB_WARNING" >&2; fi
   ident="\${table_id#*:}"
   if [[ -n "\${BQ_STUB_SHOW_FAIL:-}" ]]; then
     echo "BigQuery error in show operation: \${BQ_STUB_SHOW_FAIL}" >&2
@@ -306,11 +307,13 @@ describe("apply_entity_topic_counts.sh", () => {
       ["--sql-file", SQL_52, "--skip-if-fresh", "--apply"],
       {
         ...mtimesEnv({ countsMs: 500, entityMapMs: 200, topicMs: 100 }),
+        BQ_STUB_WARNING: "RequestsDependencyWarning: urllib3 ({}) or chardet ({})",
         BQ_STUB_DRY_RUN_BYTES: String(MIB_120),
       },
       dir,
     );
     expect(result.status).toBe(0);
+    expect(result.stderr).toContain("RequestsDependencyWarning");
     expect(result.stdout).toMatch(/skip-if-fresh:.*no-op/);
     expect(result.log).toContain("SHOW_JSON lastModifiedTime=");
     expect(result.log).toContain("show");

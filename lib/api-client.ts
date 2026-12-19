@@ -177,6 +177,7 @@ export async function fetchSearch(
     yearFrom?: number | null;
     yearTo?: number | null;
     entity?: string[];
+    graphMatch?: boolean;
     topic?: string[];
     confidence?: string[];
   } = {},
@@ -188,6 +189,7 @@ export async function fetchSearch(
   for (const k of ["agency", "entity", "topic", "confidence"] as const) {
     for (const v of filters[k] ?? []) params.append(k, v);
   }
+  if (filters.graphMatch) params.set("match", "graph");
   if (filters.yearFrom != null) params.set("yearFrom", String(filters.yearFrom));
   if (filters.yearTo != null) params.set("yearTo", String(filters.yearTo));
   if (offset > 0) params.set("offset", String(offset));
@@ -206,6 +208,7 @@ export async function fetchSearch(
           yearFrom: filters.yearFrom,
           yearTo: filters.yearTo,
           entities: filters.entity,
+          graphMatch: filters.graphMatch,
           topics: filters.topic,
           confidence: filters.confidence as ConfidenceLevel[] | undefined,
         },

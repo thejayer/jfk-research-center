@@ -39,6 +39,7 @@ export function SearchFilters({
       const next = has
         ? existing.filter((v) => v !== value)
         : [...existing, value];
+      if (key === "entity" && !next.length) sp.delete("match");
       for (const v of next) sp.append(key, v);
       router.push(`/search?${sp.toString()}`);
     },
@@ -49,6 +50,7 @@ export function SearchFilters({
     (key: FilterKey) => {
       const sp = new URLSearchParams(Array.from(params?.entries() ?? []));
       sp.delete(key);
+      if (key === "entity") sp.delete("match");
       sp.delete("page");
       router.push(`/search?${sp.toString()}`);
     },

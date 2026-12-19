@@ -121,7 +121,9 @@ export function documentMatchesFilters(
   }
   if (
     filters.entities?.length &&
-    !filters.entities.some((entityId) => document.entityIds.includes(entityId))
+    !(filters.graphMatch
+      ? filters.entities.every((id) => document.entityIds.includes(id))
+      : filters.entities.some((id) => document.entityIds.includes(id)))
   ) {
     return false;
   }

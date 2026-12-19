@@ -3149,7 +3149,9 @@ function matchesDocumentFilters(
     return false;
   }
 
-  if (filters.entities?.length && !d.entities.some((e) => filters.entities!.includes(e))) {
+  if (filters.entities?.length && !(filters.graphMatch
+    ? filters.entities.every((id) => d.entities.includes(id))
+    : filters.entities.some((id) => d.entities.includes(id)))) {
     return false;
   }
   if (filters.topics?.length && !d.topics.some((t) => filters.topics!.includes(t))) {

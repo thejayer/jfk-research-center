@@ -42,15 +42,20 @@ layers:
   That column is the fat OCR body (~100+ MiB per full scan) and used to be read
   twice per query (hit IDs + snippets). Low-confidence / OCR-only hits now come
   from `jfk_curated.search_ocr_document_tokens` (sql/33), clustered by token, so
-  `q=oswald` is a prefix range on one cluster. Document jobs select card columns
-  only — not `r.*` / `release_history`. `search_ocr_chunks` is 143 MB in a
-  single cluster block, so literal `IN` lists and even `document_id = @id`
-  still bill ~128–137 MiB. Card snippets and mention excerpts therefore
-  read `jfk_curated.search_ocr_card_excerpts` (sql/34): one 500-character
-  first-chunk window per OCR document (~1–2 MB). A full scan of that table
-  is the on-demand 10 MiB floor, not 128 MiB. The excerpt is not a
-  LIKE-over-full-body hit; cards fall back to title/description if the
-  thin table is missing.   `/api/document` OCR no longer reads
+  `q=oswald` uses exact token equality. Document jobs select card columns
+  only. Document cards use the first 500 characters in
+  `search_ocr_card_excerpts` (sql/34) as a preview. That window alone
+  cannot establish the location of a match.
+- Mention search pages candidates through the thin excerpt table, then
+  issues one additional query against `search_ocr_pages` (sql/35) for the
+  displayed IDs and their shards. It returns the first chunk per record
+  containing every indexed query token. A record with no verified passage
+  is labeled as a document match without a quotation or a page reference.
+  The cache and per-job byte cap still apply. Check both `api_search` and
+  `ssr_search` job bytes and latency after rollout. The largest added query
+  in the December 19 four-term check processed 38,740,024 bytes with 50
+  results per page. This measurement is specific to these searches.
+- `/api/document` OCR no longer reads
   `search_ocr_chunks` / `jfk_text_chunks`. First page and later pages
   come from `search_ocr_page_meta` + partitioned `search_ocr_pages`
   (sql/35). Record metadata and related cards use a per-instance records
@@ -303,7 +308,7 @@ bq query --project_id=jfk-vault --use_legacy_sql=false --dry_run --format=pretty
      FROM \`jfk-vault.jfk_curated.search_ocr_card_excerpts\`
     WHERE document_id IN ('104-10086-10152')"
 
-# After deploy, uncached Oswald snippet jobs should reference
+# After deploy, uncached document-mode Oswald snippet jobs should reference
 # search_ocr_card_excerpts (not search_ocr_chunks) and bill ~10 MiB.
 # INFORMATION_SCHEMA.JOBS_BY_PROJECT route=api_search. sql/91 query 3.
 ```

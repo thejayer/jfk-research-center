@@ -337,7 +337,8 @@ print(int(val))
 
 show_table_mtime() {
   local ident="$1"
-  local out status ms
+  local out status ms err_file
+  err_file="$(mktemp)" || return 1
   # Keep -e off for the whole probe. Not found is 11; any other failure
   # is 1. Callers must inspect the status (never `|| true` into "fresh").
   set +e
@@ -346,8 +347,15 @@ show_table_mtime() {
     --headless \
     --quiet \
     --format=json \
-    "${PROJECT}:${ident}" 2>&1)"
+    "${PROJECT}:${ident}" 2>"$err_file")"
   status=$?
+  # bq warnings can include literal {} before the JSON. Never parse stderr.
+  if [[ $status -ne 0 ]]; then
+    out="$out $(cat "$err_file")"
+  else
+    cat "$err_file" >&2
+  fi
+  rm -f -- "$err_file"
   if [[ $status -ne 0 ]]; then
     if printf '%s' "$out" | grep -qi 'not found'; then
       echo "NOT_FOUND"
