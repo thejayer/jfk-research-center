@@ -94,6 +94,7 @@ run_sql() {
 # into jfk_records + jfk_text_chunks; those sources are populated by
 # scripts/ingest_primary_sources.py into jfk_staging.
 FILES=(
+  "09b_ocr_citation_archive.sql"
   "10a_document_versions.sql"
   "10_curated_jfk_records.sql"
   "05_abbyy_to_nara_map.sql"

@@ -146,6 +146,7 @@ import {
   ocrPageMetaCache,
   type OcrPageMetaRecord,
 } from "./ocr-page-meta-cache";
+import { resolveOcrCitation } from "./ocr-citation";
 import {
   DOCUMENT_ENTITY_MAP_MAX_ROWS,
   DOCUMENT_OCR_META_MAX_ROWS,
@@ -1585,6 +1586,7 @@ async function loadWarehouseDocument(
               pageLabel: loadedPage.page_label || `chunk ${loadedPage.chunk_order}`,
               text: loadedPage.chunk_text,
               chunkOrder: loadedPage.chunk_order,
+              ...(loadedPage.source_type === "archived_ocr" && { archived: true }),
             },
           ]
         : undefined,
@@ -3130,8 +3132,9 @@ async function fetchDocumentOcrPageRow(
   documentId: string,
   shard: number,
   chunkOrder: number,
+  archived: boolean,
 ): Promise<DocumentOcrPageRow | "unavailable" | null> {
-  const pages = await fetchDocumentOcrPageRows(documentId, shard, [chunkOrder]);
+  const pages = await fetchDocumentOcrPageRows(documentId, shard, [chunkOrder], archived);
   if (pages === "unavailable") return "unavailable";
   return pages.get(chunkOrder) ?? null;
 }
@@ -3140,6 +3143,7 @@ async function fetchDocumentOcrPageRows(
   documentId: string,
   shard: number,
   chunkOrders: number[],
+  archived = false,
 ): Promise<Map<number, DocumentOcrPageRow> | "unavailable"> {
   const unique = [
     ...new Set(
@@ -3151,10 +3155,16 @@ async function fetchDocumentOcrPageRows(
   if (unique.length === 0) return new Map();
   try {
     const rows = await query<Record<string, unknown>>(
-      unique.length === 1
-        ? buildDocumentOnePageSql(WAREHOUSE_TABLES)
-        : buildDocumentPagesSql(WAREHOUSE_TABLES),
-      unique.length === 1
+      archived
+        ? `SELECT chunk_id, chunk_order, chunk_text, page_label,
+                  prev_chunk_order, next_chunk_order, 'archived_ocr' AS source_type
+           FROM \`${PROJECT}.${DATASET_CURATED}.ocr_citation_archive\`
+           WHERE document_id = @id AND doc_shard = @shard
+             AND chunk_order IN UNNEST(@chunkOrders)`
+        : unique.length === 1
+          ? buildDocumentOnePageSql(WAREHOUSE_TABLES)
+          : buildDocumentPagesSql(WAREHOUSE_TABLES),
+      !archived && unique.length === 1
         ? { id: documentId, shard, chunkOrder: unique[0] }
         : { id: documentId, shard, chunkOrders: unique },
     );
@@ -3186,15 +3196,12 @@ async function fetchDocumentOcrFirstPage(
 
 async function fetchDocumentOcrFirstPageFromMeta(
   documentId: string,
-  meta: OcrPageMetaRecord | null,
+  current: OcrPageMetaRecord | null,
   chunkOrder?: number | null,
 ): Promise<DocumentOcrFirstPage> {
-  if (!meta) return { kind: "none" };
-  ocrPageMetaCache.setPositive(documentId, meta);
-  const requested =
-    chunkOrder == null || !Number.isFinite(chunkOrder)
-      ? meta.first_chunk_order
-      : Math.trunc(chunkOrder);
+  if (!current) return { kind: "none" };
+  ocrPageMetaCache.setPositive(documentId, current);
+  const { requested, meta, archived, reserved } = resolveOcrCitation(current, chunkOrder);
   const chunkOrders = [requested];
   if (requested !== meta.last_chunk_order) {
     chunkOrders.push(meta.last_chunk_order);
@@ -3203,9 +3210,12 @@ async function fetchDocumentOcrFirstPageFromMeta(
     documentId,
     meta.doc_shard,
     chunkOrders,
+    archived,
   );
   if (pages === "unavailable") return { kind: "unavailable" };
   let page = pages.get(requested) ?? null;
+  // A missing historical citation must never display a replacement passage.
+  if (!page && reserved) return { kind: "unavailable" };
   if (!page && requested !== meta.first_chunk_order) {
     const firstPages = await fetchDocumentOcrPageRows(
       documentId,
@@ -3286,12 +3296,8 @@ export async function fetchDocumentOcrPage(
   }
   if (metaResult.kind === "none") return null;
 
-  const meta = metaResult.meta;
-  const requested =
-    chunkOrder == null || !Number.isFinite(chunkOrder)
-      ? meta.first_chunk_order
-      : Math.trunc(chunkOrder);
-  const page = await fetchDocumentOcrPageRow(id, meta.doc_shard, requested);
+  const { requested, meta, archived } = resolveOcrCitation(metaResult.meta, chunkOrder);
+  const page = await fetchDocumentOcrPageRow(id, meta.doc_shard, requested, archived);
   if (page === "unavailable") {
     return {
       documentId: meta.document_id,
@@ -3312,6 +3318,7 @@ export async function fetchDocumentOcrPage(
       pageLabel: page.page_label || `chunk ${page.chunk_order}`,
       text: page.chunk_text,
       chunkOrder: page.chunk_order,
+      ...(archived && { archived: true }),
     },
     prevChunkOrder: page.prev_chunk_order,
     nextChunkOrder: page.next_chunk_order,

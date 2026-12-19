@@ -109,8 +109,17 @@ reviewed rebuild before serving the results. Reverting Git does not restore data
 After a rebuild compare SQL/93 against the saved preview. Check the dated
 source links and open report and OCR pages. Verify both affected ABBYY
 records (104-10004-10143 and 104-10326-10014) against the selected files
-before approval. A single longer variant preserves coverage but can change
-the text underneath existing chunk links. SQL/11a records all source files
+before approval. Deploy the reader first. SQL/09b checks and saves all 11
+original pages before any source replacement. Retain this table across
+rollbacks and backups. Never recreate it from the corrected reader.
+SQL/11 verifies the original checksum and reserves positions 0–3 and 0–6
+respectively. New search links start at 4 and 7. After publication or rollback
+refresh application instances and invalidate cached responses. For each
+record check the bare document, all historical query and hash links, the
+OCR API, navigation bounds and the link back to the current transcript.
+A checksum mismatch requires investigation before another attempt.
+
+SQL/11a records all source files
 including alternate variants and multipart manifests. It does not certify
 that the linked historical PDF matches a later OCR batch.
 

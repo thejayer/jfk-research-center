@@ -68,6 +68,7 @@ export type DocumentDetail = DocumentCard & {
 };
 
 export type OcrPage = {
+  archived?: boolean;
   pageLabel: string;
   text: string;
   matchedTerms?: string[];

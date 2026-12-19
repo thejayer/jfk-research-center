@@ -111,6 +111,14 @@ begin
       *,
       'description' as source_type
     from description_fallback
+  ),
+  numbered as (
+    -- Previous editions own the original URL positions, including unchanged pages.
+    select * replace (chunk_order + case document_id
+      when '104-10004-10143' then 4
+      when '104-10326-10014' then 7
+      else 0 end as chunk_order)
+    from all_chunks
   )
   select
     concat(document_id, '-', cast(chunk_order as string), '-', source_type) as chunk_id,
@@ -123,7 +131,7 @@ begin
     page_label,
     source_type,
     abbyy_doc_id
-  from all_chunks
+  from numbered
   where length(trim(chunk_text)) > 40;
 
   create table if not exists jfk_curated.jfk_text_chunks as
@@ -131,6 +139,24 @@ begin
 
   assert (select count(*) > 0 and count(*) = count(distinct chunk_id) from _new_chunks)
     as 'Missing or duplicate transcript keys';
+  assert (
+    select count(*) = 11 and to_hex(sha256(string_agg(to_json_string(struct(
+      document_id, chunk_id, chunk_order, chunk_text, page_label, doc_shard,
+      prev_chunk_order, next_chunk_order
+    )), '\n' order by document_id, chunk_order))) = 'a45a30690334c14ad8814ec42f1fda86fb082b776b1839cf6ab272f5140c12a7'
+    from jfk_curated.ocr_citation_archive
+  ) as 'Missing or altered historical citations. Restore the verified archive before rebuilding';
+  assert (
+    select count(*) = 11
+      and countif(document_id = '104-10004-10143'
+        and abbyy_doc_id = '104-10004-10143__C06932208'
+        and chunk_order between 4 and 7) = 4
+      and countif(document_id = '104-10326-10014'
+        and abbyy_doc_id = '104-10326-10014__c06931192'
+        and chunk_order between 7 and 13) = 7
+    from _new_chunks
+    where document_id in ('104-10004-10143', '104-10326-10014')
+  ) as 'Transcript edition changed. Review citations before assigning new positions';
   begin transaction;
     truncate table jfk_curated.jfk_text_chunks;
     insert into jfk_curated.jfk_text_chunks select * from _new_chunks;

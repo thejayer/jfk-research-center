@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { DocumentDetail, DocumentOcrPageResponse, OcrPage } from "@/lib/api-types";
 import {
+  documentReaderHref,
   formatOcrReaderStatus,
   isLatestReaderLoad,
   parseOcrJumpInput,
@@ -214,7 +215,7 @@ export function OcrPageReader({
   });
   const statusLabel = formatOcrReaderStatus({
     pageLabel: page.pageLabel,
-    lastPageLabel,
+    lastPageLabel: page.archived === initialPage.archived ? lastPageLabel : null,
     chunkCount: nav.chunkCount,
     loading: status === "loading" || hideForHashDeepLink,
   });
@@ -241,6 +242,12 @@ export function OcrPageReader({
 
   return (
     <div className={styles.ocrReader}>
+      {page.archived && (
+        <p>
+          Archived transcript preserved for earlier citations.{" "}
+          <a href={documentReaderHref(doc.id)}>Open current transcript</a>
+        </p>
+      )}
       <div className={styles.ocrPager} role="navigation" aria-label="OCR pages">
         <button
           type="button"
