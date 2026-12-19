@@ -16,6 +16,7 @@
 --   'docai_ocr'   — Document AI OCR over the original release PDF, ~1,000 char
 --                   chunks with 100-char overlap (chunker in jfk_docai_ingest.py)
 --   'description' — fallback: a single chunk holding the NARA description
+--   'nara_reviewed' — visually checked NARA scans, one position per physical page
 --   'nara_ocr'    — reserved for future use if NARA ever adds an OCR layer
 --
 -- Precedence:
@@ -76,7 +77,15 @@ begin
     join jfk_curated.jfk_records r using (document_id)
     where c.document_id not in (select document_id from docs_with_abbyy)
   ),
+  reviewed_chunks as (
+    select document_id, document_id as naid, pos as chunk_order, body as chunk_text,
+           length(body) as chunk_chars, cast(length(body) / 4 as int64) as token_estimate,
+           format('p. %d', pos + 1) as page_label, cast(null as string) as abbyy_doc_id
+    from jfk_staging.nara_verified_v1 cross join unnest(pages) body with offset pos
+  ),
   docs_with_text as (
+    select document_id from reviewed_chunks
+    union distinct
     select document_id from docs_with_abbyy
     union distinct
     select distinct document_id from docai_chunks
@@ -97,6 +106,8 @@ begin
       and r.document_id not in (select document_id from docs_with_text)
   ),
   all_chunks as (
+    select *, 'nara_reviewed' as source_type from reviewed_chunks
+    union all
     select
       *,
       'abbyy_ocr' as source_type

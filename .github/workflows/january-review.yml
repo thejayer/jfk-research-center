@@ -1,0 +1,56 @@
+name: January OCR review
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Run seven OCR workers and create new BigQuery staging tables'
+        type: boolean
+        default: false
+permissions: {}
+jobs:
+  stage:
+    if: inputs.confirm && github.ref == 'refs/heads/main' && github.repository == 'thejayer/jfk-research-center' && github.actor == 'thejayer'
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Prepare isolated worker
+        run: docker build -f scripts/review.Dockerfile -t jfk-ocr .
+      - name: Download and check source files
+        run: |
+          sleep "$((SHARD * 3))"
+          python3 scripts/retry_january.py fetch "$SHARD" "$RUNNER_TEMP/pdfs"
+      - name: Read scanned pages without network or cloud credentials
+        run: |
+          chmod 755 "$RUNNER_TEMP/pdfs"
+          chmod 644 "$RUNNER_TEMP/pdfs/"*.pdf
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            --read-only --tmpfs /tmp:rw,noexec,nosuid,size=512m --memory 9g --pids-limit 128 \
+            -v "$RUNNER_TEMP/pdfs:/pdfs:ro" jfk-ocr "$SHARD" /pdfs > "$RUNNER_TEMP/pages.jsonl"
+          wc -l "$RUNNER_TEMP/pages.jsonl"
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: jfk-vault
+          workload_identity_provider: projects/690906762945/locations/global/workloadIdentityPools/github/providers/thejayer-jfk-research-center
+          service_account: jfk-deployer@jfk-vault.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: jfk-vault
+      - name: Load only a new isolated staging partition
+        run: |
+          table="jfk_staging.nara_jan2026_retry_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}_${SHARD}"
+          bq --project_id=jfk-vault --location=US load --source_format=NEWLINE_DELIMITED_JSON \
+            "$table" "$RUNNER_TEMP/pages.jsonl" \
+            'pdf_sha256:STRING,page_num:INTEGER,alt_text:STRING,alt_sha256:STRING,alt_words:INTEGER,alt_confidence:FLOAT,alt_mode:INTEGER,small:STRING,detail:STRING'

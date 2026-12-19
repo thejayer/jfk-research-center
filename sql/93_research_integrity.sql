@@ -8,7 +8,7 @@ with expected_pages as (
          lag(chunk_order) over w as prev_chunk_order,
          lead(chunk_order) over w as next_chunk_order
   from jfk_curated.jfk_text_chunks
-  where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source')
+  where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source', 'nara_reviewed')
   window w as (partition by document_id order by chunk_order, chunk_id)
 ),
 actual_pages as (

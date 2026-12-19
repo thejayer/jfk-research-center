@@ -44,7 +44,7 @@ begin
     select *,
       row_number() over (partition by naid order by release_order asc) as manifest_rn
     from _versions_ordered
-    where source_kind = 'manifest'
+    where source_kind in ('manifest', 'nara-reviewed')
   ),
   metadata_row as (
     select * from manifest_ranked where manifest_rn = 1
