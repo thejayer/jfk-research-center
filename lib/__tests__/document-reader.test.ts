@@ -376,3 +376,13 @@ it("does not infer the release year of an undated transcript from the NARA direc
   expect(links[0].label).toBe("NARA scan (PDF)");
   expect(links[0].note).toContain("unverified");
 });
+
+it("distinguishes scan-only records from checked transcripts", () => {
+  const sourceUrl = "https://www.archives.gov/files/research/jfk/releases/2025/0318/179-10003-10016.PDF";
+  const [scan] = documentSourceLinks({
+    sourceUrl,
+    releaseHistory: [{ releaseSet: "unassigned", isOcrSource: false }],
+  });
+  expect(scan.label).toBe("NARA scan (PDF)");
+  expect(scan.note).toContain("No checked transcript");
+});
