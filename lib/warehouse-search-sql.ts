@@ -370,10 +370,7 @@ export function buildMentionSearchSql(
               CAST(NULL AS STRING) AS agency,
               CAST(NULL AS STRING) AS description,
               CAST(NULL AS STRING) AS document_type,
-              CAST(NULL AS STRING) AS chunk_id,
-              CAST(NULL AS INT64) AS chunk_order,
-              CAST(NULL AS STRING) AS chunk_text,
-              CAST(NULL AS STRING) AS page_label,
+              CAST(NULL AS INT64) AS doc_shard,
               CAST(0 AS INT64) AS total_count
          WHERE FALSE`;
   }

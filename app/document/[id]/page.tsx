@@ -190,7 +190,12 @@ export default async function DocumentPage({
         </div>
       )}
 
-      <DocumentReaderProvider initialPage={data.document.ocrPages?.[0] ?? null}>
+      <DocumentReaderProvider
+        key={`${data.document.id}:${data.document.ocrPages?.[0]?.chunkOrder ?? "preview"}`}
+        initialPage={data.document.ocrPages?.[0] ?? null}
+        record={{ id: data.document.id, title: data.document.title }}
+        entities={data.relatedEntities}
+      >
       <div className={styles.workspaceGrid}>
         <div className={styles.readerStack}>
           {preview ? (

@@ -1561,7 +1561,7 @@ async function loadWarehouseDocument(
       documentTitle: recordDisplayTitle(doc),
       documentHref: documentReaderHref(canonicalId, loadedPage.chunk_order),
       excerpt: truncateAround(loadedPage.chunk_text, aliases, 280),
-      matchedTerms: aliases.slice(0, 3),
+      matchedTerms: aliases.filter((alias) => textContainsAlias(loadedPage.chunk_text, [alias])).slice(0, 3),
       confidence: asConfidenceLevel(m.confidence),
       source: "ocr",
       pageLabel: loadedPage.page_label,
