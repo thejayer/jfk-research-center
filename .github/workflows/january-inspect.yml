@@ -1,15 +1,26 @@
 name: January source inspection
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/jfk-january-staging]
+  pull_request:
     paths:
-      - scripts/inspect_january.py
-      - .github/workflows/january-inspect.yml
+      - "scripts/*january*.py"
+      - "scripts/january.Dockerfile"
+      - "data/nara/january-candidates.json"
+      - ".github/workflows/january-*.yml"
 permissions:
   contents: read
 jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 scripts/test_ocr_january.py
   inspect:
+    if: github.event_name == 'workflow_dispatch'
+    needs: offline
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
