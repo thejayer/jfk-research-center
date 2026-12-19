@@ -28,7 +28,7 @@ export function mastheadReleaseNote(
 }
 
 export function ocrCoverageSentence(manifest: CorpusCoverageStats): string {
-  return `Full-text OCR covers ${formatNumber(manifest.recordsWithOcr)} of ${formatNumber(manifest.totalRecords)} indexed records (the ABBYY subset).`;
+  return `Searchable text is available for ${formatNumber(manifest.recordsWithOcr)} of ${formatNumber(manifest.totalRecords)} indexed records.`;
 }
 
 export function ocrSearchLimitationSentence(
@@ -59,7 +59,7 @@ export function searchEmptyBody({
   manifest: CorpusCoverageStats;
 }): string {
   if (!hasQuery) {
-    return `${ocrCoverageSentence(manifest)} Passage and mention search only run against that OCR subset.`;
+    return `${ocrCoverageSentence(manifest)} Passage and mention searches cover those records.`;
   }
   if (mode === "mention" || mode === "semantic") {
     return mentionSearchCoverageSentence(manifest);

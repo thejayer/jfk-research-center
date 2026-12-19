@@ -12,8 +12,9 @@ export function resolveOcrCitation(current: OcrPageMetaRecord, order?: number | 
     ? current.first_chunk_order
     : Math.trunc(order);
   const count = originalCounts.get(current.document_id) ?? 0;
-  const reserved = requested >= 0 && requested < count;
-  const archived = reserved && current.first_chunk_order >= count;
+  // Both editions own their URLs, even while one is offline after rollback.
+  const reserved = requested >= 0 && requested < 2 * count;
+  const archived = reserved && requested < count && current.first_chunk_order >= count;
   const meta = archived
     ? { ...current, first_chunk_order: 0, last_chunk_order: count - 1, chunk_count: count }
     : current;

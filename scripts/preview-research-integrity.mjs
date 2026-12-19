@@ -40,6 +40,7 @@ const steps = {
   candidate_chunks: "select * from rebuilt union all " +
     between(reports, "source_type, abbyy_doc_id\n)", "where not exists"),
   candidate_meta: between(sql("35_search_ocr_pages"), "cluster by document_id\nas\n"),
+  candidate_pages: between(sql("35_search_ocr_pages"), "options (require_partition_filter = true)\nas\n"),
   candidate_cards: between(sql("34_search_ocr_card_excerpts"), "excerpts`\nas\n"),
   candidate_tokens: between(sql("33_search_ocr_access"), "cluster by token\nas\n"),
 };
@@ -49,6 +50,7 @@ const summary = sql("93_research_integrity").trim().replace(/^with /i, "")
   .replaceAll("jfk_curated.document_versions", "candidate_versions")
   .replaceAll("jfk_curated.jfk_text_chunks", "candidate_chunks")
   .replaceAll("jfk_curated.search_ocr_page_meta", "candidate_meta")
+  .replaceAll("jfk_curated.search_ocr_pages", "candidate_pages")
   .replaceAll("jfk_curated.search_ocr_card_excerpts", "candidate_cards")
   .replaceAll("jfk_curated.search_ocr_document_tokens", "candidate_tokens");
 const query = "with " + Object.entries(steps)

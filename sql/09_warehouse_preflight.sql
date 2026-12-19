@@ -13,6 +13,29 @@ abbyy as (
   left join jfk_staging.abbyy_text_chunks c using (abbyy_doc_id)
   group by 1, 2, 3
 ),
+-- Check the actual winning editions before SQL/10 replaces records. Each
+-- fingerprint includes the source ID, public position, label and full text.
+-- A changed edition needs a new citation mapping before it can be published.
+winners as (
+  select document_id, abbyy_doc_id
+  from abbyy
+  where document_id in ('104-10004-10143', '104-10326-10014') and usable > 0
+  qualify row_number() over (
+    partition by document_id order by usable desc, abbyy_doc_id
+  ) = 1
+),
+replacement_pages as (
+  select w.document_id, w.abbyy_doc_id,
+         c.chunk_order + if(w.document_id = '104-10004-10143', 4, 7) as chunk_order,
+         c.page_label, c.chunk_text
+  from winners w join jfk_staging.abbyy_text_chunks c using (abbyy_doc_id)
+  where length(trim(c.chunk_text)) > 40
+),
+report_pages as (
+  select doc_id as document_id, cast(null as string) as abbyy_doc_id,
+         chunk_order, nullif(section_label, '') as page_label, chunk_text
+  from jfk_staging.primary_source_chunks
+),
 docai as (
   select document_id, min(release_set) as release_set,
          count(distinct release_set) as releases, count(distinct gcs_pdf_uri) as files
@@ -53,6 +76,12 @@ missing_transcripts as (
 ),
 checks as (
   select
+    (select to_hex(sha256(string_agg(to_json_string(struct(document_id, abbyy_doc_id, chunk_order, page_label, chunk_text)), '\n' order by document_id, chunk_order)))
+      from replacement_pages) is distinct from
+      '196ae73447baca042b578d0ebff82b0417e317b6f4973f95d15a6fc689fd3283' as changed_replacements,
+    (select to_hex(sha256(string_agg(to_json_string(struct(document_id, abbyy_doc_id, chunk_order, page_label, chunk_text)), '\n' order by document_id, chunk_order)))
+      from report_pages) is distinct from
+      '8a0d1ad82d6afc98fb455c65db84d1c0b4f678656b35b80535f489357f2c5152' as changed_reports,
     (select count(*) from manifest) as manifest_versions,
     (select count(distinct document_id) from abbyy) as abbyy_records,
     (select count(*) from docai_text) as docai_records,
@@ -79,6 +108,7 @@ checks as (
 )
 select if(
   manifest_versions > 0 and abbyy_records > 0 and docai_records > 0 and primary_reports > 0
+  and not changed_replacements and not changed_reports
   and lost_versions + lost_transcripts + bad_manifest + bad_abbyy + bad_docai + bad_reports + lost_reports = 0,
   'ready', error(concat('Warehouse preflight failed: ', to_json_string(c)))
 ) as status, c.*

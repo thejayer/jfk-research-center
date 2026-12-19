@@ -102,6 +102,7 @@ FILES=(
   "11_curated_jfk_text_chunks.sql"
   "13_curated_jfk_document_entity_map.sql"
   "18_primary_sources.sql"
+  "32_entity_cooccurrence.sql"
   "11a_document_source_files.sql"
   "33_search_ocr_access.sql"
   "34_search_ocr_card_excerpts.sql"

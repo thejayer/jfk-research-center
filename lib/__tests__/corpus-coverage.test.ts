@@ -41,7 +41,7 @@ describe("corpus coverage copy", () => {
 
   it("states OCR coverage as a fraction of the same indexed-record count", () => {
     expect(ocrCoverageSentence(liveLike)).toBe(
-      "Full-text OCR covers 2,165 of 37,141 indexed records (the ABBYY subset).",
+      "Searchable text is available for 2,165 of 37,141 indexed records.",
     );
     expect(ocrSearchLimitationSentence(liveLike)).toContain("2,165");
     expect(ocrSearchLimitationSentence(liveLike)).toMatch(
@@ -54,7 +54,7 @@ describe("corpus coverage copy", () => {
 
   it("keeps search empty-state and mode chrome on the same numbers", () => {
     expect(searchEmptyBody({ hasQuery: false, mode: "document", manifest: liveLike })).toBe(
-      "Full-text OCR covers 2,165 of 37,141 indexed records (the ABBYY subset). Passage and mention search only run against that OCR subset.",
+      "Searchable text is available for 2,165 of 37,141 indexed records. Passage and mention searches cover those records.",
     );
     expect(
       searchEmptyBody({ hasQuery: true, mode: "mention", manifest: liveLike }),
@@ -90,7 +90,7 @@ describe("corpus coverage copy", () => {
       recordsWithOcr: 7,
     };
     expect(ocrCoverageSentence(other)).toBe(
-      "Full-text OCR covers 7 of 99 indexed records (the ABBYY subset).",
+      "Searchable text is available for 7 of 99 indexed records.",
     );
     expect(ocrCoverageSentence(other)).not.toContain("2,162");
     expect(ocrCoverageSentence(other)).not.toContain("2,176");

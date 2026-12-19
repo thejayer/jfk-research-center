@@ -117,7 +117,13 @@ respectively. New search links start at 4 and 7. After publication or rollback
 refresh application instances and invalidate cached responses. For each
 record check the bare document, all historical query and hash links, the
 OCR API, navigation bounds and the link back to the current transcript.
-A checksum mismatch requires investigation before another attempt.
+SQL/09 also pins the corrected editions and the three standalone reports
+by position, source ID, label and text. If a chapter is missing or a file
+changes, inspect the differences and preserve published links before
+assigning an edition. Never replace a digest just to unblock a rebuild.
+SQL/93 checks actual page keys, navigation, labels, shards and bounds
+against the curated chunks. It does not compare the full text. SQL/32
+refreshes graph counts after dates and entity mappings are rebuilt.
 
 SQL/11a records all source files
 including alternate variants and multipart manifests. It does not certify

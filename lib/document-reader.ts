@@ -38,12 +38,12 @@ export function requestedReaderChunk(
   };
 }
 
-/** Hide the SSR first page only while a hash-only target is still in flight. */
+/** A failed location request must not reveal text from another edition. */
 export function shouldHideOcrForHashDeepLink(input: {
   hideUntilLoad: boolean;
-  settled: boolean;
+  status: "idle" | "loading" | "error";
 }): boolean {
-  return input.hideUntilLoad && !input.settled;
+  return input.hideUntilLoad && input.status !== "idle";
 }
 
 /** Ignore OCR responses that finished after a newer page turn started. */

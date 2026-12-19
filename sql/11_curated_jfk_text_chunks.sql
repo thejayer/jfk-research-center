@@ -148,6 +148,8 @@ begin
   ) as 'Missing or altered historical citations. Restore the verified archive before rebuilding';
   assert (
     select count(*) = 11
+      and to_hex(sha256(string_agg(to_json_string(struct(document_id, abbyy_doc_id, chunk_order, page_label, chunk_text)), '\n' order by document_id, chunk_order)))
+        = '196ae73447baca042b578d0ebff82b0417e317b6f4973f95d15a6fc689fd3283'
       and countif(document_id = '104-10004-10143'
         and abbyy_doc_id = '104-10004-10143__C06932208'
         and chunk_order between 4 and 7) = 4

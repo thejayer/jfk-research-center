@@ -13,7 +13,7 @@ import { mentionsOnPage } from "@/lib/reader-mentions";
 type DocumentReaderState = {
   currentPage: OcrPage | null;
   pageMentions: MentionExcerpt[] | null;
-  setCurrentPage: (page: OcrPage) => void;
+  setCurrentPage: (page: OcrPage | null) => void;
 };
 
 const DocumentReaderContext = createContext<DocumentReaderState | null>(null);
@@ -35,7 +35,8 @@ export function DocumentReaderProvider({
       currentPage,
       setCurrentPage,
       // On the initial chunk retain the original warehouse confidence.
-      pageMentions: currentPage && currentPage.chunkOrder !== initialPage?.chunkOrder
+      pageMentions: !currentPage && initialPage ? []
+        : currentPage && currentPage.chunkOrder !== initialPage?.chunkOrder
         ? (record && entities ? mentionsOnPage(record, entities, currentPage) : [])
         : null,
     }),

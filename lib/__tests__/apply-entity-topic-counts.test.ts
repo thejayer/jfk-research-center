@@ -635,7 +635,9 @@ describe("warehouse rebuild boundaries", () => {
     expect(result.stdout).toContain("safe.parse_date('%Y-%m-%d'");
     expect(result.stdout).toContain("order by count(distinct c.chunk_order) desc");
     expect(result.stdout.match(/'abbyy_ocr', 'docai_ocr', 'primary_source'/g))
-      .toHaveLength(4);
+      .toHaveLength(5);
+    expect(result.stdout).toContain("from candidate_pages");
+    expect(result.stdout).toContain("full join actual_pages");
     expect(result.stdout.trim().split(";")).toHaveLength(2);
   });
 
@@ -646,6 +648,7 @@ describe("warehouse rebuild boundaries", () => {
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toContain("Plan only");
     expect(result.stdout).toContain("11a_document_source_files.sql");
+    expect(result.stdout).toMatch(/13_curated_jfk_document_entity_map\.sql[\s\S]*32_entity_cooccurrence\.sql/);
     expect(result.log).toBe("");
   });
 
@@ -675,6 +678,7 @@ describe("warehouse rebuild boundaries", () => {
     expect(check.log.match(/ARGS query/g)).toHaveLength(1);
     expect(check.log).toContain("--maximum_bytes_billed=268435456");
     expect(check.log).toContain("Warehouse preflight failed");
+    expect(check.log).toContain("not changed_replacements and not changed_reports");
     expect(check.log).not.toMatch(/\b(create|insert|update|delete|drop|truncate|merge)\b/i);
     const failed = runBash(REBUILD_SH, ["--apply", "--project", "jfk-vault"],
       { BQ_STUB_FAIL_REAL: "9" }, dir);

@@ -123,8 +123,8 @@ export function OcrPageReader({
         prefetch(data.nextChunkOrder);
       } catch {
         if (!isLatestReaderLoad(generation, loadGenRef.current)) return;
+        // A location load owns the URL already. Keep unrelated text hidden on failure.
         setStatus("error");
-        setHashPending(false);
       }
     },
     [applyPage, doc.id, prefetch],
@@ -157,16 +157,21 @@ export function OcrPageReader({
 
   useEffect(() => {
     const applyLocation = () => {
-      const { chunk: requested, hashOnly } = requestedReaderChunk(
+      const { chunk: requested } = requestedReaderChunk(
         window.location.search,
         window.location.hash,
       );
       document.documentElement.removeAttribute("data-ocr-deeplink");
       if (requested == null || requested === pageOrderRef.current) {
+        // Back/forward may return to the displayed page while another fetch is in flight.
+        ++loadGenRef.current;
+        setStatus("idle");
+        setCurrentPage?.(cacheRef.current.get(pageOrderRef.current ?? -1)?.page ?? initialPage);
         setHashPending(false);
         return;
       }
-      setHashPending(hashOnly);
+      setCurrentPage?.(null);
+      setHashPending(true);
       void loadChunk(requested, true);
     };
     applyLocation();
@@ -176,7 +181,7 @@ export function OcrPageReader({
       window.removeEventListener("hashchange", applyLocation);
       window.removeEventListener("popstate", applyLocation);
     };
-  }, [loadChunk]);
+  }, [loadChunk, initialPage, setCurrentPage]);
 
   useEffect(() => {
     function isTyping(el: EventTarget | null): boolean {
@@ -188,7 +193,7 @@ export function OcrPageReader({
     function onKey(event: KeyboardEvent) {
       if (isTyping(event.target)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (statusRef.current === "loading") return;
+      if (hashPending || statusRef.current === "loading") return;
       if (event.key === "ArrowLeft" || event.key === "k" || event.key === "K") {
         if (nav.prevChunkOrder != null) {
           event.preventDefault();
@@ -204,14 +209,14 @@ export function OcrPageReader({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [loadChunk, nav.nextChunkOrder, nav.prevChunkOrder]);
+  }, [hashPending, loadChunk, nav.nextChunkOrder, nav.prevChunkOrder]);
 
   const currentOrder = page.chunkOrder;
   const canPrev = nav.prevChunkOrder != null;
   const canNext = nav.nextChunkOrder != null;
   const hideForHashDeepLink = shouldHideOcrForHashDeepLink({
     hideUntilLoad: hashPending,
-    settled: status !== "loading",
+    status,
   });
   const statusLabel = formatOcrReaderStatus({
     pageLabel: page.pageLabel,
@@ -238,6 +243,19 @@ export function OcrPageReader({
       return;
     }
     void loadChunk(parsed.order, true);
+  }
+
+  if (hideForHashDeepLink) {
+    return (
+      <div className={styles.ocrReader} role="status">
+        {status === "error" ? (
+          <p>
+            The cited passage is unavailable.{" "}
+            <a href={documentReaderHref(doc.id)}>Open current transcript</a>
+          </p>
+        ) : "Opening the linked page…"}
+      </div>
+    );
   }
 
   return (
@@ -345,16 +363,12 @@ export function OcrPageReader({
         id={currentOrder != null ? `chunk-${currentOrder}` : "ocr-page"}
         className={`ocr-chunk ocr-pending-deeplink ${styles.ocrFullPage}`}
       >
-        {hideForHashDeepLink ? (
-          <p className={styles.ocrFullPageText}>Opening the linked page…</p>
-        ) : (
-          <p
-            className={styles.ocrFullPageText}
-            dangerouslySetInnerHTML={{
-              __html: highlightHTML(page.text, terms),
-            }}
-          />
-        )}
+        <p
+          className={styles.ocrFullPageText}
+          dangerouslySetInnerHTML={{
+            __html: highlightHTML(page.text, terms),
+          }}
+        />
         {currentOrder != null && (
           <div className={`muted ${styles.ocrChunkMeta}`}>
             <span>

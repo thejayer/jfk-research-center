@@ -79,15 +79,18 @@ describe("requestedReaderChunk", () => {
 });
 
 describe("hash-pending reveal and load races", () => {
-  it("hides the SSR first page only while a hash-only fetch is in flight", () => {
+  it("keeps unrelated text hidden after a failed hash fetch but allows ordinary paging errors", () => {
     expect(
-      shouldHideOcrForHashDeepLink({ hideUntilLoad: true, settled: false }),
+      shouldHideOcrForHashDeepLink({ hideUntilLoad: true, status: "loading" }),
     ).toBe(true);
     expect(
-      shouldHideOcrForHashDeepLink({ hideUntilLoad: true, settled: true }),
+      shouldHideOcrForHashDeepLink({ hideUntilLoad: true, status: "error" }),
+    ).toBe(true);
+    expect(
+      shouldHideOcrForHashDeepLink({ hideUntilLoad: true, status: "idle" }),
     ).toBe(false);
     expect(
-      shouldHideOcrForHashDeepLink({ hideUntilLoad: false, settled: false }),
+      shouldHideOcrForHashDeepLink({ hideUntilLoad: false, status: "error" }),
     ).toBe(false);
   });
 
@@ -134,7 +137,7 @@ describe("document page fetch alignment", () => {
     expect(source).not.toMatch(/doc\.pageCount \? formatNumber\(doc\.pageCount\)/);
   });
 
-  it("the reader clears hash-pending on apply and on error, and ignores stale loads", () => {
+  it("the reader hides citation controls during a location failure and ignores stale loads", () => {
     const source = readFileSync(
       new URL("../../components/documents/ocr-page-reader.tsx", import.meta.url),
       "utf8",
@@ -143,6 +146,8 @@ describe("document page fetch alignment", () => {
     expect(source).toContain("isLatestReaderLoad(generation, loadGenRef.current)");
     expect(source).toContain("requestedReaderChunk(");
     expect(source).toContain("shouldHideOcrForHashDeepLink");
+    expect(source).toMatch(/if \(hideForHashDeepLink\)[\s\S]*The cited passage is unavailable[\s\S]*<ChunkActions/);
+    expect(source).not.toMatch(/setStatus\("error"\);\s*setHashPending\(false\)/);
   });
 });
 

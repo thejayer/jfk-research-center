@@ -3214,7 +3214,7 @@ async function fetchDocumentOcrFirstPageFromMeta(
   );
   if (pages === "unavailable") return { kind: "unavailable" };
   let page = pages.get(requested) ?? null;
-  // A missing historical citation must never display a replacement passage.
+  // A missing citation in either edition must never display a different passage.
   if (!page && reserved) return { kind: "unavailable" };
   if (!page && requested !== meta.first_chunk_order) {
     const firstPages = await fetchDocumentOcrPageRows(

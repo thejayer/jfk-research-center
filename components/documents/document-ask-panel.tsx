@@ -28,7 +28,7 @@ export function DocumentAskPanel({
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<DocumentAskAnswer | null>(null);
   const readerState = useDocumentReaderState();
-  const loadedPage = readerState?.currentPage ?? doc.ocrPages?.[0] ?? null;
+  const loadedPage = readerState ? readerState.currentPage : doc.ocrPages?.[0] ?? null;
   const activeMentions = readerState?.pageMentions ?? mentions;
   const ocrMentions = useMemo(
     () =>
