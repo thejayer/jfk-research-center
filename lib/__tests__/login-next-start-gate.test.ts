@@ -237,6 +237,9 @@ describe("login gate against next start (production build)", { timeout: 45_000 }
     const page = await html.text();
     expect(page).toContain("Public preview");
     expect(page).toContain("Sign in to read the full record");
+    expect(page).toContain("OCR excerpt");
+    expect(page).not.toMatch(/id="(?:mention-)?chunk-\d+"/);
+    expect(page).not.toContain("Entity anchors on this loaded page");
 
     const ocr = await request(`/api/document/${DOC_ID}/ocr`);
     expect(ocr.status).toBe(401);
@@ -288,6 +291,8 @@ describe("login gate against next start (production build)", { timeout: 45_000 }
     const page = await html.text();
     expect(page).not.toContain("Public preview");
     expect(page).toContain("OCR reader");
+    expect(page).toContain('id="chunk-1"');
+    expect(page).toContain("p. 21");
     expect(page).toMatch(/Oswald/);
 
     const ocr = await request(`/api/document/${DOC_ID}/ocr`, { cookie });

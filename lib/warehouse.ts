@@ -3247,7 +3247,7 @@ function mockDocumentOcrPage(id: string, chunkOrder?: number | null): DocumentOc
   return {
     documentId: mock.document.id,
     page: {
-      pageLabel: "p. 1",
+      pageLabel: mock.document.ocrPages?.[0]?.pageLabel ?? "p. 1",
       text,
       chunkOrder: order,
     },
