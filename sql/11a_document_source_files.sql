@@ -35,11 +35,10 @@ select d.doc_id, 'primary-source', 'primary_source', null, null, null, null,
                where t.document_id = d.doc_id and t.source_type = 'primary_source')
 from jfk_staging.primary_source_docs d
 union all
-select document_id, 'unassigned', 'nara-reviewed', file_name, null, null,
-       date_as_printed, pdf_url, null, null, null, array_length(pages) > 0
-from jfk_staging.nara_verified_v2 r
-where exists (
-  select 1 from jfk_curated.document_versions v
-  where v.document_id = r.document_id and v.source_kind = 'nara-reviewed'
-    and v.pdf_url = r.pdf_url
-);
+select r.document_id, 'unassigned', 'nara-reviewed', r.file_name, null, null,
+       r.date_as_printed, r.pdf_url, null, null, null,
+       v.is_ocr_source and array_length(r.pages) = r.pdf_pages
+from jfk_staging.nara_verified_v3 r
+join jfk_curated.document_versions v
+  on v.document_id = r.document_id and v.source_kind = 'nara-reviewed'
+ and v.release_set = 'unassigned' and v.pdf_url = r.pdf_url;

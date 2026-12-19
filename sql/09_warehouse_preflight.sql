@@ -57,7 +57,7 @@ reports as (
   group by 1, 2
 ),
 reviewed as (
-  select * from jfk_staging.nara_verified_v2
+  select * from jfk_staging.nara_verified_v3
 ),
 versions as (
   select document_id, 'unassigned' as release_set from reviewed
@@ -83,9 +83,10 @@ missing_transcripts as (
 checks as (
   select
     (select count(*) != 11 or count(distinct document_id) != 11
-       or countif(array_length(pages) not in (0, pdf_pages) or pdf_pages <= 0) > 0
+       or sum(array_length(pages)) != 109
+       or countif(array_length(pages) != pdf_pages or pdf_pages <= 0) > 0
        or to_hex(sha256(string_agg(to_json_string(r), '\n' order by document_id)))
-         is distinct from 'cfe34b4839f6426567e4212c4bdffbd3a37f086d3847140f80336519899c51aa'
+         is distinct from 'fea7cef660e49f5e1c9e28ac03307bb0ae3c0b640c29c1123122424550a4e630'
      from reviewed r) as changed_reviewed,
     (select count(*) from reviewed where document_id in (
        select document_id from manifest union all select document_id from reports
