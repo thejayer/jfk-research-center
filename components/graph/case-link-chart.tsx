@@ -63,9 +63,11 @@ export function CaseLinkChart({
   initialUrlState?: CaseLinkChartUrlState;
 }) {
   const [graph, setGraph] = useState(initial);
-  const [yearFrom, setYearFrom] = useState(initial.appliedRange.yearFrom);
-  const [yearTo, setYearTo] = useState(initial.appliedRange.yearTo);
+  const [draft, setDraft] = useState<CooccurrenceGraph["appliedRange"] | null>(null);
+  const { yearFrom, yearTo } = draft ?? graph.appliedRange;
   const [loading, setLoading] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const { yearFrom: appliedFrom, yearTo: appliedTo } = graph.appliedRange;
   const [activeTypes, setActiveTypes] = useState<CooccurrenceNode["type"][]>(
     () =>
       initialUrlState.types?.filter((type) => allTypeValues.includes(type)) ??
@@ -209,8 +211,8 @@ export function CaseLinkChart({
       activeTypes.length === allTypeValues.length ? undefined : activeTypes;
     const selectedPath = pathStartId || pathEndId;
     const state = {
-      yearFrom: yearFrom === initial.yearBounds.min ? undefined : yearFrom,
-      yearTo: yearTo === initial.yearBounds.max ? undefined : yearTo,
+      yearFrom: appliedFrom === initial.yearBounds.min ? undefined : appliedFrom,
+      yearTo: appliedTo === initial.yearBounds.max ? undefined : appliedTo,
       types: selectedTypes,
       node:
         !selectedPath &&
@@ -239,8 +241,8 @@ export function CaseLinkChart({
     pathStartId,
     selectedLinkId,
     selectedNodeId,
-    yearFrom,
-    yearTo,
+    appliedFrom,
+    appliedTo,
   ]);
 
   const selectedNode = useMemo(
@@ -279,12 +281,14 @@ export function CaseLinkChart({
   }, [chart.links, focusedNodeId, pathNodeIds, selectedLink]);
 
   const commit = useCallback(
-    async (nextFrom: number, nextTo: number) => {
-      const lo = Math.min(nextFrom, nextTo);
-      const hi = Math.max(nextFrom, nextTo);
+    async () => {
+      if (!draft) return;
+      const lo = Math.min(draft.yearFrom, draft.yearTo);
+      const hi = Math.max(draft.yearFrom, draft.yearTo);
       const requestId = latestRequestIdRef.current + 1;
       latestRequestIdRef.current = requestId;
       setLoading(true);
+      setRefreshFailed(false);
       try {
         const res = await fetch(`/api/graph?yearFrom=${lo}&yearTo=${hi}`, {
           cache: "no-store",
@@ -297,14 +301,18 @@ export function CaseLinkChart({
           setGraph(data);
         }
       } catch (err) {
+        if (latestRequestIdRef.current !== requestId) return;
+        setRefreshFailed(true);
         console.error("Graph refetch failed:", err);
       } finally {
         if (latestRequestIdRef.current === requestId) {
+          // Discard only the submitted draft. The next drag may already be underway.
+          setDraft((current) => current === draft ? null : current);
           setLoading(false);
         }
       }
     },
-    [],
+    [draft],
   );
 
   const toggleType = (type: CooccurrenceNode["type"]) => {
@@ -411,10 +419,10 @@ export function CaseLinkChart({
               max={max}
               step={1}
               value={yearFrom}
-              onChange={(event) => setYearFrom(parseInt(event.target.value, 10))}
-              onMouseUp={() => commit(yearFrom, yearTo)}
-              onTouchEnd={() => commit(yearFrom, yearTo)}
-              onKeyUp={() => commit(yearFrom, yearTo)}
+              onChange={(event) => setDraft({ yearFrom: event.target.valueAsNumber, yearTo })}
+              onMouseUp={commit}
+              onTouchEnd={commit}
+              onKeyUp={commit}
             />
             <input
               type="range"
@@ -423,10 +431,10 @@ export function CaseLinkChart({
               max={max}
               step={1}
               value={yearTo}
-              onChange={(event) => setYearTo(parseInt(event.target.value, 10))}
-              onMouseUp={() => commit(yearFrom, yearTo)}
-              onTouchEnd={() => commit(yearFrom, yearTo)}
-              onKeyUp={() => commit(yearFrom, yearTo)}
+              onChange={(event) => setDraft({ yearFrom, yearTo: event.target.valueAsNumber })}
+              onMouseUp={commit}
+              onTouchEnd={commit}
+              onKeyUp={commit}
             />
           </div>
         </div>
@@ -458,7 +466,10 @@ export function CaseLinkChart({
         <div className="case-link-stats" aria-live="polite">
           <strong>{layout.nodes.length}</strong> cards
           <span>{layout.links.length} labeled links</span>
-          {loading ? <span>Refreshing...</span> : null}
+          {loading ? <span role="status">Refreshing. Showing {appliedFrom}–{appliedTo}.</span> : null}
+          {refreshFailed && (
+            <span role="alert">Could not update dates. Showing {appliedFrom}–{appliedTo}.</span>
+          )}
         </div>
 
         <section
@@ -876,7 +887,7 @@ export function CaseLinkChart({
                       : "Open entity"}
                 </Link>
                 {selectedNode.searchHref ? (
-                  <Link href={selectedNode.searchHref}>Search mentions</Link>
+                  <Link href={selectedNode.searchHref}>Search records</Link>
                 ) : null}
                 {selectedNode.sourceUrl ? (
                   <a

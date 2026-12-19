@@ -89,7 +89,7 @@ export function buildCaseLinkChart(
       ...node,
       href: node.href ?? `/entity/${encodeURIComponent(node.id)}`,
       searchHref:
-        node.searchHref === undefined ? entitySearchHref(node.id) : node.searchHref,
+        node.searchHref === undefined ? entitySearchHref([node.id], graph.appliedRange) : node.searchHref,
       typeLabel: node.typeLabel ?? entityTypeLabel(node.type),
       rank: index + 1,
     };
@@ -101,7 +101,7 @@ export function buildCaseLinkChart(
     return {
       ...link,
       id: `${link.source}--${link.target}`,
-      href: link.href ?? pairSearchHref(link),
+      href: link.href ?? entitySearchHref([link.source, link.target], graph.appliedRange),
       label:
         link.label ??
         `${link.count.toLocaleString()} shared record${
@@ -243,17 +243,14 @@ function entityTypeLabel(type: CooccurrenceNode["type"]): string {
   }
 }
 
-function entitySearchHref(entityId: string): string {
+function entitySearchHref(
+  ids: string[],
+  range: CooccurrenceGraph["appliedRange"],
+): string {
   const params = new URLSearchParams();
-  params.set("mode", "mention");
-  params.append("entity", entityId);
-  return `/search?${params.toString()}`;
-}
-
-function pairSearchHref(link: CooccurrenceLink): string {
-  const params = new URLSearchParams();
-  params.set("mode", "mention");
-  params.append("entity", link.source);
-  params.append("entity", link.target);
+  for (const id of ids) params.append("entity", id);
+  params.set("match", "graph");
+  params.set("yearFrom", String(range.yearFrom));
+  params.set("yearTo", String(range.yearTo));
   return `/search?${params.toString()}`;
 }

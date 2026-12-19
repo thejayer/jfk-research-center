@@ -143,6 +143,12 @@ jobs:
             --set-secrets="^|^JFK_API_KEYS=jfk-api-keys:latest|ADMIN_TOKEN=jfk-admin-token:latest|ADMIN_SESSION_SECRET=jfk-admin-session-secret:latest" \
             --quiet
 
+      - name: Check public research pages
+        # An external availability failure should warn without retrying the deploy.
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node scripts/check-research-pages.mjs
+
   axe:
     needs: typecheck
     runs-on: ubuntu-24.04

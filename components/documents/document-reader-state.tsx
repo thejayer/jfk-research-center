@@ -7,10 +7,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { OcrPage } from "@/lib/api-types";
+import type { DocumentCard, EntityCard, MentionExcerpt, OcrPage } from "@/lib/api-types";
+import { mentionsOnPage } from "@/lib/reader-mentions";
 
 type DocumentReaderState = {
   currentPage: OcrPage | null;
+  pageMentions: MentionExcerpt[] | null;
   setCurrentPage: (page: OcrPage) => void;
 };
 
@@ -18,15 +20,26 @@ const DocumentReaderContext = createContext<DocumentReaderState | null>(null);
 
 export function DocumentReaderProvider({
   initialPage,
+  record,
+  entities,
   children,
 }: {
   initialPage: OcrPage | null;
+  record?: Pick<DocumentCard, "id" | "title">;
+  entities?: EntityCard[];
   children: ReactNode;
 }) {
   const [currentPage, setCurrentPage] = useState<OcrPage | null>(initialPage);
   const value = useMemo(
-    () => ({ currentPage, setCurrentPage }),
-    [currentPage],
+    () => ({
+      currentPage,
+      setCurrentPage,
+      // On the initial chunk retain the original warehouse confidence.
+      pageMentions: currentPage && currentPage.chunkOrder !== initialPage?.chunkOrder
+        ? (record && entities ? mentionsOnPage(record, entities, currentPage) : [])
+        : null,
+    }),
+    [currentPage, initialPage, record, entities],
   );
   return (
     <DocumentReaderContext.Provider value={value}>

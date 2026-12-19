@@ -29,15 +29,16 @@ export function DocumentAskPanel({
   const [result, setResult] = useState<DocumentAskAnswer | null>(null);
   const readerState = useDocumentReaderState();
   const loadedPage = readerState?.currentPage ?? doc.ocrPages?.[0] ?? null;
+  const activeMentions = readerState?.pageMentions ?? mentions;
   const ocrMentions = useMemo(
     () =>
-      mentions.filter(
+      activeMentions.filter(
         (mention) =>
           mention.source === "ocr" &&
           (loadedPage?.chunkOrder == null ||
             mention.chunkOrder === loadedPage.chunkOrder),
       ),
-    [loadedPage?.chunkOrder, mentions],
+    [loadedPage?.chunkOrder, activeMentions],
   );
   const suggestions = useMemo(
     () => buildSuggestions(doc, ocrMentions, loadedPage?.text ?? ""),

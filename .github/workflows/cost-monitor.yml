@@ -39,6 +39,8 @@ jobs:
 
       - name: Verify production revision
         id: service
+        # Keep cost and freshness reporting available during a rollback or outage.
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -51,13 +53,12 @@ jobs:
 
           revision="$(jq -r '.status.latestReadyRevisionName // "unknown"' "$service_json")"
           ready="$(jq -r '[.status.conditions[] | select(.type == "Ready")][0].status // "False"' "$service_json")"
-          traffic="$(jq -r '[.status.traffic[].percent] | add // 0' "$service_json")"
-          curl --fail --silent --show-error --output /dev/null \
-            https://researchjfk.ai/
-
+          traffic="$(jq -r --arg latest "$revision" '[.status.traffic[] | select(.revisionName == $latest) | .percent] | add // 0' "$service_json")"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
           echo "ready=$ready" >> "$GITHUB_OUTPUT"
           echo "traffic=$traffic" >> "$GITHUB_OUTPUT"
+          curl --fail --silent --show-error --output /dev/null \
+            https://researchjfk.ai/
           test "$ready" = "True"
           test "$traffic" = "100"
 
@@ -172,7 +173,7 @@ jobs:
             echo
             echo "- Revision: \`$REVISION\`"
             echo "- Ready: \`$READY\`"
-            echo "- Traffic on ready revisions: \`$TRAFFIC%\`"
+            echo "- Traffic on latest ready revision: \`$TRAFFIC%\`"
             echo
             echo "## Block reasons"
             echo
@@ -225,3 +226,9 @@ jobs:
               exit 1
               ;;
           esac
+
+      - name: Enforce production health after reporting
+        if: ${{ !cancelled() && steps.service.outcome == 'failure' }}
+        run: |
+          echo "::error::Production health check failed. Review readiness, latest revision traffic and the home page."
+          exit 1

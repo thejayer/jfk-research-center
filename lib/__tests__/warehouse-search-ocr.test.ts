@@ -4,7 +4,7 @@ import { sqlUsesOcrTokenTable } from "../warehouse-search-sql";
 const bqQuery = vi.fn(async (_options: {
   query: string;
   params: Record<string, unknown>;
-}) => [[]]);
+}): Promise<Record<string, unknown>[][]> => [[]]);
 vi.mock("@google-cloud/bigquery", () => ({
   BigQuery: vi.fn(function BigQuery() {
     return { query: bqQuery };
@@ -13,7 +13,8 @@ vi.mock("@google-cloud/bigquery", () => ({
 
 describe("warehouse OCR search", () => {
   beforeEach(() => {
-    bqQuery.mockClear();
+    bqQuery.mockReset();
+    bqQuery.mockResolvedValue([[]]);
     vi.resetModules();
     vi.stubEnv("JFK_DATA_SOURCE", "bigquery");
   });
@@ -31,6 +32,63 @@ describe("warehouse OCR search", () => {
     expect(
       bqQuery.mock.calls.some(([{ query }]) => sqlUsesOcrTokenTable(query)),
     ).toBe(false);
+  });
+
+  it("uses one shard-filtered job and never cites an unverified opening excerpt", async () => {
+    const ids = ["104-10002-10008", "104-10001-10008"];
+    bqQuery.mockImplementation(async ({ query }) => {
+      if (sqlUsesOcrTokenTable(query)) return [ids.map(document_id => ({ document_id }))];
+      if (query.includes("search_ocr_card_excerpts")) return [ids.map((document_id, i) => ({
+        document_id, title: "Sample", doc_shard: [13, 249][i], total_count: 2,
+      }))];
+      if (query.includes("search_ocr_pages")) return [[{
+        document_id: ids[0], chunk_id: "later", chunk_order: 1,
+        chunk_text: "Testimony about Oswald and Ruby.", page_label: "p. 2",
+      }]];
+      return [[]];
+    });
+
+    const { fetchSearch } = await import("../warehouse");
+    const response = await fetchSearch({ query: "Oswald Ruby", mode: "mention" });
+    expect(response.total).toBe(2);
+    expect(response.results).toMatchObject([
+      { kind: "mention", mention: {
+        documentHref: "/document/104-10002-10008?chunk=1#chunk-1",
+        matchedTerms: ["oswald", "ruby"], pageLabel: "p. 2",
+      } },
+      { kind: "mention", mention: {
+        documentOnly: true, excerpt: "", matchedTerms: [],
+        documentHref: "/document/104-10001-10008", pageLabel: null, chunkOrder: null,
+      } },
+    ]);
+    const reads = bqQuery.mock.calls.filter(([job]) => job.query.includes("search_ocr_pages"));
+    expect(reads).toHaveLength(1);
+    expect(reads[0][0].params).toEqual({ shards: [13, 249], tokens: ["oswald", "ruby"] });
+  });
+
+  it("never quotes an agency-derived display name as a source title", async () => {
+    const id = "104-10002-10008";
+    const description = "FBI memorandum about Oswald";
+    bqQuery.mockImplementation(async ({ query }) => {
+      if (query.includes(".jfk_entities`")) return [[{
+        entity_id: "fbi", entity_name: "FBI", entity_type: "org", aliases: ["FBI"],
+      }]];
+      if (query.includes("m.match_source, m.score")) return [[{
+        document_id: id, naid: id, title: "Untitled Record", agency: "FBI",
+        start_date: null, description, confidence: "medium", match_source: "description",
+      }]];
+      if (query.includes("search_ocr_card_excerpts")) return [[{
+        document_id: id, excerpt: "Unrelated cover sheet", chunk_order: 0, page_label: "p. 1",
+      }]];
+      return [[]];
+    });
+
+    const { fetchEntity } = await import("../warehouse");
+    const entity = await fetchEntity("fbi");
+    expect(entity?.mentionExcerpts).toMatchObject([{
+      documentTitle: expect.stringMatching(/^FBI /), excerpt: description,
+      matchedTerms: ["FBI"], source: "description", pageLabel: null,
+    }]);
   });
 
   it("queries the OCR token table with only the filtered exact token parameters", async () => {

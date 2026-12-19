@@ -1,3 +1,6 @@
+"use client";
+
+import { useDocumentReaderState } from "./document-reader-state";
 import type {
   DocumentCard,
   DocumentDetail,
@@ -41,7 +44,7 @@ export function DocumentResearchContext({
   // omit actions when a relationship type is unavailable.
   const primaryEntity = entities[0];
   const primaryTopic = topics[0];
-  const ocrMentions = mentions.filter(
+  const ocrMentions = useDocumentReaderState()?.pageMentions ?? mentions.filter(
     (mention) => mention.source === "ocr" && mention.chunkOrder != null,
   );
   const primaryMention = ocrMentions[0];
@@ -60,8 +63,8 @@ export function DocumentResearchContext({
     ...(primaryEntity
       ? [
           {
-            href: `/search?entity=${encodeURIComponent(primaryEntity.slug)}&mode=mention`,
-            label: "Find matching passages",
+            href: `/search?entity=${encodeURIComponent(primaryEntity.slug)}`,
+            label: "Find records for this entity",
             detail: primaryEntity.name,
             reliability: "derived_signal" as const,
           },

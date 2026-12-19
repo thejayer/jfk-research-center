@@ -45,6 +45,7 @@ export async function GET(req: NextRequest) {
     yearFrom: parseIntOrNull(url.searchParams.get("yearFrom")),
     yearTo: parseIntOrNull(url.searchParams.get("yearTo")),
     entities: multi(url, "entity"),
+    graphMatch: url.searchParams.get("match") === "graph" && url.searchParams.has("entity"),
     topics: multi(url, "topic"),
     confidence: multi(url, "confidence") as ConfidenceLevel[],
   };

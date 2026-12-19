@@ -71,13 +71,13 @@ describe("case link chart", () => {
     expect(chart.nodes[0]).toMatchObject({
       id: "oswald",
       href: "/entity/oswald",
-      searchHref: "/search?mode=mention&entity=oswald",
+      searchHref: "/search?entity=oswald&match=graph&yearFrom=1963&yearTo=1979",
       typeLabel: "Person",
       rank: 1,
     });
     expect(chart.links[0]).toMatchObject({
       id: "oswald--cia",
-      href: "/search?mode=mention&entity=oswald&entity=cia",
+      href: "/search?entity=oswald&entity=cia&match=graph&yearFrom=1963&yearTo=1979",
       label: "12 shared records",
       sourceName: "Lee Harvey Oswald",
       targetName: "Central Intelligence Agency",

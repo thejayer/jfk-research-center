@@ -1895,8 +1895,16 @@ export function buildDocumentResponse(id: string): DocumentResponse | null {
     .map(topicToCard);
 
   const { entities: _e, topics: _t, ...rest } = doc;
+  // The mock OCR API serves a single chunk. Use its source label when a seed
+  // identifies this exact passage. Public previews strip the page entirely.
+  const pageLabel = mentions.find(
+    (m) => m.source === "ocr" && m.excerpt === doc.ocrExcerpt && m.pageLabel,
+  )?.pageLabel;
   return {
-    document: rest,
+    document: pageLabel && doc.ocrExcerpt
+      ? { ...rest, ocrPages: [{ pageLabel, text: doc.ocrExcerpt, chunkOrder: 1 }],
+          ocrFirstChunkOrder: 1, ocrLastChunkOrder: 1 }
+      : rest,
     mentions,
     relatedTopics,
     relatedEntities,
@@ -3149,7 +3157,9 @@ function matchesDocumentFilters(
     return false;
   }
 
-  if (filters.entities?.length && !d.entities.some((e) => filters.entities!.includes(e))) {
+  if (filters.entities?.length && !(filters.graphMatch
+    ? filters.entities.every((id) => d.entities.includes(id))
+    : filters.entities.some((id) => d.entities.includes(id)))) {
     return false;
   }
   if (filters.topics?.length && !d.topics.some((t) => filters.topics!.includes(t))) {
