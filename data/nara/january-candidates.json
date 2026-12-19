@@ -1,0 +1,1406 @@
+{
+  "index_sha256": "b4231cadb618eaf10cc9489668f76fbed951879d58ab24a77778cecc9bd81fcd",
+  "candidate_batch": "2026-01-30",
+  "files": [
+    {
+      "file_name": "124-10223-10219.PDF",
+      "rif": "124-10223-10219",
+      "match_status": "absent_rif",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10223-10219.PDF",
+      "pdf_sha256": "49c248d91bf316bff55a77ab438a338db3cc9f1b3e75fb55e331c1d72475aaba",
+      "pdf_bytes": 1096105,
+      "pages": 6
+    },
+    {
+      "file_name": "179-10003-10015.PDF",
+      "rif": "179-10003-10015",
+      "match_status": "absent_rif",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/179-10003-10015.PDF",
+      "pdf_sha256": "415cafa4c9c51ad3fc8f36688bd84ed15335a1a2ba0c39428bee23b84bbd2bb9",
+      "pdf_bytes": 99923,
+      "pages": 2
+    },
+    {
+      "file_name": "179-10003-10016.PDF",
+      "rif": "179-10003-10016",
+      "match_status": "absent_rif",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/179-10003-10016.PDF",
+      "pdf_sha256": "c310cc60485f7558ddf588f0e0e43f6c3d7217f53d6dda87439e4e9fb789f4e6",
+      "pdf_bytes": 787750,
+      "pages": 9
+    },
+    {
+      "file_name": "179-10003-10023.PDF",
+      "rif": "179-10003-10023",
+      "match_status": "absent_rif",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/179-10003-10023.PDF",
+      "pdf_sha256": "b4eeb83e02c61aa5376780d2829b32a36f74d9db07962f1e1d1c662bcba05ecc",
+      "pdf_bytes": 346116,
+      "pages": 6
+    },
+    {
+      "file_name": "179-10003-10046.PDF",
+      "rif": "179-10003-10046",
+      "match_status": "absent_rif",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/179-10003-10046.PDF",
+      "pdf_sha256": "c0882458ee4905cb16b3932a1fa8e0aa30d07b87de405b0ff8a20934f07352b1",
+      "pdf_bytes": 786748,
+      "pages": 10
+    },
+    {
+      "file_name": "179-10003-10047.PDF",
+      "rif": "179-10003-10047",
+      "match_status": "absent_rif",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/179-10003-10047.PDF",
+      "pdf_sha256": "bf919fb9014d611d26a78a067fc37d39fbc8cbbde442e121da84cc5ef63b47fa",
+      "pdf_bytes": 2412871,
+      "pages": 20
+    },
+    {
+      "file_name": "179-10003-10074.PDF",
+      "rif": "179-10003-10074",
+      "match_status": "absent_rif",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/179-10003-10074.PDF",
+      "pdf_sha256": "7cea99d26824936c859ef7bfc309049023ac38d4a537302ab73d761496d21360",
+      "pdf_bytes": 177138,
+      "pages": 3
+    },
+    {
+      "file_name": "179-10003-10078.PDF",
+      "rif": "179-10003-10078",
+      "match_status": "absent_rif",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/179-10003-10078.PDF",
+      "pdf_sha256": "6781fb08e4d436488b40a1b9ef969c7a1e7bcecd8e2e3eb21bda8bf10fcceb1e",
+      "pdf_bytes": 1362151,
+      "pages": 27
+    },
+    {
+      "file_name": "179-10006-10000.PDF",
+      "rif": "179-10006-10000",
+      "match_status": "absent_rif",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/179-10006-10000.PDF",
+      "pdf_sha256": "9167081a48bb7cb8676faf3e673ca68fc0a47c77cbc5cba0b1e774d572d01a03",
+      "pdf_bytes": 492084,
+      "pages": 13
+    },
+    {
+      "file_name": "180-10142-10194.pdf",
+      "rif": "180-10142-10194",
+      "match_status": "absent_rif",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/180-10142-10194.pdf",
+      "pdf_sha256": "a12cf64c625291bd605358f05b10aa3384a30010b585a79aa1df42bc69d52661",
+      "pdf_bytes": 62219208,
+      "pages": 604
+    },
+    {
+      "file_name": "203-10001-10000.pdf",
+      "rif": "203-10001-10000",
+      "match_status": "absent_rif",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/203-10001-10000.pdf",
+      "pdf_sha256": "d97f0f091ce773563edbebdbed056d0e9c5c00ee1ca9b493e5d2c20c8c3653f8",
+      "pdf_bytes": 7238107,
+      "pages": 8
+    },
+    {
+      "file_name": "203-10001-10012.PDF",
+      "rif": "203-10001-10012",
+      "match_status": "absent_rif",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/203-10001-10012.PDF",
+      "pdf_sha256": "1a52ed2353a9f7a85458eac3272b0de5ded19a9116735d819c7e81353198f5c4",
+      "pdf_bytes": 1107161,
+      "pages": 5
+    },
+    {
+      "file_name": "104-10130-10026.PDF",
+      "rif": "104-10130-10026",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10130-10026.PDF",
+      "pdf_sha256": "0ab799789f0064b7019cda3d719fa4b1cc5f0ff6f4b6408ee21a8d456bc5d37f",
+      "pdf_bytes": 75725,
+      "pages": 2
+    },
+    {
+      "file_name": "104-10130-10080.PDF",
+      "rif": "104-10130-10080",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10130-10080.PDF",
+      "pdf_sha256": "ecb9cc77e9c4d60197e575b58216d643a30b9a966f0479aea3fa812108888c46",
+      "pdf_bytes": 407067,
+      "pages": 8
+    },
+    {
+      "file_name": "104-10130-10081.PDF",
+      "rif": "104-10130-10081",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10130-10081.PDF",
+      "pdf_sha256": "1342a00e5f4fb018f2d4955672018899fba2d075f3dbac34dea1505fbcc8ba09",
+      "pdf_bytes": 354910,
+      "pages": 10
+    },
+    {
+      "file_name": "104-10130-10085.PDF",
+      "rif": "104-10130-10085",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10130-10085.PDF",
+      "pdf_sha256": "52ff09003ece325475b181afb4835cdd23dbd012e92badb4083529be81485914",
+      "pdf_bytes": 208460,
+      "pages": 6
+    },
+    {
+      "file_name": "104-10130-10088.PDF",
+      "rif": "104-10130-10088",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10130-10088.PDF",
+      "pdf_sha256": "405e79532e4bb9916a613e6d324ed7bc0392f228bf61a181c695bc1664a1bd66",
+      "pdf_bytes": 186260,
+      "pages": 6
+    },
+    {
+      "file_name": "104-10135-10326.PDF",
+      "rif": "104-10135-10326",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10135-10326.PDF",
+      "pdf_sha256": "4c5b08f6ddc9c29e4f91e58ef0c700360efdb479385a3cd7b3a8c2bde7e2b1dc",
+      "pdf_bytes": 912332,
+      "pages": 9
+    },
+    {
+      "file_name": "104-10137-10304.PDF",
+      "rif": "104-10137-10304",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10137-10304.PDF",
+      "pdf_sha256": "7e280dbef78e456cdd734d7b406d96d51c5d00c0c2958cb171227a8b037dd7ba",
+      "pdf_bytes": 285211,
+      "pages": 4
+    },
+    {
+      "file_name": "104-10146-10221.PDF",
+      "rif": "104-10146-10221",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10146-10221.PDF",
+      "pdf_sha256": "738bc48fc894843ece68b10c4c0cbb6f6c46622782fd0f7d8698db5e1cf06a60",
+      "pdf_bytes": 103834,
+      "pages": 2
+    },
+    {
+      "file_name": "104-10414-10124.pdf",
+      "rif": "104-10414-10124",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10414-10124.pdf",
+      "pdf_sha256": "cc4ffdbefc529de4f0066cf87e5f928f3b39800af9f584a3298e41d3ee9ca26d",
+      "pdf_bytes": 7575602,
+      "pages": 248
+    },
+    {
+      "file_name": "124-10167-10378.PDF",
+      "rif": "124-10167-10378",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10167-10378.PDF",
+      "pdf_sha256": "8ffee1c919c8b7cc617cd43e05a6588542d617db8d6278ad6cbb026263d2afe5",
+      "pdf_bytes": 39301205,
+      "pages": 288
+    },
+    {
+      "file_name": "124-10167-10383 (DocID 32989663).pdf",
+      "rif": "124-10167-10383",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10167-10383%20(DocID%2032989663).pdf",
+      "pdf_sha256": "72787eaa4e8189177a30e8e20de9d62fe0a1c3e3cbdf28cc1dd50ba0e99a4e82",
+      "pdf_bytes": 22492406,
+      "pages": 335
+    },
+    {
+      "file_name": "124-10167-10497.PDF",
+      "rif": "124-10167-10497",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10167-10497.PDF",
+      "pdf_sha256": "5fd0022cc96988d8c6a010ad27097b92759c4a429fe1632daf661976b2076fc3",
+      "pdf_bytes": 17587651,
+      "pages": 157
+    },
+    {
+      "file_name": "124-10167-10499.PDF",
+      "rif": "124-10167-10499",
+      "match_status": "other_transcript",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10167-10499.PDF",
+      "pdf_sha256": "13c7772c448616abad0631a1d75791dfb286d997f710538780fbe260c04ebee0",
+      "pdf_bytes": 24051924,
+      "pages": 194
+    },
+    {
+      "file_name": "124-10182-10263 (DocID 32989576).PDF",
+      "rif": "124-10182-10263",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10182-10263%20(DocID%2032989576).PDF",
+      "pdf_sha256": "9c42714f4edc2cabfc3302574cc426cc12c0df623d0dc51a5912e706d348470c",
+      "pdf_bytes": 16145018,
+      "pages": 249
+    },
+    {
+      "file_name": "124-10182-10365.PDF",
+      "rif": "124-10182-10365",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10182-10365.PDF",
+      "pdf_sha256": "6cacb949972e292b6765be86a46ae922ebe73e4177236d1de2e27e11960f415a",
+      "pdf_bytes": 8194651,
+      "pages": 138
+    },
+    {
+      "file_name": "124-10182-10446 (DocID 32285258).PDF",
+      "rif": "124-10182-10446",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10182-10446%20(DocID%2032285258).PDF",
+      "pdf_sha256": "d953b0f289d148210ee8228b656193a2ac86074203f9e44583f06e0f8f65c7b4",
+      "pdf_bytes": 895080,
+      "pages": 5
+    },
+    {
+      "file_name": "124-10183-10241.PDF",
+      "rif": "124-10183-10241",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10183-10241.PDF",
+      "pdf_sha256": "2bbd0c90efb760a7a7a321189e48074083e04d0621601f08f6352784be87c806",
+      "pdf_bytes": 7282849,
+      "pages": 108
+    },
+    {
+      "file_name": "124-10183-10245.pdf",
+      "rif": "124-10183-10245",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10183-10245.pdf",
+      "pdf_sha256": "c7a06b8b09d10342aeb5f2997d0c646e0d1a746e133dd8be5cffdddcf806471d",
+      "pdf_bytes": 26673178,
+      "pages": 426
+    },
+    {
+      "file_name": "124-10183-10281.pdf",
+      "rif": "124-10183-10281",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10183-10281.pdf",
+      "pdf_sha256": "372759d855df1bad0e7ad79bbc2f2ada8fa766e37ab5cb701ebb9082388e5b9d",
+      "pdf_bytes": 10384310,
+      "pages": 30
+    },
+    {
+      "file_name": "124-10184-10090.PDF",
+      "rif": "124-10184-10090",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10184-10090.PDF",
+      "pdf_sha256": "00237d89ab09658ea257a4a388557bb6a549337ecae4aa22461a800a77c9619a",
+      "pdf_bytes": 10610378,
+      "pages": 173
+    },
+    {
+      "file_name": "124-10184-10174.PDF",
+      "rif": "124-10184-10174",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10184-10174.PDF",
+      "pdf_sha256": "79ca1a4831c9858b77d5a6744d6fde926c86c7608aa9a86f3405fd35698aa515",
+      "pdf_bytes": 8907281,
+      "pages": 143
+    },
+    {
+      "file_name": "124-10185-10099.PDF",
+      "rif": "124-10185-10099",
+      "match_status": "different_abbyy_file",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10185-10099.PDF",
+      "pdf_sha256": "c82119179648059815eceb3f5c828aa490b4a91745f57e0f3fc434e0f423e85a",
+      "pdf_bytes": 16999681,
+      "pages": 288
+    },
+    {
+      "file_name": "124-10188-10185.PDF",
+      "rif": "124-10188-10185",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10188-10185.PDF",
+      "pdf_sha256": "ad4d499d19b0ee313507940b02cfcfc284bc424aed677c0bca982e981a4ef85a",
+      "pdf_bytes": 6419073,
+      "pages": 106
+    },
+    {
+      "file_name": "124-10198-10077.pdf",
+      "rif": "124-10198-10077",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10198-10077.pdf",
+      "pdf_sha256": "57afc8c630cd581beffc94947752f0debb86e59b77ba0465f7dfc8fb88e96e10",
+      "pdf_bytes": 63130321,
+      "pages": 107
+    },
+    {
+      "file_name": "124-10198-10303.pdf",
+      "rif": "124-10198-10303",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10198-10303.pdf",
+      "pdf_sha256": "fb2a4c4f46da4da6a0240b3e10e96b5b6da6299ac95d754f570f6920d6e21782",
+      "pdf_bytes": 288331,
+      "pages": 4
+    },
+    {
+      "file_name": "124-10199-10488.PDF",
+      "rif": "124-10199-10488",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10199-10488.PDF",
+      "pdf_sha256": "41e05a9f8d34796a74f039af9685941c7656499e9800896b451926a91bfc1903",
+      "pdf_bytes": 728302,
+      "pages": 3
+    },
+    {
+      "file_name": "124-10199-10489.PDF",
+      "rif": "124-10199-10489",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10199-10489.PDF",
+      "pdf_sha256": "04764d32ad2c87d114063b79dc13b65f9449f7eeed4204075535dae164556d92",
+      "pdf_bytes": 875630,
+      "pages": 7
+    },
+    {
+      "file_name": "124-10200-10218.pdf",
+      "rif": "124-10200-10218",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10200-10218.pdf",
+      "pdf_sha256": "85772cb1aec4959092e99d2e56f73829744edc1c3c0604d8ff9adca262cf9d46",
+      "pdf_bytes": 1321777,
+      "pages": 22
+    },
+    {
+      "file_name": "124-10203-10196.PDF",
+      "rif": "124-10203-10196",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10203-10196.PDF",
+      "pdf_sha256": "29eac9d60788445bdaa94844abdabc4e70e79de8e659825eb57fe18bc8e0b5ee",
+      "pdf_bytes": 1288289,
+      "pages": 12
+    },
+    {
+      "file_name": "124-10207-10217.pdf",
+      "rif": "124-10207-10217",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10207-10217.pdf",
+      "pdf_sha256": "44f3fcf7fc9705b424e87496b349700f6f1df63b73a8394368c9e47a58b11761",
+      "pdf_bytes": 6356469,
+      "pages": 7
+    },
+    {
+      "file_name": "124-10210-10284.pdf",
+      "rif": "124-10210-10284",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10210-10284.pdf",
+      "pdf_sha256": "fab6cef9477f03ee463856ce9beee0471a614735a721f27c3e131938f9ec6d06",
+      "pdf_bytes": 8205380,
+      "pages": 18
+    },
+    {
+      "file_name": "124-10211-10059.pdf",
+      "rif": "124-10211-10059",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10211-10059.pdf",
+      "pdf_sha256": "8b469d90234a685b7aaf0476b9498aaa8d383fb444394f2335ac47c5fd33b805",
+      "pdf_bytes": 34938280,
+      "pages": 51
+    },
+    {
+      "file_name": "124-10212-10027.pdf",
+      "rif": "124-10212-10027",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10212-10027.pdf",
+      "pdf_sha256": "0fdeb6925a62241d08df790b16d95b95d73fedb79855cfbf9d80991d548678ef",
+      "pdf_bytes": 1047212,
+      "pages": 6
+    },
+    {
+      "file_name": "124-10214-10018.pdf",
+      "rif": "124-10214-10018",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10214-10018.pdf",
+      "pdf_sha256": "8b7003ec23550fd4177ef96025eced423951125411a2f81ce85b9fa6fd5766cb",
+      "pdf_bytes": 7218161,
+      "pages": 18
+    },
+    {
+      "file_name": "124-10214-10102.pdf",
+      "rif": "124-10214-10102",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10214-10102.pdf",
+      "pdf_sha256": "e40b186f1368efed27ac772e9973889c7d8510bc41df6d21478908407253048c",
+      "pdf_bytes": 2982308,
+      "pages": 69
+    },
+    {
+      "file_name": "124-10214-10230.pdf",
+      "rif": "124-10214-10230",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10214-10230.pdf",
+      "pdf_sha256": "5c1c7fcb7c750128857a309ca1a88b71f84360c4c8e4a11c022a2d6cbcb67872",
+      "pdf_bytes": 27482783,
+      "pages": 66
+    },
+    {
+      "file_name": "124-10215-10222.pdf",
+      "rif": "124-10215-10222",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10215-10222.pdf",
+      "pdf_sha256": "5aae45eae23c44ed959655b77ddbd0e23399926a593e3a1672a80829171c8006",
+      "pdf_bytes": 32306364,
+      "pages": 53
+    },
+    {
+      "file_name": "124-10218-10137.pdf",
+      "rif": "124-10218-10137",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10218-10137.pdf",
+      "pdf_sha256": "faca4dcfe8632ca81e241e8305eaec71426c04c8e27000d3a546568b9c48b3c8",
+      "pdf_bytes": 7408201,
+      "pages": 29
+    },
+    {
+      "file_name": "124-10220-10457.pdf",
+      "rif": "124-10220-10457",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10220-10457.pdf",
+      "pdf_sha256": "8e3d1896e6005042ba3d84afc68753febe6807d307a230d6bb80e2a13a5e1df5",
+      "pdf_bytes": 23698994,
+      "pages": 47
+    },
+    {
+      "file_name": "124-10221-10422.pdf",
+      "rif": "124-10221-10422",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10221-10422.pdf",
+      "pdf_sha256": "6ec2d10dae225df398d26d06b7c125fc5fa752de5dc8b65cca4d25acee9da7ed",
+      "pdf_bytes": 48512076,
+      "pages": 57
+    },
+    {
+      "file_name": "124-10224-10029.pdf",
+      "rif": "124-10224-10029",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10224-10029.pdf",
+      "pdf_sha256": "25ee7ebf42e4a9ff0d3a0b07599e3be1cd0761caf0c54cfcf03aa0bc10b00460",
+      "pdf_bytes": 3934749,
+      "pages": 9
+    },
+    {
+      "file_name": "124-10225-10321.pdf",
+      "rif": "124-10225-10321",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10225-10321.pdf",
+      "pdf_sha256": "19d1e16358c3c449fc2414a5f32ef3f7ff7cc93e78a43bf158aa3dd68aa6c5fb",
+      "pdf_bytes": 4857295,
+      "pages": 7
+    },
+    {
+      "file_name": "124-10264-10134.PDF",
+      "rif": "124-10264-10134",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10264-10134.PDF",
+      "pdf_sha256": "0e85cd86bfadef3f59a70b0c66c23225c684dc62414818ea9ea8087590f19985",
+      "pdf_bytes": 1521282,
+      "pages": 9
+    },
+    {
+      "file_name": "124-10264-10195.PDF",
+      "rif": "124-10264-10195",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10264-10195.PDF",
+      "pdf_sha256": "0add52007337858c6684d92fbb722107c2a279f9eaef8fccb1b543126d779c3f",
+      "pdf_bytes": 13937263,
+      "pages": 234
+    },
+    {
+      "file_name": "124-10264-10488.PDF",
+      "rif": "124-10264-10488",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10264-10488.PDF",
+      "pdf_sha256": "fc6240bb7a60d50ce666c7237b6293f763b04809980a44d55af4be4d67e45bc0",
+      "pdf_bytes": 9205568,
+      "pages": 82
+    },
+    {
+      "file_name": "124-10271-10001.PDF",
+      "rif": "124-10271-10001",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10271-10001.PDF",
+      "pdf_sha256": "312ff7f28663d113b40417875e9bfca5f8e3ad6627756ea87c65ed4f83af4c84",
+      "pdf_bytes": 9894266,
+      "pages": 169
+    },
+    {
+      "file_name": "124-10271-10007.PDF",
+      "rif": "124-10271-10007",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10271-10007.PDF",
+      "pdf_sha256": "19b08ce59fe4fbfcb1ba821825ced45bf2a4cfa26761dbc9e8f079f5696c1e6d",
+      "pdf_bytes": 17881502,
+      "pages": 270
+    },
+    {
+      "file_name": "124-10271-10050.PDF",
+      "rif": "124-10271-10050",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10271-10050.PDF",
+      "pdf_sha256": "78e4905868945862e83735dbbeaeda38bb71802722cdd4d7f8a18f6e38d391a3",
+      "pdf_bytes": 1509505,
+      "pages": 11
+    },
+    {
+      "file_name": "124-10271-10074.pdf",
+      "rif": "124-10271-10074",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10271-10074.pdf",
+      "pdf_sha256": "535d17f6959390a08b59a6a4a450894ca196e019a256dd4cd49381ab28259268",
+      "pdf_bytes": 949231,
+      "pages": 5
+    },
+    {
+      "file_name": "124-10273-10038.PDF",
+      "rif": "124-10273-10038",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10273-10038.PDF",
+      "pdf_sha256": "e9f51e64215dbcb48fafe925309c8c2831c21ab0e180f5eff55583833966c6b5",
+      "pdf_bytes": 13483827,
+      "pages": 245
+    },
+    {
+      "file_name": "124-10273-10040 (DocID 32989685).PDF",
+      "rif": "124-10273-10040",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10273-10040%20(DocID%2032989685).PDF",
+      "pdf_sha256": "7e1ff5588c0dd0eb94c60ae6e575c20e129125ec2b26e83354d0ece9125e5c46",
+      "pdf_bytes": 33788486,
+      "pages": 596
+    },
+    {
+      "file_name": "124-10273-10040 (DocID 32989686).PDF",
+      "rif": "124-10273-10040",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10273-10040%20(DocID%2032989686).PDF",
+      "pdf_sha256": "00016592ae65b767a510ac4ce4f127ef103665fc9772c9e0bb589e5b6453b63e",
+      "pdf_bytes": 34483289,
+      "pages": 556
+    },
+    {
+      "file_name": "124-10273-10047.PDF",
+      "rif": "124-10273-10047",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10273-10047.PDF",
+      "pdf_sha256": "b6cfa5e23428d5dc7119b19fb0963b1b898189085fed5a4b901d07429c87bda5",
+      "pdf_bytes": 10636184,
+      "pages": 160
+    },
+    {
+      "file_name": "124-10273-10055.PDF",
+      "rif": "124-10273-10055",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10273-10055.PDF",
+      "pdf_sha256": "91dad0ee6fc67535c676720b858b49f7d900c42e2e0489a4b07bb634caf233b3",
+      "pdf_bytes": 11859313,
+      "pages": 158
+    },
+    {
+      "file_name": "124-10273-10062.pdf",
+      "rif": "124-10273-10062",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10273-10062.pdf",
+      "pdf_sha256": "0048bb87f4c14cb88b533db65e97589945bb672c0db22a57e6738d432029eb7a",
+      "pdf_bytes": 26905464,
+      "pages": 272
+    },
+    {
+      "file_name": "124-10273-10083 (DocID 32989703).PDF",
+      "rif": "124-10273-10083",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10273-10083%20(DocID%2032989703).PDF",
+      "pdf_sha256": "b439a00e267fd526026acd9614ed99da5f86dfce6c116e846b2d286f9617d71c",
+      "pdf_bytes": 11241298,
+      "pages": 182
+    },
+    {
+      "file_name": "124-10273-10175.PDF",
+      "rif": "124-10273-10175",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10273-10175.PDF",
+      "pdf_sha256": "e489624455ff69f83ca8959dd4a3b2d64ed49dc04c92d47ac9168ce6469406a3",
+      "pdf_bytes": 16566000,
+      "pages": 266
+    },
+    {
+      "file_name": "124-10274-10011.PDF",
+      "rif": "124-10274-10011",
+      "match_status": "different_abbyy_file",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10274-10011.PDF",
+      "pdf_sha256": "c799758ae7c0bec9224e461c5d2384871734bd391f5bec47991c430195429448",
+      "pdf_bytes": 10635630,
+      "pages": 170
+    },
+    {
+      "file_name": "124-10274-10012.PDF",
+      "rif": "124-10274-10012",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10274-10012.PDF",
+      "pdf_sha256": "02a4b616e8245e28fc3178b30ec3e5d82009f628a7f3fd84fd6f20abb044a671",
+      "pdf_bytes": 10620656,
+      "pages": 159
+    },
+    {
+      "file_name": "124-10274-10022.pdf",
+      "rif": "124-10274-10022",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10274-10022.pdf",
+      "pdf_sha256": "f308e13a2602ee74a1787ffa67f5de0d03de170f75ec3ca3e573ee28c3673e3a",
+      "pdf_bytes": 29872701,
+      "pages": 397
+    },
+    {
+      "file_name": "124-10274-10031.PDF",
+      "rif": "124-10274-10031",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10274-10031.PDF",
+      "pdf_sha256": "50c4fd851e82bc2e84ca7a2bdf7d94ba1b4e445589e615c68ed9c4aad09ed245",
+      "pdf_bytes": 7826799,
+      "pages": 60
+    },
+    {
+      "file_name": "124-10274-10040.pdf",
+      "rif": "124-10274-10040",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10274-10040.pdf",
+      "pdf_sha256": "442fc658d76b67d53503e79049d1327bc1870f34030aac41e2f05281f15c7a60",
+      "pdf_bytes": 21397071,
+      "pages": 68
+    },
+    {
+      "file_name": "124-10274-10368.PDF",
+      "rif": "124-10274-10368",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10274-10368.PDF",
+      "pdf_sha256": "321d5b6df72e451c115998db4b8a3ec1fd07e81cfcb6f46c7cee3c53a1735d6f",
+      "pdf_bytes": 20273378,
+      "pages": 275
+    },
+    {
+      "file_name": "124-10276-10398.pdf",
+      "rif": "124-10276-10398",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10276-10398.pdf",
+      "pdf_sha256": "bc8075cf9448a062607eac8680148610d2c0883369a74e71bd47b55f79d438a1",
+      "pdf_bytes": 95898594,
+      "pages": 88
+    },
+    {
+      "file_name": "124-10276-10400.PDF",
+      "rif": "124-10276-10400",
+      "match_status": "different_abbyy_file",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10276-10400.PDF",
+      "pdf_sha256": "408efa84c68cf49d091cafa5bb2b8dcb1cfb0be9f44c54be59c16dcd59ea71e1",
+      "pdf_bytes": 9954303,
+      "pages": 144
+    },
+    {
+      "file_name": "124-10280-10160.PDF",
+      "rif": "124-10280-10160",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10280-10160.PDF",
+      "pdf_sha256": "3d1aa2114a4d24185be639cb95e27a6e4c58c28950b1652b954e6ff332bc6966",
+      "pdf_bytes": 1505396,
+      "pages": 16
+    },
+    {
+      "file_name": "124-10283-10136.pdf",
+      "rif": "124-10283-10136",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10283-10136.pdf",
+      "pdf_sha256": "c5f40296d53f15be2f0cf8a02888214cdcfa500cee708cd2a58deed7a2de8ebc",
+      "pdf_bytes": 23239250,
+      "pages": 63
+    },
+    {
+      "file_name": "124-10283-10181.pdf",
+      "rif": "124-10283-10181",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10283-10181.pdf",
+      "pdf_sha256": "217d37648708e359e91175d0edd85e725514088f612d9d9f4f4b0f5eff28b26f",
+      "pdf_bytes": 11335682,
+      "pages": 28
+    },
+    {
+      "file_name": "124-10287-10185.PDF",
+      "rif": "124-10287-10185",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10287-10185.PDF",
+      "pdf_sha256": "46708f2d30cd273c54454d8e2926e4c0f0027d92d8beb3e1fed58b447ac26c48",
+      "pdf_bytes": 2749216,
+      "pages": 16
+    },
+    {
+      "file_name": "124-10288-10382.pdf",
+      "rif": "124-10288-10382",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10288-10382.pdf",
+      "pdf_sha256": "e10da3a934682fd2dc4def185ef3c259433f239e2713a56ca6c6a9a475a37feb",
+      "pdf_bytes": 3496083,
+      "pages": 39
+    },
+    {
+      "file_name": "124-10289-10485.PDF",
+      "rif": "124-10289-10485",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10289-10485.PDF",
+      "pdf_sha256": "798b6f58f9bda600c05e6d8e4a8c48740e5a8541476ad8831de41caaaafab668",
+      "pdf_bytes": 986743,
+      "pages": 3
+    },
+    {
+      "file_name": "124-10292-10051.pdf",
+      "rif": "124-10292-10051",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10292-10051.pdf",
+      "pdf_sha256": "287133cfe001600d5a2023a879c441bd0887debf567d8200567fb6d35781845b",
+      "pdf_bytes": 3608836,
+      "pages": 31
+    },
+    {
+      "file_name": "124-10292-10054.pdf",
+      "rif": "124-10292-10054",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10292-10054.pdf",
+      "pdf_sha256": "9d373ebbd349648ac00320df82653df594d2e086fef85606976c1feb4aff6e94",
+      "pdf_bytes": 3106849,
+      "pages": 33
+    },
+    {
+      "file_name": "124-10292-10057.pdf",
+      "rif": "124-10292-10057",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10292-10057.pdf",
+      "pdf_sha256": "d53ba677f2c8f539821bc69c27dd8b5028aacb7673304f263f3bf0b80d74e168",
+      "pdf_bytes": 1549712,
+      "pages": 16
+    },
+    {
+      "file_name": "124-10292-10058.pdf",
+      "rif": "124-10292-10058",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10292-10058.pdf",
+      "pdf_sha256": "0b3476dede2c44799ad4582e01182fe37002c67b05ff5f2d298df3e1b9bf8d28",
+      "pdf_bytes": 16710622,
+      "pages": 184
+    },
+    {
+      "file_name": "124-10296-10122.pdf",
+      "rif": "124-10296-10122",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10296-10122.pdf",
+      "pdf_sha256": "ae54144c468cf475642c5a218d140a00283f688f3dc90b21bded7c1a205a5b4a",
+      "pdf_bytes": 12113060,
+      "pages": 24
+    },
+    {
+      "file_name": "124-10306-10039.PDF",
+      "rif": "124-10306-10039",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10306-10039.PDF",
+      "pdf_sha256": "7de2c7bc6efa83bf21dfee8de3e512917f0cbfebc57bdc56e09794fafac9dad2",
+      "pdf_bytes": 2399688,
+      "pages": 47
+    },
+    {
+      "file_name": "124-10371-10116.PDF",
+      "rif": "124-10371-10116",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10371-10116.PDF",
+      "pdf_sha256": "5621d43e1ad2f410e981516d70421b2588203fa9acaf41c0ef09eb51f2fef64c",
+      "pdf_bytes": 22986956,
+      "pages": 251
+    },
+    {
+      "file_name": "124-10371-10131.PDF",
+      "rif": "124-10371-10131",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10371-10131.PDF",
+      "pdf_sha256": "e3ff0308462ae39f792d066bd6a965effb3e66987b509060779e0f94e0e2658d",
+      "pdf_bytes": 1618102,
+      "pages": 16
+    },
+    {
+      "file_name": "124-90006-10112.PDF",
+      "rif": "124-90006-10112",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90006-10112.PDF",
+      "pdf_sha256": "95d5289792af566e802c9c0052c1287d4a2ee9233a3d6d56840928d5d25fc7f2",
+      "pdf_bytes": 769514,
+      "pages": 3
+    },
+    {
+      "file_name": "124-90039-10003.PDF",
+      "rif": "124-90039-10003",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90039-10003.PDF",
+      "pdf_sha256": "e41745575f19de3a1988b020f9da6cd2eb1acbc9177db3688efee1c2e60820f1",
+      "pdf_bytes": 933002,
+      "pages": 3
+    },
+    {
+      "file_name": "124-90039-10004.PDF",
+      "rif": "124-90039-10004",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90039-10004.PDF",
+      "pdf_sha256": "57bdcaf71f29c063516f6a34be7dd68083291d170c0440daa503de5a724e42c5",
+      "pdf_bytes": 827889,
+      "pages": 2
+    },
+    {
+      "file_name": "124-90039-10005.PDF",
+      "rif": "124-90039-10005",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90039-10005.PDF",
+      "pdf_sha256": "d3629e9a91099799159e543b3e464d9c5152a6e3ccac8d308f614b151359dd47",
+      "pdf_bytes": 820152,
+      "pages": 2
+    },
+    {
+      "file_name": "124-90055-10018.PDF",
+      "rif": "124-90055-10018",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90055-10018.PDF",
+      "pdf_sha256": "dc951ab87f51c6296b24fff23cf788ce5dc442c515768c46afac5fe450873498",
+      "pdf_bytes": 677785,
+      "pages": 2
+    },
+    {
+      "file_name": "124-90055-10019.PDF",
+      "rif": "124-90055-10019",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90055-10019.PDF",
+      "pdf_sha256": "d669627f4e74e2974cfec4ca707ca72b6638de9697563755826aa2dba4200898",
+      "pdf_bytes": 710287,
+      "pages": 3
+    },
+    {
+      "file_name": "124-90055-10279.PDF",
+      "rif": "124-90055-10279",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90055-10279.PDF",
+      "pdf_sha256": "123b384ee980472916a2ec654536b12b98794e619fe6b0f9a73f8a47e5190452",
+      "pdf_bytes": 653355,
+      "pages": 2
+    },
+    {
+      "file_name": "124-90056-10006.PDF",
+      "rif": "124-90056-10006",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90056-10006.PDF",
+      "pdf_sha256": "6b14b5d74a663ecccf497ffc2c7d5c8e58e45def66921964a80162f96e64d965",
+      "pdf_bytes": 962204,
+      "pages": 8
+    },
+    {
+      "file_name": "124-90056-10007.PDF",
+      "rif": "124-90056-10007",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90056-10007.PDF",
+      "pdf_sha256": "03fc2efec3000b386c9b24473ac6306a2f69e8bff88e535b6c50deeb96016347",
+      "pdf_bytes": 759885,
+      "pages": 3
+    },
+    {
+      "file_name": "124-90056-10011.PDF",
+      "rif": "124-90056-10011",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90056-10011.PDF",
+      "pdf_sha256": "92d65dfff009016290f0906f040fbc415815cc6d6e304f2d3625f700149828e1",
+      "pdf_bytes": 826894,
+      "pages": 4
+    },
+    {
+      "file_name": "124-90084-10090.PDF",
+      "rif": "124-90084-10090",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90084-10090.PDF",
+      "pdf_sha256": "4d902b32f37d4d33b9f042f65055b6f92c408c72db54d9d99dc2c5126c989605",
+      "pdf_bytes": 7097884,
+      "pages": 8
+    },
+    {
+      "file_name": "124-90086-10117.PDF",
+      "rif": "124-90086-10117",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90086-10117.PDF",
+      "pdf_sha256": "f493323010c858e2c2ac32fdf43aaa52a2aadae8f91d2f8dbe00de92f2922f19",
+      "pdf_bytes": 2414018,
+      "pages": 29
+    },
+    {
+      "file_name": "124-90086-10163.PDF",
+      "rif": "124-90086-10163",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90086-10163.PDF",
+      "pdf_sha256": "eb3f745bea4d40d3803c4d15d7ee70ab9b4fb83417df7e9d4a5e1c5b43bd31cb",
+      "pdf_bytes": 765283,
+      "pages": 4
+    },
+    {
+      "file_name": "124-90086-10169.PDF",
+      "rif": "124-90086-10169",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90086-10169.PDF",
+      "pdf_sha256": "f4607d877ed1533c2be5f01683544de5194e624a8e2d3000ba561e8ab77ef77d",
+      "pdf_bytes": 819862,
+      "pages": 4
+    },
+    {
+      "file_name": "124-90086-10234.PDF",
+      "rif": "124-90086-10234",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90086-10234.PDF",
+      "pdf_sha256": "7e9156666ff02056068c65184a09289fdaceae0da842c1f0471bc2dfe04f598d",
+      "pdf_bytes": 2157489,
+      "pages": 28
+    },
+    {
+      "file_name": "124-90086-10240.PDF",
+      "rif": "124-90086-10240",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90086-10240.PDF",
+      "pdf_sha256": "7d55964d77bebf79bbb2fe161b9932cf10fd5e450cd46855516fe842886917a6",
+      "pdf_bytes": 951574,
+      "pages": 3
+    },
+    {
+      "file_name": "124-90086-10241.PDF",
+      "rif": "124-90086-10241",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90086-10241.PDF",
+      "pdf_sha256": "1a8f5856003fc740b78059d9d34c699b5838a234df13daa9b0ee9d6060b2eb24",
+      "pdf_bytes": 698332,
+      "pages": 2
+    },
+    {
+      "file_name": "124-90086-10246.PDF",
+      "rif": "124-90086-10246",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90086-10246.PDF",
+      "pdf_sha256": "5dad9f67abc67112428d2928b3b4fbcfda3a651106da98a4b2c8b384280457f7",
+      "pdf_bytes": 847164,
+      "pages": 3
+    },
+    {
+      "file_name": "124-90088-10093.pdf",
+      "rif": "124-90088-10093",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90088-10093.pdf",
+      "pdf_sha256": "13d951279814d08e992828992bd30eee21dea9d4b03dbf04a4f8490e240a90f4",
+      "pdf_bytes": 31847652,
+      "pages": 38
+    },
+    {
+      "file_name": "124-90096-10294.PDF",
+      "rif": "124-90096-10294",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90096-10294.PDF",
+      "pdf_sha256": "98bddc26bf70beb8711e93a6f965679fb9dd47fbadf9730a6035af83b2cd49fd",
+      "pdf_bytes": 1061524,
+      "pages": 11
+    },
+    {
+      "file_name": "124-90102-10174.PDF",
+      "rif": "124-90102-10174",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90102-10174.PDF",
+      "pdf_sha256": "a5411f55ed749da3fd325601b38645d391337877d0f3f1167f886586a6c1df66",
+      "pdf_bytes": 822619,
+      "pages": 4
+    },
+    {
+      "file_name": "124-90103-10092.pdf",
+      "rif": "124-90103-10092",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90103-10092.pdf",
+      "pdf_sha256": "330ea2730500fd2482c3d967be3b8f72e2793b565a04b7316b44f5c99a260042",
+      "pdf_bytes": 143137912,
+      "pages": 192
+    },
+    {
+      "file_name": "124-90104-10073.PDF",
+      "rif": "124-90104-10073",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90104-10073.PDF",
+      "pdf_sha256": "1494c282722f63e1e29212c4a707eb1f1159f40ddeddcbf8aca8b9eb865c6d2b",
+      "pdf_bytes": 700518,
+      "pages": 3
+    },
+    {
+      "file_name": "124-90104-10087.PDF",
+      "rif": "124-90104-10087",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90104-10087.PDF",
+      "pdf_sha256": "e09e459e2e252b3894308bde23f9b9bc628cb4f98bbd5718c986003ecaf2a5b4",
+      "pdf_bytes": 718360,
+      "pages": 3
+    },
+    {
+      "file_name": "124-90104-10111.pdf",
+      "rif": "124-90104-10111",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90104-10111.pdf",
+      "pdf_sha256": "f14d868b9932216a1e58a33a89d74734f0db7b251d611e80431c43fc1a96f557",
+      "pdf_bytes": 19319163,
+      "pages": 26
+    },
+    {
+      "file_name": "124-90104-10113.PDF",
+      "rif": "124-90104-10113",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90104-10113.PDF",
+      "pdf_sha256": "d088e0cd57ce909d41d611b10a1f0e7471e54cdc7ac94b1e677a06eb440e7a29",
+      "pdf_bytes": 704536,
+      "pages": 3
+    },
+    {
+      "file_name": "124-90120-10036.PDF",
+      "rif": "124-90120-10036",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90120-10036.PDF",
+      "pdf_sha256": "fa124bfda845c9882f020a61201de41a393c8c2bcf53c5b2bf739fe0499dbb7c",
+      "pdf_bytes": 905499,
+      "pages": 3
+    },
+    {
+      "file_name": "124-90137-10052.PDF",
+      "rif": "124-90137-10052",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90137-10052.PDF",
+      "pdf_sha256": "569b14941ae82f2f36a8920ea5c30cb7d9daf6da052d60b546ef60ea3aaa4ddd",
+      "pdf_bytes": 786005,
+      "pages": 2
+    },
+    {
+      "file_name": "124-90141-10009.PDF",
+      "rif": "124-90141-10009",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90141-10009.PDF",
+      "pdf_sha256": "f5cb76a728acf6e363acb31f8a55f7b1d74c75f17473b162a10f1f8f554fd163",
+      "pdf_bytes": 673504,
+      "pages": 3
+    },
+    {
+      "file_name": "124-90141-10015.PDF",
+      "rif": "124-90141-10015",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90141-10015.PDF",
+      "pdf_sha256": "a165f48dd20c6acebfc0fa55541439688d0993a8ca5607349a9ad425eca9187f",
+      "pdf_bytes": 717072,
+      "pages": 2
+    },
+    {
+      "file_name": "124-90141-10027.PDF",
+      "rif": "124-90141-10027",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90141-10027.PDF",
+      "pdf_sha256": "65e08acfa704f919de77e3cf6dabfca2fadb3ed149dbc15c32d741bba041caa7",
+      "pdf_bytes": 1066280,
+      "pages": 3
+    },
+    {
+      "file_name": "124-90146-10081.PDF",
+      "rif": "124-90146-10081",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90146-10081.PDF",
+      "pdf_sha256": "22660d10a675eba516d7ef2acc2b1ee47931b460c9cc690bf9c4726ed7223827",
+      "pdf_bytes": 829843,
+      "pages": 3
+    },
+    {
+      "file_name": "144-10001-10339.PDF",
+      "rif": "144-10001-10339",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/144-10001-10339.PDF",
+      "pdf_sha256": "a63100237af1182e7c52580325e0e9d45f61f434c11520c45255a541a6f57fee",
+      "pdf_bytes": 657267,
+      "pages": 2
+    },
+    {
+      "file_name": "157-10014-10187.PDF",
+      "rif": "157-10014-10187",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/157-10014-10187.PDF",
+      "pdf_sha256": "ef1db3cc39f047ab1ec79267dcc5440a1a506e7037c748edda7e96aadfb77089",
+      "pdf_bytes": 1015785,
+      "pages": 8
+    },
+    {
+      "file_name": "176-10036-10206.PDF",
+      "rif": "176-10036-10206",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/176-10036-10206.PDF",
+      "pdf_sha256": "1da958e2fcee7ceff26264e77a9a70348ac64d66f413c4f889e358edeab73ddc",
+      "pdf_bytes": 1190826,
+      "pages": 13
+    },
+    {
+      "file_name": "177-10001-10033.PDF",
+      "rif": "177-10001-10033",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/177-10001-10033.PDF",
+      "pdf_sha256": "a5c01421869d99e630b66f5edd8874d8a1f08f6ab0143e7a7a248663568a019a",
+      "pdf_bytes": 827672,
+      "pages": 4
+    },
+    {
+      "file_name": "177-10001-10437.PDF",
+      "rif": "177-10001-10437",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/177-10001-10437.PDF",
+      "pdf_sha256": "7342dabc94a096890892e6765a2d9059cf6af9b7ab50dc0c19571c360dde4871",
+      "pdf_bytes": 2773910,
+      "pages": 23
+    },
+    {
+      "file_name": "177-10002-10100.PDF",
+      "rif": "177-10002-10100",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/177-10002-10100.PDF",
+      "pdf_sha256": "55096803e19323555717b84d902766bff8674e6e38e63b813bfa635802270776",
+      "pdf_bytes": 1243442,
+      "pages": 7
+    },
+    {
+      "file_name": "177-10002-10104.PDF",
+      "rif": "177-10002-10104",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/177-10002-10104.PDF",
+      "pdf_sha256": "2fd23fe04a03462423f70a1cb79b2daea7cf85ea804c6bba5bef23cdd80a9258",
+      "pdf_bytes": 2409353,
+      "pages": 21
+    },
+    {
+      "file_name": "177-10002-10106.PDF",
+      "rif": "177-10002-10106",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/177-10002-10106.PDF",
+      "pdf_sha256": "0f7881c5a1caa27908e28d6b274691e722533972911de4a833c69812debd6c49",
+      "pdf_bytes": 885936,
+      "pages": 5
+    },
+    {
+      "file_name": "178-10002-10103.PDF",
+      "rif": "178-10002-10103",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/178-10002-10103.PDF",
+      "pdf_sha256": "cb398bd99f26c2cd7a6b326e2f7a22abd4f5dc2cbcee0d0de914351a9bb80da3",
+      "pdf_bytes": 966603,
+      "pages": 9
+    },
+    {
+      "file_name": "180-10110-10014.PDF",
+      "rif": "180-10110-10014",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/180-10110-10014.PDF",
+      "pdf_sha256": "7ec0870b4882c34b705e4831439f488d1a6c4a0345e1f41f2e94b40c35b94763",
+      "pdf_bytes": 4480738,
+      "pages": 65
+    },
+    {
+      "file_name": "180-10110-10016.PDF",
+      "rif": "180-10110-10016",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/180-10110-10016.PDF",
+      "pdf_sha256": "5a017b6bdf3ab63aeba086deb42d0642ec62235b2b2f22864f8b8957e6f599ed",
+      "pdf_bytes": 10403798,
+      "pages": 142
+    },
+    {
+      "file_name": "180-10110-10017.PDF",
+      "rif": "180-10110-10017",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/180-10110-10017.PDF",
+      "pdf_sha256": "978712a5b6c09a4957d3e68991d5321fae8e9ce65034e203a24da3f2c52207be",
+      "pdf_bytes": 5523859,
+      "pages": 80
+    },
+    {
+      "file_name": "180-10142-10055.pdf",
+      "rif": "180-10142-10055",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/180-10142-10055.pdf",
+      "pdf_sha256": "89f637af25755abaae2df4902bc7efa3645812b6f299ab946088d04ab98b5b9b",
+      "pdf_bytes": 69311273,
+      "pages": 552
+    },
+    {
+      "file_name": "180-10143-10099.PDF",
+      "rif": "180-10143-10099",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/180-10143-10099.PDF",
+      "pdf_sha256": "890121c7d8686a8fe8775fbfcfbe004dc92965f8ccceacaa753da299bb6fecf7",
+      "pdf_bytes": 540908,
+      "pages": 9
+    },
+    {
+      "file_name": "180-10145-10158.PDF",
+      "rif": "180-10145-10158",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/180-10145-10158.PDF",
+      "pdf_sha256": "b76515f185543c70901c229dfc0b4e2bdf66a720448dc04b9d96d8db0f32dae7",
+      "pdf_bytes": 1549025,
+      "pages": 22
+    },
+    {
+      "file_name": "180-10145-10371.PDF",
+      "rif": "180-10145-10371",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/180-10145-10371.PDF",
+      "pdf_sha256": "a515fc4b0c323982a2d55ccf82584ff145fc8d945967aaf1fa6f1d95be94458f",
+      "pdf_bytes": 4330981,
+      "pages": 57
+    },
+    {
+      "file_name": "194-10005-10031.PDF",
+      "rif": "194-10005-10031",
+      "match_status": "metadata_only",
+      "displayed_date": "03/18/2025",
+      "pdf_url": "https://www.archives.gov/files/research/jfk/releases/2025/0318/194-10005-10031.PDF",
+      "pdf_sha256": "582c3c550b6f404312000bcdc070fa5e2ab7ab7f76c631f73330a9c146789fb9",
+      "pdf_bytes": 4942398,
+      "pages": 11
+    }
+  ]
+}
