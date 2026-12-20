@@ -15,7 +15,9 @@ export function ReleaseHistory({
 }) {
   if (entries.length === 0 || entries.every((e) => e.releaseSet === "primary-source")) return null;
 
-  if (entries.every((e) => e.releaseSet === "unassigned")) {
+  const dated = entries.filter((e) => e.releaseSet !== "unassigned");
+  const undated = entries.find((e) => e.releaseSet === "unassigned");
+  if (!dated.length) {
     return (
       <section id="release-history" aria-label="Release history">
         <h2 className="eyebrow">Release history</h2>
@@ -61,7 +63,7 @@ export function ReleaseHistory({
           listStyle: "none",
         }}
       >
-        {entries.map((e, i) => (
+        {dated.map((e, i) => (
           <li
             key={`${e.releaseSet}-${i}`}
             style={{
@@ -113,7 +115,7 @@ export function ReleaseHistory({
                 </span>
               )}
             </div>
-            {i < entries.length - 1 && (
+            {i < dated.length - 1 && (
               <span
                 aria-hidden="true"
                 className="muted"
@@ -125,7 +127,14 @@ export function ReleaseHistory({
           </li>
         ))}
       </ol>
-      {entries.some((e) => e.isOcrSource) && (
+      {undated && (
+        <p className="muted" style={{ marginTop: 10, marginBottom: 0 }}>
+          {undated.isOcrSource
+            ? "The transcript comes from a separate NARA scan. Its release date has not been verified. Page numbers refer to that scan."
+            : "A separate NARA scan is available. Its release date has not been verified."}
+        </p>
+      )}
+      {dated.some((e) => e.isOcrSource) && (
         <p
           className="muted"
           style={{

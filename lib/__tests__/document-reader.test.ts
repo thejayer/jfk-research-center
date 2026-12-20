@@ -386,3 +386,29 @@ it("distinguishes scan-only records from checked transcripts", () => {
   expect(scan.label).toBe("NARA scan (PDF)");
   expect(scan.note).toContain("No checked transcript");
 });
+
+describe("reviewed transcript alongside an earlier release", () => {
+  const sourceUrl = "https://www.archives.gov/files/research/jfk/releases/2022/2022/docid-32332813.pdf";
+  const digitalObjectUrl = "https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90104-10111.pdf";
+  const releaseHistory = [
+    { releaseSet: "2022", isOcrSource: false },
+    { releaseSet: "unassigned", isOcrSource: true },
+  ];
+
+  it("attributes checked text to just the matching digital object", () => {
+    const doc = { sourceUrl, digitalObjectUrl, releaseHistory };
+    const links = documentSourceLinks(doc);
+    expect(links.map((link) => link.href)).toEqual([digitalObjectUrl, sourceUrl]);
+    expect(links[0].note).toContain("Transcript checked");
+    expect(links[0].label).not.toContain("2025");
+    expect(links[1].label).toContain("Earlier");
+    expect(links[1].note).toContain("page numbering");
+    expect(primaryDocumentAction(doc)).toEqual({ href: digitalObjectUrl, label: "Open PDF" });
+  });
+
+  it("does not credit an earlier PDF if the checked scan is missing", () => {
+    const links = documentSourceLinks({ sourceUrl, releaseHistory });
+    expect(links).toHaveLength(1);
+    expect(links[0].note).not.toContain("Transcript checked");
+  });
+});
