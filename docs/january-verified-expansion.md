@@ -1,5 +1,25 @@
 # Verified expansion after the January pilot
 
+## Phase 3L · Two New Orleans FBI reports on Carlos Marcello
+
+These partial readings follow all 36 physical pages. Each scan includes an identification form followed by 17 pages. Both covers needed new readings and the December synopsis needed a check of its restriction markings. Brackets indicate gaps and editorial notes. Punctuation and capitalization are normalized. Source identities, telephone numbers, personal addresses, registrations and uncertain passages are omitted. Consult the scans for quotations. Statements reflect the reports at the time.
+
+| Report | Reading notes |
+| --- | --- |
+| [124-10214-10018](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10214-10018.pdf) | December 8, 1959. The cover gives an investigative period of October 2 to November 27. The IRS markings on PDF page 6 identify redacted passages. No concealed text is inferred. |
+| [124-10210-10284](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10210-10284.pdf) | March 27, 1961. Use the identification form and PDF page 6 for the report date. The cover references a March 16 report. The synopsis describes a 3,325-acre lease and page 15 describes the larger tract. |
+
+The Marcello title match places both reports in the existing mob and Castro plots topic under SQL/21b. This keyword match alone provides no evidence of involvement in a plot. The graph records co-occurrence of names.
+
+### Verification and rollout
+
+1. Verify PDF hashes and lengths. Keep readings outside Git. Bind the Phase 3G inventory to `sql/ops/record_eighteen_page_review.sql` with retry hashes on three pages and null on 33. Run `assemble_eighteen_page_editions.sql` once to append to v9. Exclude this and the six earlier ledgers by PDF hash and page when counting pending flags.
+2. Run SQL/09, SQL/93 and the [rebuild preview](development-workflow.md) in jfk-vault US. Require 37,152 records throughout. Expect 56,129 versions, 3,702 transcripts and 152,990 pages, up from 56,127, 3,700 and 152,954. Check unchanged date gaps and zero integrity errors. Compare SQL/13, 21, 21b, 32, 36 and 52, including featured exclusions. Rehearse on temporary tables with a temporary SQL/11a view equivalent for the page checks.
+3. Require approval, passing CI and a compatible mixed-edition reader. Hold concurrent writes, including scheduled and manual count jobs. Snapshot the eight catalog and search tables, citation archive, entity and topic maps, graph, counts, FBI and mob topic copies, candidates, review ledger and v9/v10 at one cutoff. Save table, view and search index definitions. Check counts and modification times.
+4. Apply SQL/11a and run `sql/ops/publish_eighteen_page_editions.sql` once. Poll the original job on timeout. Preserve the earlier catalog dates, versions and links. Replace two description chunks. Keep the new releases undated. Expect one new FBI and Marcello graph pair in each of 1959 and 1961. Marcello counts rise from 11 to 13 for FBI and 1 to 3 for mob plots. The FBI count for mob plots rises from 38 to 40.
+5. Immediately after commit, run `bash scripts/apply_entity_topic_counts.sh --sql-file sql/ops/phase3l_entity_topic_counts.sql --min-rows 276 --max-rows 276 --dry-run`, then repeat with `--apply`. Retain the 256 MiB cap and the existing cluster key. The override checks both complete distributions. A mismatch produces empty staging and stops the copy. Keep other writers paused through verification. If the refresh fails, inspect the live fingerprint and the staging job before retrying. A successful copy with a failed cleanup needs only staging cleanup. Do not repeat the publication transaction.
+6. Refresh serving instances or verify cache expiry. Repeat SQL/09, SQL/93 and SQL/32 and 52 comparisons. Require 390 exact matches across 46 editions and zero duplicates in `sql/ops/check_verified_transcripts.sql`. Compare previous versions, navigation, pages and citations to snapshots. Check live text, both links, three citation formats and mention search. On failure stop writes and check job status. Restore snapshots, definitions and v9 configuration together only after ruling out intervening writes. Otherwise reconcile affected keys individually. Refresh caches and repeat verification.
+
 ## Phase 3K · Three 16-page records
 
 These partial readings follow 48 physical pages, including forms and repeated sheets. The 15 flagged pages received nine layout checks, five date comparisons and one review of historical restrictions. Brackets mark omissions and editorial context. Capitalization and punctuation are normalized. Some entries give only headings or legible stamps. Source identities, personal addresses and registration lists are omitted. Consult the scans for quotations. Statements in these records reflect the reporting agencies’ assessments at the time.
