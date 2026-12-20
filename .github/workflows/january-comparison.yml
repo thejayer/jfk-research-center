@@ -1,0 +1,70 @@
+name: Check January comparison pages
+on:
+  pull_request:
+    paths: ['scripts/january_comparison.py', '.github/workflows/january-comparison.yml']
+  push:
+    branches: [main]
+    paths: ['scripts/january_comparison.py']
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Render 74 selected PDF pages into a fresh staging table'
+        type: boolean
+        default: false
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 scripts/january_comparison.py check
+  stage:
+    needs: check
+    # One reviewed merge from the Phase 3E revision, then manual dispatch only.
+    if: >-
+      github.repository == 'thejayer/jfk-research-center' && github.actor == 'thejayer' &&
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.confirm) ||
+       (github.event_name == 'push' && github.event.before == 'fa46f884cb2d4304bc3e4c50b2d7022f6e55a766' &&
+        startsWith(github.event.head_commit.message, 'Stage 74 January comparison pages')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Prepare isolated worker
+        run: docker build -f scripts/review.Dockerfile -t jfk-ocr .
+      - name: Download and check source files
+        run: |
+          python3 scripts/january_comparison.py fetch "$RUNNER_TEMP/pdfs"
+      - name: Render pages without network or cloud credentials
+        run: |
+          chmod 755 "$RUNNER_TEMP/pdfs"
+          chmod 644 "$RUNNER_TEMP/pdfs/"*.pdf
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            --read-only --tmpfs /tmp:rw,noexec,nosuid,size=512m --memory 9g --pids-limit 128 \
+            -v "$RUNNER_TEMP/pdfs:/pdfs:ro" -v "$PWD/scripts/january_comparison.py:/work/scripts/january_comparison.py:ro" \
+            --entrypoint python3 jfk-ocr scripts/january_comparison.py render /pdfs > "$RUNNER_TEMP/pages.jsonl"
+          test "$(wc -l < "$RUNNER_TEMP/pages.jsonl")" -eq 74
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: jfk-vault
+          workload_identity_provider: projects/690906762945/locations/global/workloadIdentityPools/github/providers/thejayer-jfk-research-center
+          service_account: jfk-deployer@jfk-vault.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: jfk-vault
+      - name: Load only a new isolated staging partition
+        run: |
+          table="jfk_staging.nara_jan2026_comparison_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+          bq --project_id=jfk-vault --location=US load --source_format=NEWLINE_DELIMITED_JSON \
+            "$table" "$RUNNER_TEMP/pages.jsonl" \
+            'pdf_sha256:STRING,page_num:INTEGER,detail:STRING'
