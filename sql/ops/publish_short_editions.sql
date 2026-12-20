@@ -1,4 +1,4 @@
--- Once only. Back up all eight targets and deploy the mixed-edition reader first.
+-- Once only. Back up the publication and topic tables and deploy the mixed-edition reader first.
 begin transaction;
 assert (select to_hex(sha256(string_agg(to_json_string(r),'\n' order by document_id)))='2bac02a1edc16db4a465fdae3bc7b4b850bdb07a2bf71e33105743500afda6dc'
   from jfk_staging.nara_verified_v4 r) as 'Prior input changed';
@@ -160,5 +160,63 @@ insert into jfk_curated.search_ocr_page_meta (document_id, chunk_count, first_ch
 select document_id, chunk_count, first_chunk_order, last_chunk_order, doc_shard from add_search_ocr_page_meta;
 insert into jfk_curated.search_ocr_pages (document_id, chunk_id, chunk_order, chunk_text, page_label, source_type, doc_shard, prev_chunk_order, next_chunk_order)
 select document_id, chunk_id, chunk_order, chunk_text, page_label, source_type, doc_shard, prev_chunk_order, next_chunk_order from add_search_ocr_pages;
+
+-- Compare these ten records with SQL/13, 21, 21b and 36 before applying.
+-- All ten belong to FBI by agency. Only three also qualify for Cuba.
+-- The timeline is a separate copy, not a document_topic_map slug.
+create temp table changed_records as
+select * from jfk_curated.jfk_records where document_id in (select document_id from batch);
+assert (select countif(agency='FBI')=10 from changed_records) as 'FBI scope changed';
+assert (select count(*)=10 and count(distinct document_id)=10 and countif(topic_slug='fbi')=10
+  from jfk_curated.document_topic_map where document_id in (select document_id from batch))
+  as 'Earlier topic links changed';
+
+delete from jfk_mvp.fbi_docs where document_id in (select document_id from batch);
+assert @@row_count=10 as 'FBI copies changed';
+insert into jfk_mvp.fbi_docs select r.*, 'high' as confidence from changed_records r;
+delete from jfk_mvp.timeline_1963_docs where document_id in (select document_id from batch);
+assert @@row_count=1 as 'Timeline changed';
+insert into jfk_mvp.timeline_1963_docs
+select * from changed_records where start_date between date '1963-01-01' and date '1963-12-31';
+assert @@row_count=1 as 'Unexpected timeline membership';
+
+assert not exists (select 1 from jfk_mvp.cuba_docs where document_id in (select document_id from batch))
+  as 'Earlier Cuba membership changed';
+insert into jfk_mvp.cuba_docs
+select r.* from changed_records r
+where regexp_contains(lower(coalesce(r.title, '')),       r'\b(cuba|cuban|castro|jmwave|dre|fpcc)\b')
+   or regexp_contains(lower(coalesce(r.description, '')), r'\b(cuba|cuban|castro|jmwave|dre|fpcc)\b');
+assert @@row_count=3 as 'Unexpected Cuba membership';
+insert into jfk_curated.document_topic_map (document_id,topic_slug)
+select document_id,'cuba' from jfk_mvp.cuba_docs where document_id in (select document_id from batch);
+assert @@row_count=3 as 'Cuba links changed';
+
+-- SQL/13 scores reviewed records by metadata only. Neither side has
+-- a pair of entity hits, so no SQL/32 co-occurrence row changes.
+assert (select count(*)=7 and count(distinct document_id)=7
+    and countif(entity_id='fbi' and match_source='description' and confidence='medium' and score=0.6)=7
+  from jfk_curated.jfk_document_entity_map where document_id in (select document_id from batch))
+  as 'Earlier entity matches changed';
+create temp table new_hits as
+with alias_expansion as (
+  select
+    e.entity_id,
+    lower(regexp_replace(alias, r'([.\\+*?\[\]{}()|^$])', r'\\\1')) as alias_re
+  from jfk_curated.jfk_entities e,
+  unnest(e.aliases) as alias
+)
+select r.document_id, a.entity_id,
+  logical_or(regexp_contains(lower(r.title),format(r'\b%s\b',a.alias_re))) title_hit,
+  logical_or(regexp_contains(lower(r.description),format(r'\b%s\b',a.alias_re))) description_hit
+from changed_records r cross join alias_expansion a
+group by 1,2 having title_hit or description_hit;
+assert (select count(*)=1 and countif(document_id='124-90137-10052' and entity_id='fbi'
+  and description_hit and not title_hit)=1 from new_hits) as 'Unexpected entity matches';
+delete from jfk_curated.jfk_document_entity_map
+where document_id in (select document_id from batch)
+  and document_id not in (select document_id from new_hits);
+assert @@row_count=6 as 'Entity delta changed';
+assert (select count(*)=1 from jfk_curated.jfk_document_entity_map
+  join new_hits using(document_id,entity_id)) as 'Expected retained FBI match missing';
 commit transaction;
 
