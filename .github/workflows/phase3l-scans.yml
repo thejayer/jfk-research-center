@@ -1,0 +1,35 @@
+name: Phase 3L public scan verification
+on:
+  push:
+    branches: ['qa/jfk-phase-3l-scans']
+permissions: {}
+jobs:
+  scans:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - name: Verify Archives downloads and inspect page layouts
+        run: |
+          sudo apt-get -qq update && sudo apt-get install -y -qq poppler-utils python3-pil
+          /usr/bin/python3 -u - <<'PY'
+          from PIL import Image,ImageOps
+          import subprocess as sp,hashlib,io,base64,glob,os
+          docs=[["https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10210-10284.pdf","fab6cef9477f03ee463856ce9beee0471a614735a721f27c3e131938f9ec6d06",18,"https://www.archives.gov/files/research/jfk/releases/docid-32293008.pdf"],["https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10214-10018.pdf","8b7003ec23550fd4177ef96025eced423951125411a2f81ce85b9fa6fd5766cb",18,"https://www.archives.gov/files/research/jfk/releases/docid-32294742.pdf"]]
+          for i,(url,digest,n,old) in enumerate(docs):
+              data=sp.check_output(['curl','--max-time','65','--retry','2','-fsSL',url])
+              assert hashlib.sha256(data).hexdigest()==digest
+              print("verified PDF",i,n)
+              sp.run(['curl','--max-time','25','-sIL',old,'-o','/dev/null','-w','Old link %{http_code} %{content_type}\\n'])
+              sp.run(['pdftoppm','-scale-to','1000','-gray','-','sheet'],input=data,check=True)
+              files=sorted(glob.glob('sheet-*.pgm'))
+              assert len(files)==n
+              for j,path in enumerate(files,1):
+                  im=Image.open(path).convert('L')
+                  if j in (1,2,6): im.thumbnail((820,1000))
+                  else: im.thumbnail((155,210))
+                  b=io.BytesIO()
+                  im.save(b,'JPEG',quality=62,optimize=True)
+                  s=base64.b64encode(b.getvalue()).decode()
+                  for k in range(0,len(s),4600): print(f'layout-{i}-{j}',s[k:k+4600])
+                  os.unlink(path)
+          PY
