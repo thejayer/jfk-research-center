@@ -1,6 +1,6 @@
 -- Once only. Back up the publication and topic tables and deploy the mixed-edition reader first.
 begin transaction;
--- Publish page data, topic rows, graph and a full SQL/52 refresh together.
+-- Refresh counts separately with the capped helper immediately after commit.
 assert (select to_hex(sha256(string_agg(to_json_string(r),'\n' order by document_id)))='520ea7d97b3163acc5c4c4b241780ec6a0005c62374c99c31cdf8a743422d5ca'
   from jfk_staging.nara_verified_v9 r) as 'Prior input changed';
 assert (select to_hex(sha256(string_agg(to_json_string(r),'\n' order by document_id)))='063c50031e6e78145c24068b25cea167b76e9cf7a3c32fd2bd7c5dbaf2aeb406'
@@ -218,78 +218,14 @@ insert into jfk_curated.document_topic_map (document_id,topic_slug)
 select document_id,'mob-castro-plots' from jfk_mvp.mob_castro_plots_docs where document_id in (select document_id from batch);
 assert @@row_count=2 as 'Wrong topic delta';
 
--- Require the complete SQL/52 distribution and the SQL/36 map to agree.
+-- Pin the old aggregate and the complete projected SQL/36 map.
 -- Three counts rise by two: Marcello in both topics and FBI in the new topic.
 assert (select count(*)=276 and to_hex(sha256(string_agg(to_json_string(struct(entity_id,topic_slug,document_count)),'\n' order by entity_id,topic_slug)))
   ='3577a218e7dc60c110e694b3449b3f24773374a0ffb3c36e0f9ec8fabfad4f52' from jfk_curated.entity_topic_counts) as 'Unexpected jfk_curated.entity_topic_counts distribution';
-create temp table projected_counts as
-select m.entity_id, 'warren-commission' as topic_slug, count(*) as document_count
-  from `jfk-vault.jfk_mvp.warren_commission_docs` t
-  join `jfk-vault.jfk_curated.jfk_document_entity_map` m using (document_id)
- group by m.entity_id
-union all
-select m.entity_id, 'hsca', count(*)
-  from `jfk-vault.jfk_mvp.hsca_docs` t
-  join `jfk-vault.jfk_curated.jfk_document_entity_map` m using (document_id)
- group by m.entity_id
-union all
-select m.entity_id, 'mexico-city', count(*)
-  from `jfk-vault.jfk_mvp.mexico_city_docs` t
-  join `jfk-vault.jfk_curated.jfk_document_entity_map` m using (document_id)
- group by m.entity_id
-union all
-select m.entity_id, 'cia', count(*)
-  from `jfk-vault.jfk_mvp.cia_docs` t
-  join `jfk-vault.jfk_curated.jfk_document_entity_map` m using (document_id)
- group by m.entity_id
-union all
-select m.entity_id, 'fbi', count(*)
-  from `jfk-vault.jfk_mvp.fbi_docs` t
-  join `jfk-vault.jfk_curated.jfk_document_entity_map` m using (document_id)
- group by m.entity_id
-union all
-select m.entity_id, 'cuba', count(*)
-  from `jfk-vault.jfk_mvp.cuba_docs` t
-  join `jfk-vault.jfk_curated.jfk_document_entity_map` m using (document_id)
- group by m.entity_id
-union all
-select m.entity_id, 'tippit-murder', count(*)
-  from `jfk-vault.jfk_mvp.tippit_murder_docs` t
-  join `jfk-vault.jfk_curated.jfk_document_entity_map` m using (document_id)
- group by m.entity_id
-union all
-select m.entity_id, 'dealey-plaza', count(*)
-  from `jfk-vault.jfk_mvp.dealey_plaza_docs` t
-  join `jfk-vault.jfk_curated.jfk_document_entity_map` m using (document_id)
- group by m.entity_id
-union all
-select m.entity_id, 'church-committee', count(*)
-  from `jfk-vault.jfk_mvp.church_committee_docs` t
-  join `jfk-vault.jfk_curated.jfk_document_entity_map` m using (document_id)
- group by m.entity_id
-union all
-select m.entity_id, 'arrb-releases', count(*)
-  from `jfk-vault.jfk_mvp.arrb_releases_docs` t
-  join `jfk-vault.jfk_curated.jfk_document_entity_map` m using (document_id)
- group by m.entity_id
-union all
-select m.entity_id, 'mob-castro-plots', count(*)
-  from `jfk-vault.jfk_mvp.mob_castro_plots_docs` t
-  join `jfk-vault.jfk_curated.jfk_document_entity_map` m using (document_id)
- group by m.entity_id;
-assert (select count(*)=276 and to_hex(sha256(string_agg(to_json_string(struct(entity_id,topic_slug,document_count)),'\n' order by entity_id,topic_slug)))
-  ='1e19ff091485a7bfb78a4927405b872e8c439d9cd89bdf8d5041291ffcd178d6' from projected_counts) as 'Unexpected projected_counts distribution';
 create temp table map_counts as
 select entity_id,topic_slug,count(*) document_count
 from jfk_curated.jfk_document_entity_map join jfk_curated.document_topic_map using(document_id)
 group by 1,2;
 assert (select count(*)=276 and to_hex(sha256(string_agg(to_json_string(struct(entity_id,topic_slug,document_count)),'\n' order by entity_id,topic_slug)))
   ='1e19ff091485a7bfb78a4927405b872e8c439d9cd89bdf8d5041291ffcd178d6' from map_counts) as 'Unexpected map_counts distribution';
--- Replace all counts in this transaction to preserve clustering and avoid
--- marking a partial aggregate refresh as current.
-delete from jfk_curated.entity_topic_counts where true;
-assert @@row_count=276 as 'Changed count baseline';
-insert into jfk_curated.entity_topic_counts (entity_id,topic_slug,document_count)
-select entity_id,topic_slug,document_count from projected_counts;
-assert @@row_count=276 as 'Incomplete counts';
 commit transaction;
