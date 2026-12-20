@@ -1,5 +1,9 @@
 -- Once only. Back up the publication and topic tables and deploy the mixed-edition reader first.
 begin transaction;
+-- Require the same frozen baseline as the staged SQL/52 override.
+assert (select to_hex(sha256(string_agg(to_json_string(struct(entity_id,topic_slug,document_count)),'\n' order by entity_id,topic_slug)))
+    ='c9dd0576d142a4ea0003ab5d2a99fb12546c003282f3f1ae1c9d70ca71bb5c99'
+  from jfk_curated.entity_topic_counts) as 'Topic count baseline changed';
 assert (select to_hex(sha256(string_agg(to_json_string(r),'\n' order by document_id)))='9b9a5aec4dfe4d9eff5158004b4937147bf8a4d14a1d65e8cf64e12119560f9c'
   from jfk_staging.nara_verified_v5 r) as 'Prior input changed';
 assert (select to_hex(sha256(string_agg(to_json_string(r),'\n' order by document_id)))='4d6aebb24217b43af93495bdd7de994d87f15c4f3cc5a39d17884e71c595eed8'
@@ -258,4 +262,12 @@ assert (select count(*)=4 and countif(n=prior_count+1)=4 from (
   from jfk_curated.jfk_document_entity_map e join jfk_curated.document_topic_map t using(document_id)
   join count_delta using(entity_id,topic_slug) group by 1,2,3
 )) as 'Reconcile topic aggregates before publication';
+-- Check the complete projected distribution before committing the maps.
+assert (select to_hex(sha256(string_agg(to_json_string(struct(entity_id,topic_slug,document_count)),'\n' order by entity_id,topic_slug)))
+    ='3577a218e7dc60c110e694b3449b3f24773374a0ffb3c36e0f9ec8fabfad4f52'
+  from (
+    select entity_id,topic_slug,count(*) document_count
+    from jfk_curated.jfk_document_entity_map join jfk_curated.document_topic_map using(document_id)
+    group by 1,2
+  )) as 'Unexpected projected topic counts';
 commit transaction;
