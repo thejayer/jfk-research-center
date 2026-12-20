@@ -181,4 +181,4 @@ union all
 select document_id, document_id as naid, 'unassigned', cast(null as date),
        'nara-reviewed', array_length(pages) > 0, title, description, agency, document_type, record_group,
        doc_date, doc_date, pdf_pages, cast(null as int64), cast(null as string), pdf_url
-from jfk_staging.nara_verified_v9;
+from jfk_staging.nara_verified_v10;
