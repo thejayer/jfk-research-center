@@ -26,7 +26,7 @@ const scans = [
     "CHARACTERIZATION OF INFORMANTS PG T-1 is a source in a ",
     "Donut Delite varieties",
     10,
-    "https://www.archives.gov/files/research/jfk/releases/2022/2022/docid-32332813.pdf"
+    "https://www.archives.gov/files/research/jfk/releases/2022/docid-32332813.pdf"
   ],
   [
     "124-10280-10160",
@@ -36,7 +36,7 @@ const scans = [
     "LA 94-250 WWC:scm flew to Tucson where he met two offic",
     "Hoffa Stein Meatball",
     14,
-    "https://www.archives.gov/files/research/jfk/releases/2022/2022/docid-32302223.pdf"
+    "https://www.archives.gov/files/research/jfk/releases/2022/docid-32302223.pdf"
   ]
 ];
 const origin = "https://researchjfk.ai";
@@ -56,6 +56,7 @@ try {
       const body = await reader.locator("body").innerText();
       const source = reader.locator('aside[aria-label="Source links"]');
       if(!await source.locator('a[href="'+pdf+'"]').count()) throw Error("NARA scan link");
+      console.log("Source links",id,await source.getByRole("link").evaluateAll(anchors=>anchors.map(a=>a.href)));
       if(!await source.locator('a[href="'+earlier+'"]').count()) throw Error("Earlier scan link");
       const labels = await source.innerText();
       if (!labels.includes("Earlier NARA scan") || (labels.match(/Transcript checked/g)??[]).length !== 1) throw Error("Source labels");
@@ -84,6 +85,18 @@ try {
     } catch(error) {
       failures.push(q);
       console.error("FAIL search",id,error.message.slice(0,350));
+    }
+  }
+  for (const [id,pdf,,,,,,earlier] of scans) {
+    for (const href of [pdf,earlier]) {
+      try {
+        const res=await fetch(href,{headers:{Range:"bytes=0-127","User-Agent":"JFK-Research-Center/deploy-check"},signal:AbortSignal.timeout(20000)});
+        const stream=res.body.getReader();
+        const {value}=await stream.read();
+        await stream.cancel();
+        const isPDF=res.ok && Buffer.from(value??[]).subarray(0,5).toString()==="%PDF-";
+        console.log(isPDF?"PASS PDF":"CHECK PDF",res.status,href);
+      } catch(e){console.log("CHECK PDF",href,e.message)}
     }
   }
 } finally {await browser.close()}
