@@ -1,8 +1,27 @@
 # Verified expansion after the January pilot
 
+## Phase 3F · Two reading copies alongside earlier releases
+
+Use `jfk_staging.nara_verified_v4` for rebuilds. It retains all 109 prior pages and adds 42 pages to two records already in the catalog. The titles follow the reports because both identification forms have blank title fields. Search text is partial. Consult the linked National Archives PDF for quotations, layout, handwriting, exact spellings and omissions.
+
+| Record | PDF pages | Reading notes |
+| --- | ---: | --- |
+| 124-90104-10111 | 26 | Pittsburgh, September 19, 1961. The form precedes 25 report pages. Brackets distinguish omitted personal or source details from IRS redactions in the scan. |
+| 124-10280-10160 | 16 | Los Angeles, November 15, 1962. PDF page 3 contains stamps. Pages 4–12 preserve anonymous symbols in printed order and omit the identifying column. The final four excerpts carry printed numbers 28, 111, 161 and 164. |
+
+These are separate reading copies of existing 2017–2018 and 2022 records. Retain the dated catalog release and its source URL. The digital object URL supplies the reviewed scan. Keep its release date null. Match the transcript by file and physical PDF page, using a zero-based chunk position.
+
+### Review and rollout
+
+1. The comparison capture from run 50560963473 holds 74 page images across 20 files. The comparison ledger in `jfk_staging.nara_jan2026_comparison_review_v1` records the PDF fingerprint, page, both text fingerprints where available, citation, reading, note and disposition. The 34 priority pages include two from the pair above. An additional 40 pages complete their PDF sequences. The other 32 isolated readings stay in staging. Ledger entries alone confer no publication approval.
+2. The one-time staging scripts in `sql/ops` are `record_january_comparison.sql` and `assemble_verified_editions.sql`. The first takes a JSON array with hash, page, original, retry, state, note and text fields. The second accepts only the two named, contiguous sequences. Keep review text and captured images out of source control. SQL/09 pins the cumulative input and the earlier manifest file inventory.
+3. Check SQL/09 and compare the [read-only preview](development-workflow.md) with SQL/93. Expect two more versions, two more transcripts, 42 additional reader pages and unchanged record count. Verify the mixed-edition reader is deployed. Back up the eight affected tables, citation archive, both inputs, view and index definitions.
+4. Apply SQL/11a and run `sql/ops/publish_verified_editions.sql` once as a single job. Poll the original job on timeout. Refresh serving instances after commit. Check all 151 pages with `sql/ops/check_verified_transcripts.sql`, compare earlier page keys and navigation against the backup and rerun SQL/09 and SQL/93. Verify search, both scan links, page navigation and the date caveat in production.
+5. For rollback, pause writes, reconcile intervening changes, restore the eight tables and saved view and index definitions together, revert rebuild inputs to v3 and refresh serving instances. Retain review evidence and verify prior citations before resuming writes.
+
 ## Phase 3E · Searchable text for the six remaining scans
 
-Use `jfk_staging.nara_verified_v3` for rebuilds. It preserves all five prior transcripts (24 pages) and the same 11 PDF identities. Six description fallbacks become 85 searchable pages. The source is the [National Archives release collection](https://www.archives.gov/research/jfk/release-2025). A folder path does not establish a release date. Keep v1 and v2 for history.
+Phase 3E used `jfk_staging.nara_verified_v3`. It preserves all five prior transcripts (24 pages) and the same 11 PDF identities. Six description fallbacks become 85 searchable pages. The source is the [National Archives release collection](https://www.archives.gov/research/jfk/release-2025). A folder path does not establish a release date. Keep v1 and v2 for history.
 
 The search text was prepared from two OCR passes and checked against page images. The first pass is in `jfk_staging.nara_jan2026_pages_v1`. The retry images and alternate text are in `jfk_staging.nara_jan2026_retry_50536730422_1_0`. Match by PDF SHA-256 and physical page number. The reviewed text is stored in v3, in PDF order, including cover sheets. Never substitute raw OCR on a rebuild. A reader position is the physical PDF page minus one.
 
