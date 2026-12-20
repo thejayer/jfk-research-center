@@ -49,6 +49,12 @@ begin
   metadata_row as (
     select * from manifest_ranked where manifest_rn = 1
   ),
+  -- For a reviewed transcript alongside a manifest, keep the dated catalog
+  -- release and its source URL. The digital object is the actual reading copy.
+  reading_copy as (
+    select naid, title, description, pdf_url, num_pages from _versions_ordered
+    where source_kind = 'nara-reviewed' and is_ocr_source
+  ),
   -- Overall latest release label (can be '2025' via synthesized OCR row).
   latest_row as (
     select *,
@@ -74,8 +80,8 @@ begin
   select
     m.document_id                                    as document_id,
     m.naid                                           as naid,
-    coalesce(m.title, concat('Untitled Record'))     as title,
-    m.description                                    as description,
+    coalesce(rc.title, m.title, concat('Untitled Record'))     as title,
+    coalesce(rc.description, m.description)          as description,
     m.record_group                                   as record_group,
     m.agency                                         as agency,
     'JFK Assassination Records Collection'           as collection_name,
@@ -88,17 +94,18 @@ begin
     -- provenance and alternative scans are available in sql/11a.
     m.pdf_url                                        as source_url,
     cast(null as string)                             as thumbnail_url,
-    m.pdf_url                                        as digital_object_url,
+    coalesce(rc.pdf_url, m.pdf_url)                  as digital_object_url,
     m.document_type                                  as document_type,
     a.has_ocr                                        as has_ocr,
     case when length(trim(coalesce(m.pdf_url, ''))) > 0 then true else false end as has_digital_object,
-    m.num_pages                                      as num_pages,
+    coalesce(rc.num_pages, m.num_pages)              as num_pages,
     m.pages_released                                 as pages_released,
     m.withholding_status                             as withholding_status,
     a.release_history                                as release_history
   from metadata_row m
   join latest_by_naid l using (naid)
-  join agg           a using (naid);
+  join agg           a using (naid)
+  left join reading_copy rc using (naid);
 
   create table if not exists jfk_curated.jfk_records as
     select * from _new_records limit 0;

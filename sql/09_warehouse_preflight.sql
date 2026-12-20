@@ -57,7 +57,7 @@ reports as (
   group by 1, 2
 ),
 reviewed as (
-  select * from jfk_staging.nara_verified_v3
+  select * from jfk_staging.nara_verified_v4
 ),
 versions as (
   select document_id, 'unassigned' as release_set from reviewed
@@ -82,14 +82,16 @@ missing_transcripts as (
 ),
 checks as (
   select
-    (select count(*) != 11 or count(distinct document_id) != 11
-       or sum(array_length(pages)) != 109
+    (select count(*) != 13 or count(distinct document_id) != 13
+       or sum(array_length(pages)) != 151
        or countif(array_length(pages) != pdf_pages or pdf_pages <= 0) > 0
        or to_hex(sha256(string_agg(to_json_string(r), '\n' order by document_id)))
-         is distinct from 'fea7cef660e49f5e1c9e28ac03307bb0ae3c0b640c29c1123122424550a4e630'
+         is distinct from '2bac02a1edc16db4a465fdae3bc7b4b850bdb07a2bf71e33105743500afda6dc'
+       or (select to_hex(sha256(string_agg(to_json_string(m),'\n' order by record_num,release_set,file_name))) from jfk_raw.nara_manifest m where record_num in ('124-90104-10111','124-10280-10160')) is distinct from '88eeb5f8dcaf2c9ad6ef563b19768ccd8e63f498af9b7182c87f70ff8730b68c'
      from reviewed r) as changed_reviewed,
     (select count(*) from reviewed where document_id in (
-       select document_id from manifest union all select document_id from reports
+       select document_id from manifest where document_id not in ('124-90104-10111','124-10280-10160')
+       union all select document_id from reports
        union all select document_id from abbyy union all select document_id from docai_text
     )) as reviewed_conflicts,
     (select to_hex(sha256(string_agg(to_json_string(struct(document_id, abbyy_doc_id, chunk_order, page_label, chunk_text)), '\n' order by document_id, chunk_order)))

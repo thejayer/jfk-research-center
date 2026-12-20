@@ -1,0 +1,161 @@
+-- Once only. Back up all eight targets and deploy the mixed-edition reader first.
+begin transaction;
+assert (select to_hex(sha256(string_agg(to_json_string(r),'\n' order by document_id)))='fea7cef660e49f5e1c9e28ac03307bb0ae3c0b640c29c1123122424550a4e630'
+  from jfk_staging.nara_verified_v3 r) as 'Prior input changed';
+assert (select to_hex(sha256(string_agg(to_json_string(r),'\n' order by document_id)))='2bac02a1edc16db4a465fdae3bc7b4b850bdb07a2bf71e33105743500afda6dc'
+  from jfk_staging.nara_verified_v4 r) as 'Reviewed input changed';
+assert not ((select to_hex(sha256(string_agg(to_json_string(m),'\n' order by record_num,release_set,file_name))) from jfk_raw.nara_manifest m where record_num in ('124-90104-10111','124-10280-10160')) is distinct from '88eeb5f8dcaf2c9ad6ef563b19768ccd8e63f498af9b7182c87f70ff8730b68c') as 'Earlier file inventory changed';
+create temp table batch as
+select n.*, c.previous_pdf_url
+from jfk_staging.nara_verified_v4 n
+join jfk_staging.nara_jan2026_candidates_v1 c using(document_id,pdf_sha256,pdf_url,pdf_pages)
+where n.document_id in ('124-90104-10111','124-10280-10160') and c.prior_status='metadata_only'
+  and n.document_id not in (select document_id from jfk_staging.nara_verified_v3)
+  and array_length(n.pages)=n.pdf_pages;
+assert (select count(*)=2 and count(distinct document_id)=2 and sum(pdf_pages)=42 from batch)
+  as 'Unexpected review scope';
+
+-- An additional file never changes either earlier release.
+assert (select count(*)=4 and count(distinct struct_key)=4
+  and countif(source_kind='manifest' and not is_ocr_source and release_set in ('2017-2018','2022'))=4
+  from (select *,concat(document_id,'/',release_set) struct_key from jfk_curated.document_versions
+        where document_id in (select document_id from batch))) as 'Prior editions changed';
+assert (select count(*)=2 and count(distinct document_id)=2
+    and countif(r.naid=b.document_id and not r.has_ocr and r.start_date=b.doc_date
+      and r.release_set='2022' and r.source_url=b.previous_pdf_url and r.digital_object_url=b.previous_pdf_url
+      and array_length(r.release_history)=2 and not exists (
+        select 1 from unnest(r.release_history) h where h.is_ocr_source or h.release_set not in ('2017-2018','2022')
+      ))=2
+  from batch b join jfk_curated.jfk_records r using(document_id)) as 'Catalog changed';
+assert (select count(*)=2 and count(distinct document_id)=2
+    and countif(c.source_type='description' and c.chunk_order=0 and c.chunk_text=trim(r.description)
+      and c.chunk_id=concat(b.document_id,'-0-description'))=2
+  from batch b join jfk_curated.jfk_text_chunks c using(document_id)
+  join jfk_curated.jfk_records r using(document_id)) as 'Existing text changed';
+
+create temp table add_jfk_text_chunks as
+select concat(document_id,'-',cast(pos as string),'-nara_reviewed') as chunk_id,
+ document_id, document_id as naid, pos as chunk_order, body as chunk_text, length(body) as chunk_chars,
+ cast(length(body)/4 as int64) as token_estimate, format('p. %d',pos+1) as page_label,
+ 'nara_reviewed' as source_type, cast(null as string) as abbyy_doc_id
+from batch cross join unnest(pages) body with offset pos;
+
+create temp table add_search_ocr_card_excerpts as
+select
+  document_id,
+  chunk_id,
+  chunk_order,
+  page_label,
+  substr(chunk_text, 1, 500) as excerpt
+from add_jfk_text_chunks
+where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source', 'nara_reviewed')
+qualify row_number() over (
+  partition by document_id
+  order by chunk_order, chunk_id
+) = 1;
+
+create temp table add_search_ocr_document_tokens as
+select
+  token,
+  document_id
+from (
+  select
+    document_id,
+    token
+  from add_jfk_text_chunks,
+  unnest(regexp_extract_all(lower(chunk_text), r'[a-z0-9]{3,}')) as token
+  where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source', 'nara_reviewed')
+)
+group by token, document_id;
+
+create temp table add_search_ocr_chunks as
+select
+  document_id,
+  chunk_id,
+  chunk_order,
+  chunk_text,
+  page_label,
+  source_type
+from add_jfk_text_chunks
+where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source', 'nara_reviewed');
+
+create temp table add_search_ocr_page_meta as
+select
+  document_id,
+  count(*) as chunk_count,
+  min(chunk_order) as first_chunk_order,
+  max(chunk_order) as last_chunk_order,
+  mod(abs(farm_fingerprint(document_id)), 256) as doc_shard
+from add_jfk_text_chunks
+where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source', 'nara_reviewed')
+group by document_id;
+
+create temp table add_search_ocr_pages as
+select
+  document_id,
+  chunk_id,
+  chunk_order,
+  chunk_text,
+  page_label,
+  source_type,
+  mod(abs(farm_fingerprint(document_id)), 256) as doc_shard,
+  lag(chunk_order) over (
+    partition by document_id
+    order by chunk_order, chunk_id
+  ) as prev_chunk_order,
+  lead(chunk_order) over (
+    partition by document_id
+    order by chunk_order, chunk_id
+  ) as next_chunk_order
+from add_jfk_text_chunks
+where source_type in ('abbyy_ocr', 'docai_ocr', 'primary_source', 'nara_reviewed');
+
+assert (select count(*)=42 and count(distinct chunk_id)=42 and min(length(trim(chunk_text)))>40
+  from add_jfk_text_chunks) as 'Invalid page set';
+assert (select count(*)=42 and count(distinct chunk_id)=42 from add_search_ocr_pages)
+ and (select count(*)=42 from add_search_ocr_chunks)
+ and (select count(*)=2 from add_search_ocr_card_excerpts)
+ and (select count(distinct document_id)=2 from add_search_ocr_document_tokens)
+ and not exists (
+   select 1 from batch r left join add_search_ocr_page_meta m using(document_id)
+   where m.document_id is null or m.chunk_count!=r.pdf_pages
+      or m.first_chunk_order!=0 or m.last_chunk_order!=r.pdf_pages-1
+ ) as 'Reader or search mismatches';
+assert not exists (select 1 from jfk_curated.search_ocr_card_excerpts where document_id in (select document_id from batch)) as 'Existing search_ocr_card_excerpts entry';
+assert not exists (select 1 from jfk_curated.search_ocr_document_tokens where document_id in (select document_id from batch)) as 'Existing search_ocr_document_tokens entry';
+assert not exists (select 1 from jfk_curated.search_ocr_chunks where document_id in (select document_id from batch)) as 'Existing search_ocr_chunks entry';
+assert not exists (select 1 from jfk_curated.search_ocr_page_meta where document_id in (select document_id from batch)) as 'Existing search_ocr_page_meta entry';
+assert not exists (select 1 from jfk_curated.search_ocr_pages where doc_shard between 0 and 255 and document_id in (select document_id from batch)) as 'Existing search_ocr_pages entry';
+
+insert into jfk_curated.document_versions
+  (document_id, naid, release_set, release_date, source_kind, is_ocr_source,
+   title, description, agency, document_type, record_group, start_date, end_date,
+   num_pages, pages_released, withholding_status, pdf_url)
+select document_id, document_id, 'unassigned', cast(null as date), 'nara-reviewed', true,
+       title, description, agency, document_type, record_group, doc_date, doc_date,
+       pdf_pages, null, null, pdf_url from batch;
+assert @@row_count=2 as 'Version count changed';
+update jfk_curated.jfk_records r
+set has_ocr=true, title=b.title, description=b.description, digital_object_url=b.pdf_url,
+    num_pages=b.pdf_pages, release_history=array_concat(
+      [struct('unassigned' as release_set, cast(null as date) as release_date, true as is_ocr_source)],
+      r.release_history)
+from batch b where r.document_id=b.document_id;
+assert @@row_count=2 as 'Catalog count changed';
+delete from jfk_curated.jfk_text_chunks
+where source_type='description' and document_id in (select document_id from batch);
+assert @@row_count=2 as 'Fallback count changed';
+insert into jfk_curated.jfk_text_chunks (chunk_id, document_id, naid, chunk_order, chunk_text, chunk_chars, token_estimate, page_label, source_type, abbyy_doc_id)
+select chunk_id, document_id, naid, chunk_order, chunk_text, chunk_chars, token_estimate, page_label, source_type, abbyy_doc_id from add_jfk_text_chunks;
+insert into jfk_curated.search_ocr_card_excerpts (document_id, chunk_id, chunk_order, page_label, excerpt)
+select document_id, chunk_id, chunk_order, page_label, excerpt from add_search_ocr_card_excerpts;
+insert into jfk_curated.search_ocr_document_tokens (token, document_id)
+select token, document_id from add_search_ocr_document_tokens;
+insert into jfk_curated.search_ocr_chunks (document_id, chunk_id, chunk_order, chunk_text, page_label, source_type)
+select document_id, chunk_id, chunk_order, chunk_text, page_label, source_type from add_search_ocr_chunks;
+insert into jfk_curated.search_ocr_page_meta (document_id, chunk_count, first_chunk_order, last_chunk_order, doc_shard)
+select document_id, chunk_count, first_chunk_order, last_chunk_order, doc_shard from add_search_ocr_page_meta;
+insert into jfk_curated.search_ocr_pages (document_id, chunk_id, chunk_order, chunk_text, page_label, source_type, doc_shard, prev_chunk_order, next_chunk_order)
+select document_id, chunk_id, chunk_order, chunk_text, page_label, source_type, doc_shard, prev_chunk_order, next_chunk_order from add_search_ocr_pages;
+commit transaction;
+
