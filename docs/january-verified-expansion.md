@@ -1,5 +1,24 @@
 # Verified expansion after the January pilot
 
+## Phase 3J · Four records of ten to twelve pages
+
+These partial readings follow all 44 physical pages. They address nine layout checks, four new readings, one personal field check and one date comparison. Capitalization and punctuation are normalized. Brackets mark gaps, editorial notes or omissions including names, addresses and confidential source details. Some pages contain only a release footer or a description of unreadable fields. Consult the scans for quotations and chart details.
+
+| Record | PDF pages | Reading notes |
+| --- | ---: | --- |
+| [104-10130-10081](https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10130-10081.PDF) | 10 | Guatemala City cable 19536 dated June 8, 1976. Pages 6–10 contain another form and copy of the cable. Treat the reported plot as an allegation. |
+| [124-10271-10050](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10271-10050.PDF) | 11 | October 23, 1975 correspondence on warrantless surveillance. Pages 4–7 and 8–11 give selected labels from telephone and microphone charts respectively. No marks, totals or periods inferred. |
+| [194-10005-10031](https://www.archives.gov/files/research/jfk/releases/2025/0318/194-10005-10031.PDF) | 11 | Undated coded source key sheets. The repeated identification form and faint pages keep their places. The date on page 6 is a personal field. Preserve 00/00/00 as printed and leave the document date null. |
+| [124-10203-10196](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10203-10196.PDF) | 12 | Boston report dated August 21, 1969. The September 17 routing slip on page 12 refers to amended pages. Preserve all sheets in scan order and leave the original catalog date unchanged. |
+
+### Verification and rollout
+
+1. Verify all four PDF hashes and lengths. Keep readings outside Git. Bind the Phase 3G inventory to `sql/ops/record_ten_to_twelve_review.sql` with a retry hash for each of 15 flagged pages and null for the other 29. Run `assemble_ten_to_twelve_editions.sql` once to append to v7. Count pending retries excluding this ledger and all four earlier ledgers by PDF hash and page.
+2. Run SQL/09, SQL/93 and the [rebuild preview](development-workflow.md) in jfk-vault US. Require 37,152 records throughout. Expect 56,120 versions, 3,693 transcripts and 152,862 pages before and 56,124 versions, 3,697 transcripts and 152,906 pages after. Check unchanged date gaps and zero integrity errors. Rehearse with temporary tables. Verify SQL/13, 21, 21b, 32, 36 and 52 preserve entity scores, topic membership, featured exclusions and all 276 entity-topic counts.
+3. Require approval, passing CI and the mixed-edition reader. Hold concurrent writes. Snapshot the eight catalog and search tables, citation archive, entity and topic maps, graph, topic counts, FBI and CIA copies, candidates, review ledger and v7/v8 at a common cutoff. Save table, view and search index definitions. Check counts and modification times.
+4. Apply SQL/11a and run `sql/ops/publish_ten_to_twelve_editions.sql` once. Poll the original job on timeout. Keep all seven prior versions, dated links and catalog dates. Replace two fallback chunks. The four new scans have unassigned release dates. Refresh two FBI copies and one CIA copy. Leave the maps, graph and counts intact.
+5. Refresh serving instances or verify cache expiry. Repeat SQL/09, SQL/93, SQL/52 comparison and `sql/ops/check_verified_transcripts.sql`. Require 306 exact page matches across 41 editions with zero duplicates. Compare old versions, reader pages, navigation and citations with the snapshots. Check live reader text, navigation, both PDF links, citation formats and mention search. On failure stop writes, check the original job and rule out intervening writes before restoring snapshots, definitions and v7 configuration together. If there are later changes, reconcile affected keys individually. Refresh caches and recheck integrity.
+
 ## Phase 3I · Seven records of seven to nine pages
 
 The [National Archives scans](https://www.archives.gov/research/jfk/release-2025) contain 58 physical pages including identification forms. The 17 outstanding retry checks cover four date comparisons, three fresh readings and ten layout checks. Four additional pages with empty OCR contain handwriting (CIA page 5 and HSCA pages 2, 6 and 7). All readings are partial. Brackets indicate editorial notes, gaps and omissions including personal and source details. Capitalization and punctuation are normalized. Consult the linked scans for quotations.
