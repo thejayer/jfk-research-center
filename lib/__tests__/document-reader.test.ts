@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { formatCitation } from "../citations";
 import { readFileSync } from "node:fs";
 import {
   archivalPageCount,
   displayDocumentTitle,
+  documentCitationUrl,
   documentDisplayFields,
   documentReaderHref,
   documentSourceLinks,
@@ -404,6 +406,23 @@ describe("reviewed transcript alongside an earlier release", () => {
     expect(links[1].label).toContain("Earlier");
     expect(links[1].note).toContain("page numbering");
     expect(primaryDocumentAction(doc)).toEqual({ href: digitalObjectUrl, label: "Open PDF" });
+  });
+
+  it("uses the checked PDF for every header citation while retaining both links", () => {
+    const doc = { sourceUrl, digitalObjectUrl, releaseHistory };
+    const citations = formatCitation({
+      title: "Reviewed reading", naid: "124-90104-10111", sourceUrl: documentCitationUrl(doc),
+    });
+    for (const value of Object.values(citations)) {
+      expect(value).toContain(primaryDocumentAction(doc)?.href);
+      expect(value).not.toContain(sourceUrl);
+    }
+    expect(documentSourceLinks(doc)[1].href).toBe(sourceUrl);
+    expect(documentCitationUrl({ sourceUrl, releaseHistory })).toBeNull();
+    expect(documentCitationUrl({ sourceUrl, digitalObjectUrl })).toBe(sourceUrl);
+    expect(documentCitationUrl({ ...doc, releaseHistory: [
+      { releaseSet: "2022", isOcrSource: true }, { releaseSet: "2025", isOcrSource: false },
+    ] })).toBe(sourceUrl);
   });
 
   it("does not credit an earlier PDF if the checked scan is missing", () => {
