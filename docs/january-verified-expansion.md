@@ -1,5 +1,28 @@
 # Verified expansion after the January pilot
 
+## Phase 3I · Seven records of seven to nine pages
+
+The [National Archives scans](https://www.archives.gov/research/jfk/release-2025) contain 58 physical pages including identification forms. The 17 outstanding retry checks cover four date comparisons, three fresh readings and ten layout checks. Four additional pages with empty OCR contain handwriting (CIA page 5 and HSCA pages 2, 6 and 7). All readings are partial. Brackets indicate editorial notes, gaps and omissions including personal and source details. Capitalization and punctuation are normalized. Consult the linked scans for quotations.
+
+| Record | PDF pages | Reading notes |
+| --- | ---: | --- |
+| [124-10199-10489](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10199-10489.PDF) | 7 | Miami airtels dated October 7 and 9, 1964. The first airtel in scan order discusses rescheduling the trial. |
+| [124-10225-10321](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10225-10321.pdf) | 7 | New Orleans report dated May 11, 1962. Distinguish the investigative period from the report date. The synopsis describes a lack of evidence for gambling at the bar. |
+| [124-90056-10006](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90056-10006.PDF) | 8 | San Francisco teletype dated May 26, 1976. The final page requests investigative authority. Approval is unconfirmed. |
+| [104-10135-10326](https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10135-10326.PDF) | 9 | March 1978 committee request. Pages 4 and 5 are handwritten lists. The note on page 6 is uncertain. Pages 8 and 9 repeat material on pages 2 and 3. |
+| [124-10224-10029](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10224-10029.pdf) | 9 | The September 27, 1955 Pittsburgh memorandum follows later material. The Salt Lake City heading on page 5 reads October 24 when enlarged. |
+| [124-10264-10134](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10264-10134.PDF) | 9 | The divider on page 2 counts as a page. The March 19, 1968 receipt date on page 3 differs from the March 16 meeting date. |
+| [180-10143-10099](https://www.archives.gov/files/research/jfk/releases/2025/0318/180-10143-10099.PDF) | 9 | HSCA notes on Mexico City Station photographs and films. The form is dated March 24, 1978. The first interview sheet is dated March 20. The handwritten recollections are fragmentary. |
+
+### Verification and rollout
+
+1. Keep the readings and OCR passes out of Git. Verify the scan fingerprints and page counts. Bind the Phase 3G inventory format to `sql/ops/record_midsize_review.sql`. Only the four specified empty pages can lack a retry. Run `assemble_midsize_editions.sql` once to append the pinned readings to v6. The output is `jfk_staging.nara_verified_v7`. Exclude this review ledger as well as the comparison, short and remaining short ledgers by PDF hash and page when counting outstanding retry checks.
+2. Run SQL/09 and SQL/93 plus the [rebuild preview](development-workflow.md) in jfk-vault US. Expect 37,152 records. The 56,113 versions, 3,686 transcripts and 152,804 pages should become 56,120 versions, 3,693 transcripts and 152,862 pages. Require unchanged date gaps and zero search, reader or duplicate errors. Check SQL/13, 21, 21b, 32, 36 and 52 against the seven keys and verify no featured changes. Expect identical entity scores and topic membership and 276 matching topic counts. Rehearse on temporary tables.
+3. Require approval, passing CI and the mixed-edition reader. Hold concurrent writes. Snapshot the eight catalog and search tables, citation archive, entity and topic maps, graph, topic counts, FBI, CIA and HSCA topic tables, candidates, review ledger and v6/v7 at a common cutoff. Save table, view and search index definitions. Check counts and modification times before publishing.
+4. Apply SQL/11a and run `sql/ops/publish_midsize_editions.sql` once. Poll the same job on timeout. Keep the 11 earlier versions, dated links and catalog dates. Replace seven fallback chunks. The seven new scans have unassigned release dates. The HSCA record also has a CIA topic copy with medium confidence. Leave maps, graph and counts intact.
+5. Refresh serving instances or verify cache expiry. Repeat SQL/09, SQL/93, SQL/52 comparison and `sql/ops/check_verified_transcripts.sql`. Require 262 exact pages across 37 reviewed editions with no duplicates and corpus totals matching the preview. Compare prior versions, reader pages, navigation and citations to backup. Verify anonymous HTML and API results, search, all 58 page readings, both source links and Chicago, APA and Bluebook citations.
+6. On mismatch stop and check job status and intervening writes. Restore the matching snapshots, definitions and v6 configuration together only if safe. Otherwise reconcile affected keys separately. Refresh caches and recheck integrity after recovery.
+
 ## Phase 3H · Seven remaining files through six pages
 
 The [National Archives release](https://www.archives.gov/research/jfk/release-2025) supplies the seven reading copies below. The staged review covers 28 physical PDF pages, including the 15 outstanding OCR checks. Search text is partial. Brackets mark gaps, tentative readings and omissions, including source identities and personal details. Use the scans for quotations.

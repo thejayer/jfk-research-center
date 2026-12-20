@@ -57,7 +57,7 @@ reports as (
   group by 1, 2
 ),
 reviewed as (
-  select * from jfk_staging.nara_verified_v6
+  select * from jfk_staging.nara_verified_v7
 ),
 versions as (
   select document_id, 'unassigned' as release_set from reviewed
@@ -82,15 +82,15 @@ missing_transcripts as (
 ),
 checks as (
   select
-    (select count(*) != 30 or count(distinct document_id) != 30
-       or sum(array_length(pages)) != 204
+    (select count(*) != 37 or count(distinct document_id) != 37
+       or sum(array_length(pages)) != 262
        or countif(array_length(pages) != pdf_pages or pdf_pages <= 0) > 0
        or to_hex(sha256(string_agg(to_json_string(r), '\n' order by document_id)))
-         is distinct from '4d6aebb24217b43af93495bdd7de994d87f15c4f3cc5a39d17884e71c595eed8'
-       or (select to_hex(sha256(string_agg(to_json_string(m),'\n' order by record_num,release_set,file_name))) from jfk_raw.nara_manifest m where record_num in ('124-90104-10111','124-10280-10160','124-90039-10004','124-90055-10279','124-90086-10241','124-90137-10052','124-90141-10015','124-90055-10019','124-90086-10240','124-90104-10087','124-90141-10027','124-90146-10081','124-10289-10485','124-90039-10003','124-90120-10036','124-10198-10303','124-90056-10011','124-10271-10074','104-10130-10088')) is distinct from '7b60664fb8c46dc5d8739c6886af8a01c8139277eb8737c751a4e7f035bddf07'
+         is distinct from 'c36a4e6a5b7c3a5c6b214816fdaeb0ab113780cc1030158d7c0f12a7c5963b83'
+       or (select to_hex(sha256(string_agg(to_json_string(m),'\n' order by record_num,release_set,file_name))) from jfk_raw.nara_manifest m where record_num in ('124-90104-10111','124-10280-10160','124-90039-10004','124-90055-10279','124-90086-10241','124-90137-10052','124-90141-10015','124-90055-10019','124-90086-10240','124-90104-10087','124-90141-10027','124-90146-10081','124-10289-10485','124-90039-10003','124-90120-10036','124-10198-10303','124-90056-10011','124-10271-10074','104-10130-10088','124-10199-10489','124-10225-10321','124-90056-10006','104-10135-10326','124-10224-10029','124-10264-10134','180-10143-10099')) is distinct from '3792ef124358ff7ceecd8fa46ba04ca7dc9185062aecd2348326e98a7eb0e17c'
      from reviewed r) as changed_reviewed,
     (select count(*) from reviewed where document_id in (
-       select document_id from manifest where document_id not in ('124-90104-10111','124-10280-10160','124-90039-10004','124-90055-10279','124-90086-10241','124-90137-10052','124-90141-10015','124-90055-10019','124-90086-10240','124-90104-10087','124-90141-10027','124-90146-10081','124-10289-10485','124-90039-10003','124-90120-10036','124-10198-10303','124-90056-10011','124-10271-10074','104-10130-10088')
+       select document_id from manifest where document_id not in ('124-90104-10111','124-10280-10160','124-90039-10004','124-90055-10279','124-90086-10241','124-90137-10052','124-90141-10015','124-90055-10019','124-90086-10240','124-90104-10087','124-90141-10027','124-90146-10081','124-10289-10485','124-90039-10003','124-90120-10036','124-10198-10303','124-90056-10011','124-10271-10074','104-10130-10088','124-10199-10489','124-10225-10321','124-90056-10006','104-10135-10326','124-10224-10029','124-10264-10134','180-10143-10099')
        union all select document_id from reports
        union all select document_id from abbyy union all select document_id from docai_text
     )) as reviewed_conflicts,
