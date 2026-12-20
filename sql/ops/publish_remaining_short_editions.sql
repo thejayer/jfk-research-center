@@ -246,7 +246,8 @@ union all
 select document_id,'mob-castro-plots' from jfk_mvp.mob_castro_plots_docs where document_id in (select document_id from batch);
 assert @@row_count=4 as 'Wrong topic delta';
 
--- Apply only the four affected aggregate keys. Preserve existing clustering.
+-- Check the four map deltas. Refresh the full SQL/52 table separately after commit.
+-- A partial write can mark unrelated stale counts fresh for the timestamp probe.
 create temp table count_delta as
 select * from unnest([
   struct('fbi' as entity_id,'cuba' as topic_slug,128 as prior_count),
@@ -257,7 +258,4 @@ assert (select count(*)=4 and countif(n=prior_count+1)=4 from (
   from jfk_curated.jfk_document_entity_map e join jfk_curated.document_topic_map t using(document_id)
   join count_delta using(entity_id,topic_slug) group by 1,2,3
 )) as 'Reconcile topic aggregates before publication';
-update jfk_curated.entity_topic_counts t set document_count=d.prior_count+1 from count_delta d
-where t.entity_id=d.entity_id and t.topic_slug=d.topic_slug and t.document_count=d.prior_count;
-assert @@row_count=4 as 'Aggregate inputs changed';
 commit transaction;
