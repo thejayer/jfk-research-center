@@ -1,5 +1,22 @@
 # Verified expansion after the January pilot
 
+## Phase 3M · Two 22-page files
+
+Partial readings follow all 44 PDF pages. Brackets mark omissions and editorial context. Punctuation and capitalization are normalized. Source identities, personal identifiers, addresses and uncertain handwriting are omitted. Consult the scans for quotations. Allegations in these records reflect what the source reported and remain unverified.
+
+| Record | Reading notes |
+| --- | --- |
+| [124-10200-10218](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10200-10218.pdf) | Miami FBI report on Evaristo Garcia Vidal, July 24, 1967. The form lists 21 pages plus the identification sheet. PDF page 8 shows an IRS restriction and a partial release stamp. No concealed text is inferred. Distinguish the newspaper excerpts from the investigative narrative. |
+| [180-10145-10158](https://www.archives.gov/files/research/jfk/releases/2025/0318/180-10145-10158.PDF) | HSCA notes in the CIA Segregated Collection. The form lists 19 pages. Preserve all 22 sheets, including the April 11, 1978 receipt, handwritten routing slip and tracking tables. Keep earlier file dates and later log entries separate. The last two sheets include dates in May and June. Do not infer a relationship from adjacent names or a finding from a quoted allegation. |
+
+### Verification and rollout
+
+1. Verify both PDF hashes and lengths. Keep readings outside Git. Bind the Phase 3G inventory to `sql/ops/record_twenty_two_page_review.sql`. Require ten layout checks, three date comparisons and one restriction check with retry hashes, and 30 pages without retries. Run `assemble_twenty_two_page_editions.sql` once to append to v10. Exclude this and the seven earlier ledgers by PDF hash and page when counting remaining flags.
+2. Run SQL/09, SQL/93 and the [rebuild preview](development-workflow.md) in jfk-vault US. Require 37,152 records throughout. Expect 56,131 versions, 3,704 transcripts and 153,034 pages, up from 56,129, 3,702 and 152,990. Check unchanged date gaps and zero integrity errors. Compare SQL/13, 21, 21b, 32, 36 and 52, including featured exclusions. Rehearse on temporary tables using the proposed SQL/11a for page checks.
+3. Require approval, passing CI and the mixed-edition reader. Hold concurrent writes. Snapshot the eight catalog and search tables, citation archive, entity and topic maps, graph, topic counts, FBI, HSCA and CIA copies, candidates, review ledger and v10/v11 at one cutoff. Save table, view and search index definitions. Verify counts and modification times.
+4. Apply SQL/11a and run `sql/ops/publish_twenty_two_page_editions.sql` once. Poll the original job on timeout. Preserve the four prior versions, earlier links and catalog dates. Replace two description chunks. Leave the new releases undated. Refresh one FBI, one HSCA and one CIA row. Preserve all map keys, scores, graph pairs and counts.
+5. Refresh serving instances or verify cache expiry. Repeat SQL/09, SQL/93 and SQL/32 and 52 comparisons. Require 434 exact page matches across 48 editions and zero duplicates in `sql/ops/check_verified_transcripts.sql`. Compare earlier versions, pages, navigation and citations against backups. Check live text, source links, entity and topic links, three citation formats and mention search. On failure stop writes and check job status. Restore snapshots, definitions and v10 configuration together only after ruling out intervening writes. Otherwise reconcile affected keys individually. Refresh caches and repeat verification.
+
 ## Phase 3L · Two New Orleans FBI reports on Carlos Marcello
 
 These partial readings follow all 36 physical pages. Each scan includes an identification form followed by 17 pages. Both covers needed new readings and the December synopsis needed a check of its restriction markings. Brackets indicate gaps and editorial notes. Punctuation and capitalization are normalized. Source identities, telephone numbers, personal addresses, registrations and uncertain passages are omitted. Consult the scans for quotations. Statements reflect the reports at the time.

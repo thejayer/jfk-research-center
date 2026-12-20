@@ -1,8 +1,8 @@
--- Compare all 390 reviewed pages, including the prior 354. Expect 46 rows,
+-- Compare all 434 reviewed pages, including the prior 390. Expect 48 rows,
 -- each with matched_pages = pdf_pages. SQL/93 also checks for stray keys.
 with expected as (
   select r.document_id, r.pdf_url, r.pdf_pages, r.description, pos, body
-  from jfk_staging.nara_verified_v10 r cross join unnest(pages) body with offset pos
+  from jfk_staging.nara_verified_v11 r cross join unnest(pages) body with offset pos
 ),
 verified as (
   select e.document_id, e.pdf_pages, e.pos,
