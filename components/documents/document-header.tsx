@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { formatCitation } from "@/lib/citations";
 import {
   displayDocumentTitle,
+  documentCitationUrl,
   formatArchivalPageCount,
   primaryDocumentAction,
 } from "@/lib/document-reader";
@@ -25,7 +26,7 @@ export function DocumentHeader({ doc }: { doc: DocumentDetail }) {
     collectionName: doc.collectionName,
     startDate: doc.startDate,
     endDate: doc.endDate,
-    sourceUrl: doc.sourceUrl,
+    sourceUrl: documentCitationUrl(doc),
   });
   const dateRange = formatDateRange(doc.startDate, doc.endDate);
   const sourceAction = primaryDocumentAction(doc);

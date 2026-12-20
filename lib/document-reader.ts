@@ -355,13 +355,26 @@ function alternateScanYear(href: string, doc: SourceRecord) {
   return transcript && transcript !== "unassigned" && year && year !== transcript ? year : undefined;
 }
 
+function hasReviewedEdition(doc: SourceRecord): boolean {
+  const history = doc.releaseHistory ?? [];
+  return history.find((entry) => entry.isOcrSource)?.releaseSet === "unassigned" &&
+    history.some((entry) => entry.releaseSet !== "unassigned");
+}
+
+/** Cite the scan that supplies a mixed record's reading. Keep its catalog link separate. */
+export function documentCitationUrl(doc: SourceRecord): string | null | undefined {
+  if (hasReviewedEdition(doc)) {
+    return doc.digitalObjectUrl && isPdfUrl(doc.digitalObjectUrl) ? doc.digitalObjectUrl : null;
+  }
+  return doc.sourceUrl;
+}
+
 export function documentSourceLinks(doc: SourceRecord): DocumentSourceLink[] {
   const report = doc.releaseHistory?.some((entry) => entry.releaseSet === "primary-source");
   const transcript = doc.releaseHistory?.find((entry) => entry.isOcrSource)?.releaseSet;
   // With both manifest and reviewed editions, only the digital object
   // supplies the checked text. Never date it from a directory name.
-  const mixed = transcript === "unassigned" &&
-    doc.releaseHistory?.some((entry) => entry.releaseSet !== "unassigned");
+  const mixed = hasReviewedEdition(doc);
   const hrefs = [doc.digitalObjectUrl, doc.sourceUrl].filter(
     (href): href is string => Boolean(href),
   );
