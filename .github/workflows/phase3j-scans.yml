@@ -1,0 +1,40 @@
+name: Phase 3J public scan verification
+on:
+  push:
+    branches: ['qa/jfk-phase-3j-scans']
+permissions: {}
+jobs:
+  scans:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - name: Verify Archives downloads and inspect page layouts
+        run: |
+          sudo apt-get -qq update && sudo apt-get install -y -qq poppler-utils python3-pil
+          /usr/bin/python3 -u - <<'PY'
+          from PIL import Image,ImageOps
+          import subprocess as sp,hashlib,io,base64,glob,os
+          docs=[["https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10130-10081.PDF","1342a00e5f4fb018f2d4955672018899fba2d075f3dbac34dea1505fbcc8ba09",10,"https://www.archives.gov/files/research/jfk/releases/2022/104-10130-10081.pdf"],["https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10271-10050.PDF","78e4905868945862e83735dbbeaeda38bb71802722cdd4d7f8a18f6e38d391a3",11,"https://www.archives.gov/files/research/jfk/releases/2022/docid-32198709.pdf"],["https://www.archives.gov/files/research/jfk/releases/2025/0318/194-10005-10031.PDF","582c3c550b6f404312000bcdc070fa5e2ab7ab7f76c631f73330a9c146789fb9",11,"https://www.archives.gov/files/research/jfk/releases/2022/docid-34517440.pdf"],["https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10203-10196.PDF","29eac9d60788445bdaa94844abdabc4e70e79de8e659825eb57fe18bc8e0b5ee",12,"https://www.archives.gov/files/research/jfk/releases/2022/docid-32576742.pdf"]]
+          for i,(url,digest,n,old) in enumerate(docs):
+              data=sp.check_output(['curl','--max-time','65','--retry','2','-fsSL',url])
+              assert hashlib.sha256(data).hexdigest()==digest
+              print("verified PDF",i,n)
+              sp.run(['curl','--max-time','25','-sIL',old,'-o','/dev/null','-w','Old link %{http_code} %{content_type}\\n'])
+              sp.run(['pdftoppm','-scale-to','1000','-gray','-','sheet'],input=data,check=True)
+              files=sorted(glob.glob('sheet-*.pgm'))
+              assert len(files)==n
+              for j,path in enumerate(files,1):
+                  im=Image.open(path).convert('L')
+                  if j==1 or (i,j) in [(0,6),(2,3)]: im.thumbnail((460,610))
+                  elif i==1 and j>=4: im.thumbnail((740,800))
+                  elif i==0 and j in [5,7,10]: im.thumbnail((500,670))
+                  elif i==3 and j==12: im.thumbnail((540,690))
+                  elif (i==2 or (i==3 and j in [6,7,10,11])):
+                      im.thumbnail((85,100))
+                  else: im.thumbnail((180,230))
+                  b=io.BytesIO()
+                  im.save(b,'JPEG',quality=62,optimize=True)
+                  s=base64.b64encode(b.getvalue()).decode()
+                  for k in range(0,len(s),4600): print(f'layout-{i}-{j}',s[k:k+4600])
+                  os.unlink(path)
+          PY
