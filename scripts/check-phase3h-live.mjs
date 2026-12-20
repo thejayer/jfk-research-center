@@ -7,7 +7,7 @@ const browser=await chromium.launch({channel:'chrome'});
 try {
  const page=await browser.newPage();
  page.setDefaultTimeout(30000);
- page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/api/auth/status')) console.log('Network',r.status(),new URL(r.url()).pathname,new URL(r.url()).searchParams.get('chunk'));});
+ page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/api/auth/status')) console.log('Network',r.status(),new URL(r.url()).pathname,new URL(r.url()).searchParams.get('chunk'),r.headers()['retry-after']);});
  page.on('pageerror',e=>console.log('Browser error',e.name));
  const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
  const open=async path=>{
@@ -22,7 +22,10 @@ try {
  let count=0;
  for(const [id,pdf,old,expected] of checks){
    try {
-     if(id!==checks[0][0])await pause(22000);
+     if(id!==checks[0][0]){
+       await page.goto('about:blank');
+       await pause(65000);
+     }
      const get=async path=>{
        let res=await page.request.get(base+path,{timeout:45000});
        if(res.status()===429){await pause(65000);res=await page.request.get(base+path,{timeout:45000});}
