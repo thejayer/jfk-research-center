@@ -1,5 +1,23 @@
 # Verified expansion after the January pilot
 
+## Phase 3K · Three 16-page records
+
+These partial readings follow 48 physical pages, including forms and repeated sheets. The 15 flagged pages received nine layout checks, five date comparisons and one review of historical restrictions. Brackets mark omissions and editorial context. Capitalization and punctuation are normalized. Some entries give only headings or legible stamps. Source identities, personal addresses and registration lists are omitted. Consult the scans for quotations. Statements in these records reflect the reporting agencies’ assessments at the time.
+
+| Record | Reading notes |
+| --- | --- |
+| [124-10287-10185](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10287-10185.PDF) | The December 4, 1963 memorandum accompanies material describing December 9 and December 8 events on PDF pages 14 and 16. Preserve both dates and the cover date. Printed contents refer to internal pagination. |
+| [124-10292-10057](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10292-10057.pdf) | Dallas reports on Joseph Francis Civello. The March 14 report precedes the January 21, 1960 report beginning on PDF page 9. Retain the identification form date. |
+| [124-10371-10131](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10371-10131.PDF) | The April 1977 file on Antonio Veciana includes a CIA response, Senate correspondence and earlier search slips. Treat withholding language on page 14 as historical. Keep the partial repeat on page 16. |
+
+### Verification and rollout
+
+1. Verify all three PDF hashes and lengths. Keep readings outside Git. Bind the Phase 3G inventory to `sql/ops/record_sixteen_page_review.sql` with retry hashes on 15 pages and null on 33. Run `assemble_sixteen_page_editions.sql` once to append to v8. Exclude this and the five earlier ledgers by PDF hash and page when counting pending flags.
+2. Run SQL/09, SQL/93 and the [rebuild preview](development-workflow.md) in jfk-vault US. Require 37,152 records throughout. Expect 56,124 versions, 3,697 transcripts and 152,906 pages before and 56,127 versions, 3,700 transcripts and 152,954 pages after. Check unchanged date gaps and zero integrity errors. Rehearse with temporary tables. Compare SQL/13, 21, 21b, 32, 36 and 52 for unchanged scores, topics, featured exclusions and all 276 entity-topic counts.
+3. Require approval, green CI and the mixed-edition reader. Hold concurrent writes. Snapshot the eight catalog and search tables, citation archive, entity and topic maps, graph, topic counts, FBI, CIA and 1963 timeline copies, candidates, review ledger and v8/v9 at one cutoff. Save table, view and search index definitions. Check counts and modification times.
+4. Apply SQL/11a and run `sql/ops/publish_sixteen_page_editions.sql` once. Poll the original job on timeout. Keep five previous versions, catalog dates and earlier source links. Replace three fallback chunks. Leave the new release dates unassigned. Refresh three FBI rows, one CIA row and the 1963 timeline entry. Keep maps, graph and aggregate counts intact.
+5. Refresh serving instances or verify cache expiry. Repeat SQL/09, SQL/93, the SQL/52 comparison and `sql/ops/check_verified_transcripts.sql`. Require 354 exact page matches across 44 editions and zero duplicates. Compare prior versions, pages, navigation and citations against snapshots. Verify live text, navigation, both PDF links, citations and mention search. On failure stop writes and check job status. If no later writes occurred, restore snapshots, definitions and v8 configuration together. Otherwise reconcile affected keys individually. Refresh caches and recheck integrity.
+
 ## Phase 3J · Four records of ten to twelve pages
 
 These partial readings follow all 44 physical pages. They address nine layout checks, four new readings, one personal field check and one date comparison. Capitalization and punctuation are normalized. Brackets mark gaps, editorial notes or omissions including names, addresses and confidential source details. Some pages contain only a release footer or a description of unreadable fields. Consult the scans for quotations and chart details.
