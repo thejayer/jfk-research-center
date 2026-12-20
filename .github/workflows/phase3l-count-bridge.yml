@@ -1,0 +1,61 @@
+name: Phase 3L bounded count handoff
+on:
+  push:
+    branches: ['qa/phase3l-counts-stage']
+permissions:
+  contents: read
+jobs:
+  handoff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Run count helper with BigQuery connector responses
+        run: |
+          cat > "$RUNNER_TEMP/adapter" <<'PY'
+          #!/usr/bin/python3
+          import sys,os,pathlib,json
+          # Read-only relay. Stop at the next unexecuted capped request.
+          sql=sys.argv[-1]
+          expected=pathlib.Path("sql/ops/phase3l_entity_topic_counts.sql").read_text()
+          expected="\n".join(line for line in expected.splitlines() if not line.lstrip().startswith("--")).strip().rstrip(";")
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"requests"
+          if "--dry_run" in sys.argv:
+              assert sql==expected
+              print(json.dumps({"statistics":{"query":{"totalBytesProcessed":str(os.environ.get("LIMIT_TEST", "1716689"))}}}))
+              sys.exit(0)
+          assert "--maximum_bytes_billed=268435456" in sys.argv
+          live="`jfk-vault.jfk_curated.entity_topic_counts`"
+          stage=live[:-1]+"_staging_phase3l"+live[-1]
+          with out.open('a') as dest:
+              if sql==expected:
+                  print("STAGE",file=dest)
+                  if False:
+                      print(json.dumps({"statistics":{"query":{"totalBytesBilled":"0"}}}))
+                      sys.exit(0)
+              elif sql=="SELECT COUNT(*) AS n FROM "+stage:
+                  print("COUNT",file=dest)
+                  print(json.dumps([{"n":"0"}]))
+                  sys.exit(0)
+              elif sql=="CREATE OR REPLACE TABLE "+live+" COPY "+stage:
+                  print("SWAP",sql,file=dest)
+              elif sql=="DROP TABLE IF EXISTS "+stage:
+                  print("CLEANUP",sql,file=dest)
+              else:
+                  raise ValueError("unexpected command")
+          sys.exit(75)
+          PY
+          chmod +x "$RUNNER_TEMP/adapter"
+          export BQ_BIN="$RUNNER_TEMP/adapter" ENTITY_TOPIC_COUNTS_STAGING_TABLE=entity_topic_counts_staging_phase3l
+          run=(bash scripts/apply_entity_topic_counts.sh --sql-file sql/ops/phase3l_entity_topic_counts.sql --min-rows 276 --max-rows 276)
+          if LIMIT_TEST=268435457 "${run[@]}" --apply > "$RUNNER_TEMP/abort" 2>&1; then exit 1; fi
+          grep 'exceed 256 MiB cap' "$RUNNER_TEMP/abort"
+          test ! -f "$RUNNER_TEMP/requests"
+          "${run[@]}" --dry-run
+          if "${run[@]}" --apply > "$RUNNER_TEMP/handoff" 2>&1; then exit 1; fi
+          grep -q 'failed while building staging' "$RUNNER_TEMP/handoff"
+          cat "$RUNNER_TEMP/requests"
+          grep -q '^STAGE$' "$RUNNER_TEMP/requests"
+          echo "Capped request ready for connector"
