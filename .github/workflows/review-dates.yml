@@ -1,0 +1,42 @@
+name: Phase 3I public scan layout checks
+on:
+  push:
+    branches: ['qa/jfk-phase-3i-dates']
+permissions: {}
+jobs:
+  scans:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Verify public PDFs and produce layout previews
+        run: |
+          sudo apt-get -qq update && sudo apt-get install -y -qq poppler-utils python3-pil
+          /usr/bin/python3 - <<'PY'
+          from PIL import Image,ImageOps
+          import subprocess as sp,hashlib,io,base64
+          docs=[["https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10199-10489.PDF","04764d32ad2c87d114063b79dc13b65f9449f7eeed4204075535dae164556d92",7,"https://www.archives.gov/files/research/jfk/releases/2022/docid-32288713.pdf"],["https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10225-10321.pdf","19d1e16358c3c449fc2414a5f32ef3f7ff7cc93e78a43bf158aa3dd68aa6c5fb",7,"https://www.archives.gov/files/research/jfk/releases/docid-32299541.pdf"],["https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90056-10006.PDF","6b14b5d74a663ecccf497ffc2c7d5c8e58e45def66921964a80162f96e64d965",8,"https://www.archives.gov/files/research/jfk/releases/2022/docid-32326699.pdf"],["https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10135-10326.PDF","4c5b08f6ddc9c29e4f91e58ef0c700360efdb479385a3cd7b3a8c2bde7e2b1dc",9,"https://www.archives.gov/files/research/jfk/releases/2022/104-10135-10326.pdf"],["https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10224-10029.pdf","25ee7ebf42e4a9ff0d3a0b07599e3be1cd0761caf0c54cfcf03aa0bc10b00460",9,"https://www.archives.gov/files/research/jfk/releases/docid-32298749.pdf"],["https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10264-10134.PDF","0e85cd86bfadef3f59a70b0c66c23225c684dc62414818ea9ea8087590f19985",9,"https://www.archives.gov/files/research/jfk/releases/2022/docid-32195641.pdf"],["https://www.archives.gov/files/research/jfk/releases/2025/0318/180-10143-10099.PDF","890121c7d8686a8fe8775fbfcfbe004dc92965f8ccceacaa753da299bb6fecf7",9,"https://www.archives.gov/files/research/jfk/releases/2022/180-10143-10099.pdf"]]
+          for i,(url,digest,n,old) in enumerate(docs):
+              if i not in [4,5]: continue
+              data=sp.check_output(['curl','--max-time','45','--retry','2','-fsSL',url])
+              assert hashlib.sha256(data).hexdigest()==digest
+              print("verified PDF",i,n)
+              sp.run(['curl','--max-time','20','-sIL',old,'-o','/dev/null','-w','Old link %{http_code} %{content_type}\\n'])
+              sp.run(['pdftoppm','-scale-to','2000','-gray','-','sheet'],input=data,check=True)
+              import glob,os
+              files=sorted(glob.glob('sheet-*.pgm'))
+              assert len(files)==n
+              for j,path in enumerate(files,1):
+                  im=Image.open(path).convert('L')
+                  # Small layout thumbnails. Only enlarge public forms, selected
+                  # document headings and page layouts with failed recognition.
+                  if (i,j) not in [(5,3),(4,5)]:
+                      os.unlink(path)
+                      continue
+                  if i==5: im=im.crop((0,150,im.width//4,480))
+                  else: im=im.crop((im.width//2,180,im.width,450))
+                  b=io.BytesIO()
+                  im.save(b,'JPEG',quality=68,optimize=True)
+                  s=base64.b64encode(b.getvalue()).decode()
+                  for k in range(0,len(s),5000): print(f'layout-{i}-{j}',s[k:k+5000])
+                  os.unlink(path)
+          PY
