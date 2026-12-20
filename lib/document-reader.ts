@@ -358,6 +358,10 @@ function alternateScanYear(href: string, doc: SourceRecord) {
 export function documentSourceLinks(doc: SourceRecord): DocumentSourceLink[] {
   const report = doc.releaseHistory?.some((entry) => entry.releaseSet === "primary-source");
   const transcript = doc.releaseHistory?.find((entry) => entry.isOcrSource)?.releaseSet;
+  // With both manifest and reviewed editions, only the digital object
+  // supplies the checked text. Never date it from a directory name.
+  const mixed = transcript === "unassigned" &&
+    doc.releaseHistory?.some((entry) => entry.releaseSet !== "unassigned");
   const hrefs = [doc.digitalObjectUrl, doc.sourceUrl].filter(
     (href): href is string => Boolean(href),
   );
@@ -373,6 +377,13 @@ export function documentSourceLinks(doc: SourceRecord): DocumentSourceLink[] {
         href,
         label: "Published report",
         note: "Original report or collection page",
+      });
+    } else if (isPdfUrl(href) && mixed && href !== doc.digitalObjectUrl) {
+      links.push({
+        kind: "pdf",
+        href,
+        label: "Earlier NARA scan (PDF)",
+        note: "This edition may differ in page numbering, text and redactions.",
       });
     } else if (isPdfUrl(href)) {
       links.push({
