@@ -1,5 +1,28 @@
 # Verified expansion after the January pilot
 
+## Phase 3H · Seven remaining files through six pages
+
+The [National Archives release](https://www.archives.gov/research/jfk/release-2025) supplies the seven reading copies below. The staged review covers 28 physical PDF pages, including the 15 outstanding OCR checks. Search text is partial. Brackets mark gaps, tentative readings and omissions, including source identities and personal details. Use the scans for quotations.
+
+| Record | PDF pages | Reading notes |
+| --- | ---: | --- |
+| [124-10289-10485](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10289-10485.PDF) | 3 | The first two sheets are severely faded. The third is an FBI name search form. The catalog gives April 1, 1983. The message date cannot be read reliably. The three scanned sheets differ from the earlier catalog count of four. |
+| [124-90039-10003](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90039-10003.PDF) | 3 | NSA message about visa instructions for travel to a conference in Cuba. The heading comes from the message. The identification form and the transmission carry different titles. Country lists are retained without personal names. |
+| [124-90120-10036](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90120-10036.PDF) | 3 | FBI letter and note on the Fair Play for Cuba Committee. This copy is filed under 97-4196-NR. The note bears 105-93072. The identification form resolves the faint date on the letter. |
+| [124-10198-10303](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10198-10303.pdf) | 4 | Tampa FBI airtel about a reported trip to Miami. It requests follow-up in Cincinnati, Denver and Miami. The report treats the proposed meeting as unconfirmed. A deletion under the JFK Act appears on PDF page 3. |
+| [124-90056-10011](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90056-10011.PDF) | 4 | San Francisco FBI teletype. It distinguishes a refusal of immediate authority from a request for departmental approval. The account includes allegations. Source identities and addresses are omitted. |
+| [124-10271-10074](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10271-10074.pdf) | 5 | The form lists zero pages and no document date. The PDF includes a file slip, two copies of a January 8, 1976 memorandum and a January 7 Senate Select Committee letter. The letters concern clearance of exhibits for public hearings. |
+| [104-10130-10088](https://www.archives.gov/files/research/jfk/releases/2025/0318/104-10130-10088.PDF) | 6 | CIA cable about a French television series. The file contains two identification forms and two copies of the cable. Pages 1–3 and 4–6 are separate sequences. The schedule reports what the interviewees were expected to discuss. |
+
+### Verification and rollout
+
+1. Keep the private readings and both OCR passes out of Git. The one-time `sql/ops/record_remaining_short_review.sql` takes the Phase 3G inventory format. Use a null printed date for the faded message and retain the literal zero date on the undated form. `assemble_remaining_short_editions.sql` pins the review ledger and appends complete sequences to v5. The new cumulative input is `jfk_staging.nara_verified_v6`. Include the remaining_short, short and comparison ledgers when counting unreviewed positions by PDF hash and page.
+2. Run SQL/09, SQL/93 and the [rebuild preview](development-workflow.md) in jfk-vault US. Require 37,152 records, 56,113 versions, 3,686 transcripts, 152,804 pages and no new discrepancies. Compare the seven keys against SQL/13, 21, 21b, 32 and 36. Confirm no featured entries change. Require approval, CI and a compatible reader.
+3. Snapshot the eight publication tables, document entity and topic maps, graph and topic counts, six affected MVP tables (FBI, CIA, 1963, Cuba, Church Committee and mob plots), citation archive, candidates, review ledger and v5/v6. Save source and corpus view definitions, table and index DDL. Verify a common cutoff and no intervening writes.
+4. Apply SQL/11a and run `sql/ops/publish_remaining_short_editions.sql` once in a single job. On timeout poll the original job. This preserves all 13 prior versions, dated catalog URLs and record dates. Each additional scan has an unassigned release. The transaction replaces five description chunks, updates topic copies, adds four topic links and one 1963 entity pair, and updates only four affected count keys in place. No table swap or change to clustering.
+5. Refresh serving instances after commit. Repeat SQL/09, SQL/93 and `sql/ops/check_verified_transcripts.sql`. Require 204 matching pages across 30 records, no duplicates and a matching corpus count. Compare all prior reader positions, text, navigation, versions and citations to backup. Check public search, both source links and every physical page, including repeated pages. Check aggregates against the topic joins.
+6. Stop on a mismatch. Reconcile job state and check for later writes before any restore. Recover the matching tables, definitions and v5 configuration together if safe. Otherwise prepare key-specific recovery. Refresh caches and recheck after recovery. Reverting Git alone leaves data unchanged.
+
 ## Phase 3G · Ten short records
 
 The [National Archives scans](https://www.archives.gov/research/jfk/release-2025) contain five two-page files and five three-page files. Each starts with an identification form. The form’s printed page count is separate from the physical PDF count. Search returns partial transcriptions with normalized spacing and bracketed editorial notes. Consult the scan for quotations, source markings, omitted names and annotations.
