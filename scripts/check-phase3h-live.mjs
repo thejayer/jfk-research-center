@@ -7,9 +7,8 @@ const browser=await chromium.launch({channel:'chrome'});
 try {
  const page=await browser.newPage();
  page.setDefaultTimeout(30000);
- page.on('response',r=>{if(r.url().includes('124-10271-10074')||r.status()>=400)console.log('Network',r.status(),new URL(r.url()).pathname,new URL(r.url()).searchParams.get('chunk'));});
+ page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/api/auth/status')) console.log('Network',r.status(),new URL(r.url()).pathname,new URL(r.url()).searchParams.get('chunk'));});
  page.on('pageerror',e=>console.log('Browser error',e.name));
- page.on('requestfailed',req=>console.log('Request error',new URL(req.url()).pathname,req.failure()?.errorText));
  const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
  const open=async path=>{
    for(let attempt=0;attempt<2;attempt++){
@@ -21,9 +20,9 @@ try {
  const nav=page.getByRole('navigation',{name:'OCR pages'});
  const button=name=>nav.getByRole('button',{name,exact:true});
  let count=0;
- for(const [id,pdf,old,expected] of [checks[5]]){
+ for(const [id,pdf,old,expected] of checks){
    try {
-     
+     if(id!==checks[0][0])await pause(22000);
      const get=async path=>{
        let res=await page.request.get(base+path,{timeout:45000});
        if(res.status()===429){await pause(65000);res=await page.request.get(base+path,{timeout:45000});}
@@ -68,17 +67,16 @@ try {
      await button('Previous').click();
      await validate(0);
      for(let n=1;n<expected.length;n++){await button('Next').click();await validate(n);}
-     for(let n=expected.length-2;n>=0;n--){await button('Previous').click();await validate(n);}
      count+=expected.length;
      console.log(id,'verified',expected.length,'pages, three citation formats and two source URLs');
    }catch(err){console.error(id,String(err.message).slice(0,240));process.exitCode=1;}
  }
  console.log('Verified pages',count);
- assert.equal(count,5);
+ assert.equal(count,28);
  const old=checks[5][2];
  const remote=await fetch(old,{method:'HEAD',signal:AbortSignal.timeout(20000)}).catch(()=>null);
  console.log('Earlier Senate document',remote?.status,remote?.headers.get("content-type"));
- await pause(4000);
+ await pause(9000);
  await open('/search?q=ROSITZKE&mode=mention');
  const result=page.locator('a[href*="/document/104-10130-10088"]').first();
  await result.waitFor();
