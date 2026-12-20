@@ -1,8 +1,34 @@
 # Verified expansion after the January pilot
 
+## Phase 3G · Ten short records
+
+The [National Archives scans](https://www.archives.gov/research/jfk/release-2025) contain five two-page files and five three-page files. Each starts with an identification form. The form’s printed page count is separate from the physical PDF count. Search returns partial transcriptions with normalized spacing and bracketed editorial notes. Consult the scan for quotations, source markings, omitted names and annotations.
+
+| Record | PDF pages | Reading notes |
+| --- | ---: | --- |
+| [124-90039-10004](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90039-10004.PDF) | 2 | The NSA form is dated December 21, 1961. The message carries a separate January date. Its year is unclear. Alias notes are omitted. |
+| [124-90055-10279](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90055-10279.PDF) | 2 | The January 2 message concerns a proposed meeting the next day. The heading comes from the message. The identification form lists a restricted title. |
+| [124-90086-10241](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90086-10241.PDF) | 2 | Undated Chicago fragment. The form gives no valid date. Some lines resemble a separate airtel under the same file number. The fragment retains its own text and pagination. |
+| [124-90137-10052](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90137-10052.PDF) | 2 | FBI inquiry about a vessel reportedly leaving Havana for the Isle of Pines. The memo gives two spellings of the vessel’s name. The proposed identification of the owner is tentative. |
+| [124-90141-10015](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90141-10015.PDF) | 2 | Washington field office memorandum about the distribution and classification of enclosures. The source identification section is omitted. |
+| [124-90055-10019](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90055-10019.PDF) | 3 | Message addressed to Fidel Castro and a separate note on the unidentified signature. The title comes from the message. The form lists a restricted title. |
+| [124-90086-10240](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90086-10240.PDF) | 3 | Chicago airtel reporting allegations about mortgage companies and a collection arrangement. The final scanned page breaks off in mid-sentence. The undated fragment is a separate record. |
+| [124-90104-10087](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90104-10087.PDF) | 3 | Urgent teletype to headquarters and Cleveland about reported threats in Youngstown. The final sentence continues on the next PDF page. The list of potential victims is omitted. |
+| [124-90141-10027](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90141-10027.PDF) | 3 | The form indexes Quintin Pino Machado. The airtel concerns Martinez Rivero and meetings in Baltimore and Washington. The PDF contains the form and two text pages. The last sentence is incomplete. |
+| [124-90146-10081](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90146-10081.PDF) | 3 | Letter to the New York office and a separate note on the Fair Play for Cuba Committee. The letter reports a proposed change in salary arrangements. The newspaper name is unclear. |
+
+### Verification and rollout
+
+1. The private review table `jfk_staging.nara_jan2026_short_review_v1` holds 25 physical page positions and their original OCR fingerprints. Ten also have retry fingerprints. Compare both review ledgers by PDF hash and page when measuring the remaining queue. The short review covers two date checks, three layout checks and five new readings. Entries carry no publication approval.
+2. The one-time staging scripts are `sql/ops/record_short_review.sql` and `sql/ops/assemble_short_editions.sql`. The JSON array uses id, hash, page, link, original, retry (nullable), text and note. Page one also supplies title, date and description. Keep readings out of Git. The cumulative input `jfk_staging.nara_verified_v5` retains all 151 prior pages. Do not recreate these tables during a rebuild.
+3. In jfk-vault (US), run SQL/09, SQL/93 and the [read-only preview](development-workflow.md). Expect 37,152 records, 56,106 versions, 3,679 transcripts and 152,776 searchable pages after rollout. Preserve the 132 unresolved current 2021 dates. Confirm the mixed-edition reader, green checks and approval before publication. Back up the eight target tables, citation archive, inputs, source view and index definitions. Check for intervening writes.
+4. Apply SQL/11a and run `sql/ops/publish_short_editions.sql` once. The transaction replaces eight description chunks. Two records had descriptions below the search threshold. Retain each dated source URL and the 20 prior versions. Each new reading copy uses a separate PDF and a null release date. Poll the original job on timeout.
+5. Refresh serving instances and caches. Repeat SQL/09 and SQL/93. Run `sql/ops/check_verified_transcripts.sql` and require 23 records, 176 matching pages and zero duplicates. Compare existing citation positions, source URLs and navigation against the backup. Test public search, deep links, both editions and page boundaries, including the undated fragment.
+6. On failure, stop and reconcile job status. Restore the matched backups, view, indexes and v4 rebuild configuration only if no intervening writes occurred. Otherwise use a separately reviewed recovery limited to the affected keys. Refresh caches after recovery. A Git revert alone leaves the warehouse unchanged.
+
 ## Phase 3F · Two reading copies alongside earlier releases
 
-Use `jfk_staging.nara_verified_v4` for rebuilds. It retains all 109 prior pages and adds 42 pages to two records already in the catalog. The titles follow the reports because both identification forms have blank title fields. Search text is partial. Consult the linked National Archives PDF for quotations, layout, handwriting, exact spellings and omissions.
+Phase 3F used `jfk_staging.nara_verified_v4` for rebuilds. It retains all 109 prior pages and adds 42 pages to two records already in the catalog. The titles follow the reports because both identification forms have blank title fields. Search text is partial. Consult the linked National Archives PDF for quotations, layout, handwriting, exact spellings and omissions.
 
 | Record | PDF pages | Reading notes |
 | --- | ---: | --- |

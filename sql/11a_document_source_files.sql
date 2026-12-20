@@ -38,7 +38,7 @@ union all
 select r.document_id, 'unassigned', 'nara-reviewed', r.file_name, null, null,
        r.date_as_printed, r.pdf_url, null, null, null,
        v.is_ocr_source and array_length(r.pages) = r.pdf_pages
-from jfk_staging.nara_verified_v4 r
+from jfk_staging.nara_verified_v5 r
 join jfk_curated.document_versions v
   on v.document_id = r.document_id and v.source_kind = 'nara-reviewed'
  and v.release_set = 'unassigned' and v.pdf_url = r.pdf_url;
