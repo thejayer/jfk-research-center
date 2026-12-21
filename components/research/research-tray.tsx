@@ -1,5 +1,7 @@
 "use client";
 
+import { createPortal } from "react-dom";
+import { downloadEvidence } from "@/lib/evidence-export";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -11,6 +13,8 @@ import {
 } from "@/lib/saved-research";
 
 export function ResearchTray() {
+  const [filter, setFilter] = useState("");
+  const [message, setMessage] = useState("");
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<SavedResearchItem[]>([]);
@@ -33,7 +37,11 @@ export function ResearchTray() {
 
   useEffect(() => {
     if (!open) {
-      if (wasOpenRef.current) triggerButtonRef.current?.focus();
+      if (wasOpenRef.current) {
+        triggerButtonRef.current?.focus();
+        setFilter("");
+        setMessage("");
+      }
       wasOpenRef.current = false;
       return;
     }
@@ -84,6 +92,8 @@ export function ResearchTray() {
     return next;
   }, [items]);
 
+  const active = Array.from(counts.keys()).find(type => type === filter);
+  const visible = active ? items.filter(item => item.type === active) : items;
   const savedItemLabel = `${items.length} saved ${items.length === 1 ? "item" : "items"}`;
 
   return (
@@ -103,7 +113,7 @@ export function ResearchTray() {
         <strong aria-hidden="true">{mounted ? items.length : 0}</strong>
       </button>
 
-      {open && (
+      {open && createPortal(
         <div
           className="research-tray-backdrop"
           role="presentation"
@@ -137,18 +147,19 @@ export function ResearchTray() {
 
             {items.length > 0 ? (
               <>
-                <div className="research-tray-summary" role="group" aria-label="Saved item counts">
+                <div className="research-tray-summary" role="group" aria-label="Filter saved items">
+                  <button type="button" aria-pressed={!active} onClick={() => setFilter("")}>All ({items.length})</button>
                   {Array.from(counts.entries()).map(([type, count]) => (
-                    <span key={type}>
-                      {savedResearchTypeLabel(type)}{" "}
-                      <strong>{count}</strong>
-                    </span>
+                    <button key={type} type="button" aria-pressed={active === type}
+                      onClick={() => setFilter(type)}>
+                      {savedResearchTypeLabel(type)} ({count})
+                    </button>
                   ))}
                 </div>
                 <ul className="research-tray-list">
-                  {items.map((item) => (
+                  {visible.map((item) => (
                     <li key={item.id} className="research-tray-item">
-                      <Link href={item.href} onClick={() => setOpen(false)}>
+                      <Link prefetch={false} href={item.href} onClick={() => setOpen(false)}>
                         <span className="research-tray-item-type">
                           {savedResearchTypeLabel(item.type)}
                         </span>
@@ -169,6 +180,16 @@ export function ResearchTray() {
                     </li>
                   ))}
                 </ul>
+                <div className="research-tray-export">
+                  <button type="button" className="research-tray-brief-link"
+                    onClick={() => setMessage(downloadEvidence({ items: visible,
+                      title: active ? "JFK " + savedResearchTypeLabel(active) + " collection" : "JFK research collection",
+                    }) ? "" : "No valid references to export.")}>
+                    Download JSON ({visible.length})
+                  </button>
+                  <p>Includes the references shown and their links. Build a brief to select and reorder sources from the full tray.</p>
+                  {message && <p role="alert">{message}</p>}
+                </div>
                 <div className="research-tray-actions">
                   <Link
                     href="/research/brief"
@@ -180,9 +201,9 @@ export function ResearchTray() {
                   <button
                     type="button"
                     className="research-tray-clear"
-                    onClick={() => clearSavedResearchItems()}
+                    onClick={() => { if (window.confirm("Remove all saved items from this browser?")) clearSavedResearchItems(); }}
                   >
-                    Clear tray
+                    Clear all
                   </button>
                 </div>
               </>
@@ -199,7 +220,7 @@ export function ResearchTray() {
               </div>
             )}
           </aside>
-        </div>
+        </div>, document.body
       )}
     </>
   );

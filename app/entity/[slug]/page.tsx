@@ -1,8 +1,9 @@
+import { ProfileRecords } from "@/components/research/profile-records";
+import styles from "@/components/research/profile.module.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fetchEntity, fetchMediaIndex } from "@/lib/api-client";
-import { EntityDocumentList } from "@/components/entities/entity-document-list";
 import { EntityEvidenceTrail } from "@/components/entities/entity-evidence-trail";
 import { EntityHero } from "@/components/entities/entity-hero";
 import { EntityQuickFacts } from "@/components/entities/entity-quick-facts";
@@ -14,8 +15,6 @@ import { MentionSnippet } from "@/components/search/mention-snippet";
 import { LinkButton } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ReportErrorLink } from "@/components/corrections/report-error-link";
-import { RelatedDocumentsRail } from "@/components/research/related-documents-rail";
-import { ResearchContextPanel } from "@/components/research/research-context-panel";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
 import { RelatedMediaPanel } from "@/components/media/related-media-panel";
 import { buildEntityRelationshipPaths } from "@/lib/entity-relationship-paths";
@@ -94,7 +93,7 @@ export default async function EntityPage({
     : [];
 
   return (
-    <div className="container" style={{ paddingBottom: 96 }}>
+    <div className={`container ${styles.dossier}`} style={{ paddingBottom: 96 }}>
       <JsonLd
         data={[
           breadcrumbListJsonLd([
@@ -143,7 +142,46 @@ export default async function EntityPage({
         documentsHref={hasDocuments ? documentsHref : undefined}
       />
 
+      <nav className={styles.jump} aria-label="On this profile">
+        {data.topDocuments.length > 0 && <a href="#documents">Records ({data.topDocuments.length})</a>}
+        {data.timeline.length > 0 && <a href="#timeline">Chronology</a>}
+        {data.relatedTopics.length > 0 && <a href="#topics">Topics</a>}
+        {data.mentionExcerpts.length > 0 && <a href="#passages">Passages</a>}
+        {data.relatedEntities.length > 0 && <a href="#entities">Connections</a>}
+        {data.sources.length > 0 && <a href="#sources">Sources</a>}
+        <Link prefetch={false} href={"/graph?node=" + encodeURIComponent(data.entity.slug)}>Relationship graph →</Link>
+      </nav>
+
       {data.facts.length > 0 && <EntityQuickFacts facts={data.facts} />}
+
+      {data.topDocuments.length > 0 && (
+        <section id="documents" aria-label="Top documents" style={{ marginTop: 44 }}>
+          <SectionHeading
+            eyebrow="Documents"
+            title="Top documents"
+            description="A curated selection of the records that most directly discuss this entity."
+          />
+          <ProfileRecords documents={data.topDocuments} />
+          {(data.entity.documentCount ?? 0) > data.topDocuments.length && (
+            <div style={{ marginTop: 18 }}>
+              <Link
+                href={documentsHref}
+                style={{
+                  fontSize: "0.95rem",
+                  fontWeight: 500,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                View all {(data.entity.documentCount ?? 0).toLocaleString()}{" "}
+                documents mentioning {data.entity.name}
+                <ArrowRightIcon />
+              </Link>
+            </div>
+          )}
+        </section>
+      )}
 
       <EntityEvidenceTrail
         events={data.timeline}
@@ -163,79 +201,8 @@ export default async function EntityPage({
         description="JFK Library media records connected through this entity or the same topic lanes."
       />
 
-      <ResearchContextPanel
-        title={`Where ${data.entity.name} connects`}
-        description="Move from this profile into the strongest records, topic lanes, related people or organizations, and chronology entries already tied to the entity."
-        sections={[
-          {
-            title: "Records",
-            emptyText: "No record links are indexed for this entity yet.",
-            links: data.topDocuments.slice(0, 4).map((doc) => ({
-              href: doc.href,
-              label: doc.title,
-              meta: doc.agency ?? doc.dateLabel ?? "Document",
-            })),
-          },
-          {
-            title: "Topics",
-            emptyText: "No topic lanes are indexed for this entity yet.",
-            links: data.relatedTopics.slice(0, 4).map((topic) => ({
-              href: topic.href,
-              label: topic.title,
-              meta: `${topic.documentCount.toLocaleString()} documents`,
-            })),
-          },
-          {
-            title: "Related entities",
-            emptyText: "No related entities are indexed yet.",
-            links: data.relatedEntities.slice(0, 4).map((entity) => ({
-              href: entity.href,
-              label: entity.name,
-              meta: entity.type,
-            })),
-          },
-        ]}
-        actions={[
-          {
-            href: searchHref,
-            label: "Open mention search",
-            detail: data.entity.name,
-          },
-          ...(hasDocuments
-            ? [
-                {
-                  href: documentsHref,
-                  label: "View document set",
-                  detail: `${(data.entity.documentCount ?? 0).toLocaleString()} records`,
-                },
-              ]
-            : []),
-          ...(data.timeline[0]
-            ? [
-                {
-                  href: "#timeline",
-                  label: "Read chronology",
-                  detail: data.timeline[0].dateLabel,
-                },
-              ]
-            : []),
-        ]}
-      />
-
-      <RelatedDocumentsRail
-        documents={data.topDocuments}
-        title="Documents to read next"
-        description={`Open the records that most directly mention ${data.entity.name}, then continue into the full mention index.`}
-        searchHref={hasDocuments ? documentsHref : searchHref}
-        searchLabel={
-          hasDocuments
-            ? `View all documents mentioning ${data.entity.name}`
-            : "Open mention search"
-        }
-      />
-
       {data.timeline.length > 0 && (
-        <section id="timeline" aria-label="Timeline" style={{ marginTop: 56, scrollMarginTop: 24 }}>
+        <section id="timeline" aria-label="Timeline" style={{ marginTop: 30, scrollMarginTop: 84 }}>
           <SectionHeading
             eyebrow="Timeline"
             title="Chronology"
@@ -246,9 +213,9 @@ export default async function EntityPage({
       )}
 
       {data.relatedTopics.length > 0 && (
-        <section aria-label="Related topics" style={{ marginTop: 72 }}>
+        <section id="topics" aria-label="Related topics" style={{ marginTop: 44 }}>
           <SectionHeading
-            eyebrow="Research lanes"
+            eyebrow="Related topics"
             title="Topics connected to this profile"
           />
           <div
@@ -292,37 +259,8 @@ export default async function EntityPage({
         </section>
       )}
 
-      {data.topDocuments.length > 0 && (
-        <section aria-label="Top documents" style={{ marginTop: 72 }}>
-          <SectionHeading
-            eyebrow="Documents"
-            title="Top documents"
-            description="A curated selection of the records that most directly discuss this entity."
-          />
-          <EntityDocumentList documents={data.topDocuments} />
-          {(data.entity.documentCount ?? 0) > data.topDocuments.length && (
-            <div style={{ marginTop: 18 }}>
-              <Link
-                href={documentsHref}
-                style={{
-                  fontSize: "0.95rem",
-                  fontWeight: 500,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                View all {(data.entity.documentCount ?? 0).toLocaleString()}{" "}
-                documents mentioning {data.entity.name}
-                <ArrowRightIcon />
-              </Link>
-            </div>
-          )}
-        </section>
-      )}
-
       {data.mentionExcerpts.length > 0 && (
-        <section aria-label="Mention excerpts" style={{ marginTop: 72 }}>
+        <section id="passages" aria-label="Mention excerpts" style={{ marginTop: 44 }}>
           <SectionHeading
             eyebrow="Excerpts"
             title={mentionExcerptsSectionTitle(
@@ -340,7 +278,7 @@ export default async function EntityPage({
       )}
 
       {data.relatedEntities.length > 0 && (
-        <section aria-label="Related entities" style={{ marginTop: 72 }}>
+        <section id="entities" aria-label="Related entities" style={{ marginTop: 44 }}>
           <SectionHeading
             eyebrow="Related"
             title="Connected people & organizations"
@@ -350,7 +288,7 @@ export default async function EntityPage({
       )}
 
       {data.sources.length > 0 && (
-        <section aria-label="Sources" style={{ marginTop: 72 }}>
+        <section id="sources" aria-label="Sources" style={{ marginTop: 44 }}>
           <SectionHeading
             eyebrow="Sources"
             title="Primary documents and references"
@@ -362,7 +300,7 @@ export default async function EntityPage({
 
       <section
         style={{
-          marginTop: 72,
+          marginTop: 44,
           padding: "28px 30px",
           borderRadius: "var(--radius-md)",
           border: "1px solid var(--border-strong)",

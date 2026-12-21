@@ -1,5 +1,6 @@
 "use client";
 
+import { downloadEvidence } from "@/lib/evidence-export";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -300,10 +301,17 @@ export function ResearchBriefBuilder() {
                   onClick={() => downloadMarkdown(title, markdown)}
                   disabled={briefItems.length === 0}
                 >
-                  Download
+                  Download Markdown
+                </button>
+                <button type="button" className={styles.secondaryButton}
+                  onClick={() => setStatus(downloadEvidence({ title, question, notes, items: selectedItems })
+                    ? "JSON download started." : "No valid references to export.")}
+                  disabled={briefItems.length === 0}>
+                  Download JSON
                 </button>
               </div>
             </div>
+            <p className="muted">JSON includes your question, notes, and numbered source links in the order shown. It excludes document text. Your browser creates the file locally for use with your own tools.</p>
             <textarea
               className={styles.preview}
               value={markdown}

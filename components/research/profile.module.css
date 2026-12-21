@@ -1,0 +1,51 @@
+.dossier { overflow-wrap: anywhere; }
+.dossier > section[id] { scroll-margin-top: 84px; }
+.hero { padding: 26px 0; border-top: 3px solid var(--text); margin-top: 16px; }
+.hero h1 { font-size: clamp(2.1rem, 4vw, 3.35rem); line-height: 1.06; }
+.stats {
+  align-self: start;
+  padding: 20px;
+  background: var(--surface);
+  border-top: 3px solid var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+.stats dl { font-variant-numeric: tabular-nums; }
+.stats dd { margin-inline-start: 0; }
+.jump, .filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  font-size: .91rem;
+  line-height: 1.5;
+}
+.jump { border-block: 1px solid var(--border-strong); padding: 4px 0; }
+.jump:empty { display: none; }
+.jump a { padding: 10px 0; font-weight: 600; text-underline-offset: 4px; }
+.filters { background: var(--surface-2); padding: 12px 16px; gap: 12px 20px; }
+.filters label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.filters input[type="search"], .filters button {
+  min-width: 0; max-width: 100%; border: 1px solid var(--border-strong);
+  border-radius: 5px; padding: 9px 12px; color: var(--text); background: var(--surface); font: inherit;
+}
+.filters input[type="checkbox"] { width: 18px; height: 18px; }
+.filters button { cursor: pointer; }
+.records ol { margin: 0; list-style: none; padding: 0; }
+.records li {
+  display: grid;
+  grid-template-columns: minmax(140px, 19%) minmax(0, 1fr) auto;
+  align-items: start; gap: 20px; padding: 20px 4px; border-bottom: 1px solid var(--border);
+}
+.records li:hover, .records li:focus-within { background: var(--surface); }
+.identity { display: grid; gap: 6px; }
+.identity span:first-child { color: var(--accent); font: 600 .8rem/1.45 var(--font-mono); }
+.identity span + span, .meta { color: var(--text-muted); font-size: .84rem; line-height: 1.5; }
+.records li a { display: inline-block; margin-top: 4px; font: 500 1.24rem/1.3 var(--font-serif); }
+.records p { margin: 8px 0 0; max-width: 75ch; line-height: 1.55; font-size: .94rem; }
+.records li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+@media (max-width: 680px) {
+  .records li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .records li > div:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .filters input[type="search"] { width: 100%; }
+  .hero { padding: 20px 0; }
+}
