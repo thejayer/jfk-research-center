@@ -109,6 +109,10 @@ data/          Fixture snapshots used by mock mode
 docs/          Workflow, cost, and API notes
 ```
 
+## Offline research pilot
+
+See the [cost audit and offline archive guide](docs/offline-archive.md) for the private static release builder and visitor-run search and MCP tools. No public release is enabled.
+
 ## License
 
 Code in this repository is released under the [MIT License](LICENSE).
