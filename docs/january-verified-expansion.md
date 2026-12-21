@@ -1,5 +1,22 @@
 # Verified expansion after the January pilot
 
+## Phase 3O · Two 28-page FBI reports
+
+These partial readings follow the PDF page order. Brackets show omissions and editorial notes. Spacing, capitalization and punctuation are normalized. Source identities, personal contact information, individual payroll entries and uncertain markings are omitted. Consult the scans for complete context and quotations. The reports contain allegations and interview accounts that have not been independently verified. Inclusion in this collection alone does not establish a connection to the assassination.
+
+| Record | Date and scope |
+| --- | --- |
+| [124-10283-10181](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10283-10181.pdf) | Pittsburgh report on Samuel Mannarino, October 26, 1961. The investigative period on PDF page 2 runs from July 24 to October 24. The identification form precedes 27 pages. Preserve the distinction between reported statements, arrest lists and findings. The form notes IRS approval criteria. No concealed material is inferred. |
+| [124-90086-10234](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90086-10234.PDF) | Chicago report on Frank A. Blosser and Home Industrial Bank, with Denver as office of origin. The handwritten January 20, 1965 date on PDF page 2 agrees with the identification form. The investigative period runs from September 29, 1964 to January 18, 1965. Keep the November 1964 interview dates separate. The form lists 30 pages. The released PDF contains 28. Do not infer missing text. |
+
+### Verification and rollout
+
+1. Verify both PDF hashes and lengths. Keep readings outside Git. Bind the private Phase 3G inventory format to `sql/ops/record_twenty_eight_page_review.sql`. Require one date comparison on page 2 of each file and 54 pages without retries. Run `assemble_twenty_eight_page_editions.sql` once. Exclude this and nine earlier ledgers by PDF hash and page when counting remaining retry flags.
+2. Run SQL/09, SQL/93 and the [rebuild preview](development-workflow.md) in jfk-vault US. Keep 37,152 records. Expect 56,134 versions, 3,707 transcripts and 153,113 pages, up from 56,132, 3,705 and 153,057. Check unchanged date gaps and zero integrity errors. Compare SQL/13, 21, 21b, 32, 36 and 52, including featured exclusions. Rehearse on temporary copies with the proposed SQL/11a.
+3. Require approval, passing CI and the mixed-edition reader. Hold concurrent writes. Snapshot the eight catalog and search tables, fbi_docs, citation archive, entity and topic maps, graph, topic counts, candidates, review ledger and v12/v13 at one cutoff. Save table, view and search index definitions. Verify counts and modification times.
+4. Apply SQL/11a and run `sql/ops/publish_twenty_eight_page_editions.sql` once. Poll the original job on timeout. Keep three earlier versions, catalog dates and source links. Replace two description chunks and refresh the two FBI copies. Keep the new release dates unassigned. Preserve all topic keys, entity scores, graph pairs and counts.
+5. Refresh serving instances or verify cache expiry. Repeat SQL/09, SQL/93 and SQL/32 and 52 comparisons. Require 513 exact page matches across 51 editions and zero duplicates in `sql/ops/check_verified_transcripts.sql`. Compare earlier versions, navigation, text and citations against backups. Check live text, source links, entity and topic links, three citation formats and mention search. On failure stop writes and check job status. Restore snapshots, definitions and v12 configuration together only after ruling out intervening writes. Otherwise reconcile affected keys individually. Refresh caches and repeat verification.
+
 ## Phase 3N · McNamara memorandum and preliminary force tables
 
 [177-10001-10437](https://www.archives.gov/files/research/jfk/releases/2025/0318/177-10001-10437.PDF) contains the Secretary of Defense's November 30, 1963 memorandum to the Chairman of the Joint Chiefs of Staff, a summary of recommendations and preliminary tables. The form lists 21 pages. Keep all 23 PDF positions, including the form and the memorandum. LBJ is the agency on the form and OSD the originator. The reviewed edition carries the printed agency. Leave the earlier catalog agency null.

@@ -81,7 +81,7 @@ begin
     select document_id, document_id as naid, pos as chunk_order, body as chunk_text,
            length(body) as chunk_chars, cast(length(body) / 4 as int64) as token_estimate,
            format('p. %d', pos + 1) as page_label, cast(null as string) as abbyy_doc_id
-    from jfk_staging.nara_verified_v12 cross join unnest(pages) body with offset pos
+    from jfk_staging.nara_verified_v13 cross join unnest(pages) body with offset pos
   ),
   docs_with_text as (
     select document_id from reviewed_chunks
