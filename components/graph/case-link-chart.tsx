@@ -1,5 +1,6 @@
 "use client";
 
+import { RelatedEvents } from "./related-events";
 import Link from "next/link";
 import {
   useCallback,
@@ -846,6 +847,9 @@ export function CaseLinkChart({
                   Inspect {selectedLink.sourceName}
                 </button>
               </div>
+              {!isMediaLink(selectedLink) && (
+                <RelatedEvents ids={[selectedLink.source, selectedLink.target]} range={graph.appliedRange} />
+              )}
               <div className="case-link-record-list">
                 <div className="eyebrow">
                   {isMediaLink(selectedLink)
@@ -928,6 +932,9 @@ export function CaseLinkChart({
                   </a>
                 ) : null}
               </div>
+              {selectedNode.type !== "media" && selectedNode.typeLabel !== "Topic" && (
+                <RelatedEvents ids={[selectedNode.id]} range={graph.appliedRange} />
+              )}
               <div className="case-link-connection-list">
                 <div className="eyebrow">Strongest links</div>
                 {selectedConnections.length > 0 ? (
