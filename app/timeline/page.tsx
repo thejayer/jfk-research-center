@@ -1,3 +1,4 @@
+import { CustomTimeline } from "@/components/timeline/custom-timeline";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { CaseTimelineCategory, CaseTimelineEvent } from "@/lib/api-types";
@@ -19,7 +20,7 @@ export const metadata: Metadata = publicPageMetadata({
     "Case-wide timeline from 1939 to present: Oswald biography, Cold War context, Nov 22-25 1963 hour-by-hour, investigative milestones, and declassification releases.",
 });
 
-type View = "zoom" | "list" | "dallas";
+type View = "zoom" | "list" | "dallas" | "custom";
 
 type Props = {
   searchParams: Promise<{ view?: string; category?: string }>;
@@ -55,13 +56,19 @@ const VIEW_COPY: Record<
     bestFor: "Best for careful study",
     href: "/timeline?view=list",
   },
+  custom: {
+    title: "Custom timeline",
+    body: "Filter events by date, person, agency, or source and download the results.",
+    bestFor: "Best for building a research file",
+    href: "/timeline?view=custom",
+  },
 };
 
 export default async function TimelinePage({ searchParams }: Props) {
   const data = await fetchCaseTimeline();
   const sp = await searchParams;
   const view: View =
-    sp.view === "list" ? "list" : sp.view === "dallas" ? "dallas" : "zoom";
+    sp.view === "custom" ? "custom" : sp.view === "list" ? "list" : sp.view === "dallas" ? "dallas" : "zoom";
   const selectedCategory = isTimelineCategory(sp.category)
     ? sp.category
     : undefined;
@@ -106,7 +113,7 @@ export default async function TimelinePage({ searchParams }: Props) {
         item={{
           type: "timeline",
           sourceId: `case-timeline-${view}${isListMode && selectedCategory ? `-${selectedCategory}` : ""}`,
-          title: `${VIEW_COPY[view].title} timeline`,
+          title: view === "custom" ? VIEW_COPY[view].title : `${VIEW_COPY[view].title} timeline`,
           href:
             view === "zoom"
               ? "/timeline"
@@ -178,15 +185,15 @@ export default async function TimelinePage({ searchParams }: Props) {
             className="muted"
             style={{ fontSize: "0.95rem", lineHeight: 1.65, margin: 0 }}
           >
-            Choose a view based on your question: overview, Dallas sequence, or
-            reading list.
+            Explore the overview, follow the Dallas sequence, browse the reading
+            list, or build a custom timeline.
           </p>
         </div>
       </header>
 
       <ViewModeSelector current={view} />
 
-      <section
+      {view !== "custom" && <section
         aria-label="Timeline profile and filters"
         style={{
           marginTop: 22,
@@ -348,9 +355,9 @@ export default async function TimelinePage({ searchParams }: Props) {
             </div>
           </nav>
         </div>
-      </section>
+      </section>}
 
-      {sourcePackets.length > 0 && (
+      {view !== "custom" && sourcePackets.length > 0 && (
         <section aria-label="Start with sourced events" style={{ marginBottom: 38 }}>
           <div
             style={{
@@ -419,6 +426,7 @@ export default async function TimelinePage({ searchParams }: Props) {
         id="timeline-workspace"
         aria-label={`${VIEW_COPY[view].title} timeline view`}
       >
+        {view === "custom" && <CustomTimeline events={sortedEvents} />}
         {view === "list" && (
           <ListView data={data} initialCategory={selectedCategory} />
         )}
