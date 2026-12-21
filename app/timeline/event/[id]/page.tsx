@@ -1,3 +1,5 @@
+import { eventRecordHref } from "@/lib/graph-events";
+import { serializeCaseLinkChartUrlState } from "@/lib/case-link-chart-url";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -195,6 +197,7 @@ export default async function TimelineEventPage({ params }: Props) {
               <RelationshipList
                 title="Entities"
                 items={event.relatedEntityIds}
+                eventDate={event.date}
                 hrefFor={(value) => `/entity/${encodeURIComponent(value)}`}
               />
               <RelationshipList
@@ -321,11 +324,13 @@ function RelationshipList({
   title,
   items,
   hrefFor,
+  eventDate,
   prefix = "",
 }: {
   title: string;
   items: string[];
   hrefFor: (value: string) => string;
+  eventDate?: string;
   prefix?: string;
 }) {
   return (
@@ -333,7 +338,17 @@ function RelationshipList({
       <h2 style={smallHeadingStyle}>{title}</h2>
       {items.length > 0 ? (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {items.map((item) => (
+          {items.map((item) => eventDate ? (
+            <div key={item} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10, width: "100%" }}>
+              <Link href={hrefFor(item)} style={chipStyle}>{labelFromSlug(item)}</Link>
+              <Link prefetch={false} href={"/graph?" + serializeCaseLinkChartUrlState({ node: item })}
+                aria-label={"Explore " + labelFromSlug(item) + " in the graph"}>Graph</Link>
+              <Link prefetch={false} href={eventRecordHref(item, eventDate)}
+                aria-label={"Search records for " + labelFromSlug(item) + " in " + eventDate.slice(0, 4)}>
+                {eventDate.slice(0, 4)} records
+              </Link>
+            </div>
+          ) : (
             <Link key={item} href={hrefFor(item)} style={chipStyle}>
               {prefix}
               {labelFromSlug(item)}
