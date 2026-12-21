@@ -411,11 +411,32 @@ async function chronologyAssertion(page, viewport) {
       packet.events.every((event, i) => event.date === dates[i] &&
         event.eventUrl.endsWith("/timeline/event/" + encodeURIComponent(event.id)));
   }
+  const checks = rows.getByRole("checkbox");
+  await checks.first().check({ timeout: 5000 });
+  await checks.last().check({ timeout: 5000 });
+  const comparison = page.locator("#compare-events");
+  const link = comparison.getByRole("link", { name: "Open selection in a new tab" });
+  const firstHref = new URL(await link.getAttribute("href"), page.url());
+  const before = page.url();
+  await comparison.getByRole("button", { name: "Show relationship graph" }).click({ timeout: 5000 });
+  const chart = comparison.locator(".case-link-chart");
+  await chart.waitFor({ state: "visible", timeout: 15000 });
+  await comparison.getByLabel("Graph entity for event 2").selectOption("oswald", { timeout: 5000 });
+  const secondHref = new URL(await link.getAttribute("href"), page.url());
+  const synced = firstHref.searchParams.get("from") === "oswald" &&
+    firstHref.searchParams.get("to") === "ruby" &&
+    firstHref.searchParams.get("yearFrom") === "1963" &&
+    firstHref.searchParams.get("yearTo") === "1963" &&
+    secondHref.searchParams.get("node") === "oswald" && !secondHref.searchParams.has("from") &&
+    await chart.isVisible() && page.url() === before;
+  const layout = await responsiveAssertions(page);
+  await comparison.getByRole("button", { name: "Remove event 1" }).click({ timeout: 5000 });
+  const removed = (await chart.count()) === 0;
   await page.getByRole("button", { name: "Clear filters" }).click({ timeout: 5000 });
   return {
     name: "custom-timeline-filter-export-reset",
-    passed: filtered && exported !== false && (await rows.count()) === total,
-    details: { total, matches: dates.length, exported },
+    passed: filtered && exported !== false && synced && removed && layout.every(a => a.passed) && (await rows.count()) === total,
+    details: { total, matches: dates.length, exported, synced, removed, layout },
   };
 }
 

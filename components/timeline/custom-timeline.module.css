@@ -52,3 +52,30 @@
   .when small { display: inline; margin-left: 10px; }
   .actions button:last-child { margin-left: 0; }
 }
+
+.compare { scroll-margin-top: 90px; margin: 24px 0; border-top: 2px solid var(--border-strong); padding-top: 16px; }
+.compare h3 { margin: 18px 0 6px; }
+.compare p { margin: 6px 0; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
+.pair article { padding: 18px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px; }
+.pair label { display: grid; gap: 4px; margin: 14px 0; }
+.pair summary { cursor: pointer; margin: 12px 0; }
+.tools, .pin { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+.pin { cursor: pointer; min-height: 40px; gap: 7px; }
+.pin input { width: 18px; height: 18px; }
+.pair select, .pair button, .tools button {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.tools button { background: var(--text); color: var(--bg); }
+@media (max-width: 700px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+}
