@@ -1,5 +1,19 @@
 # Verified expansion after the January pilot
 
+## Phase 3N · McNamara memorandum and preliminary force tables
+
+[177-10001-10437](https://www.archives.gov/files/research/jfk/releases/2025/0318/177-10001-10437.PDF) contains the Secretary of Defense's November 30, 1963 memorandum to the Chairman of the Joint Chiefs of Staff, a summary of recommendations and preliminary tables. The form lists 21 pages. Keep all 23 PDF positions, including the form and the memorandum. LBJ is the agency on the form and OSD the originator. The reviewed edition carries the printed agency. Leave the earlier catalog agency null.
+
+These are partial readings. Brackets indicate omissions or editorial context. Spacing, punctuation and capitalization are normalized. Vertical bars separate columns. The fiscal years refer to planning tables. Pages 20 and 21 overlap across a single wide table. Keep each panel on its own page. Consult the scan for complete figures, footnotes, annotations and exact wording.
+
+### Verification and rollout
+
+1. Verify the PDF hash and length. Bind the private Phase 3G inventory format to `sql/ops/record_twenty_three_page_review.sql`. Require six date comparisons, two personal-field checks, one layout check and ten new readings with retry hashes. Page 7 had empty OCR and no retry. Verify its text against the scan. The other three pages have no flags. Run `assemble_twenty_three_page_edition.sql` once. Exclude this and eight earlier ledgers by file hash and page when counting remaining retry flags.
+2. Run SQL/09, SQL/93 and the [rebuild preview](development-workflow.md) in jfk-vault US. Keep 37,152 records. Expect 56,132 versions, 3,705 transcripts and 153,057 pages, up from 56,131, 3,704 and 153,034. Check unchanged date gaps and zero integrity errors. Compare SQL/13, 21, 21b, 32, 36 and 52, including featured exclusions. Rehearse on temporary tables with the proposed SQL/11a.
+3. Require approval, passing CI and the mixed-edition reader. Hold concurrent writes. Snapshot the eight catalog and search tables, timeline_1963_docs, citation archive, entity and topic maps, graph, topic counts, candidates, review ledger and v11/v12 at one cutoff. Save table, view and search index definitions. Verify counts and modification times.
+4. Apply SQL/11a and run `sql/ops/publish_twenty_three_page_edition.sql` once. Poll the original job on timeout. Keep both prior versions, catalog dates and earlier links. Replace the description chunk, keep the new release undated and refresh the 1963 timeline copy. Expect no topic or entity matches.
+5. Refresh serving instances or verify cache expiry. Repeat SQL/09, SQL/93 and SQL/32 and 52 comparisons. Require 457 exact page matches across 49 editions and no duplicates in `sql/ops/check_verified_transcripts.sql`. Compare earlier versions, pages, navigation and citations against backups. Check live text, source links, entity and topic links, three citation formats and mention search. On failure stop writes and check job status. Restore snapshots, definitions and v11 configuration together only after ruling out intervening writes. Otherwise reconcile affected keys individually. Refresh caches and repeat verification.
+
 ## Phase 3M · Two 22-page files
 
 Partial readings follow all 44 PDF pages. Brackets mark omissions and editorial context. Punctuation and capitalization are normalized. Source identities, personal identifiers, addresses and uncertain handwriting are omitted. Consult the scans for quotations. Allegations in these records reflect what the source reported and remain unverified.
