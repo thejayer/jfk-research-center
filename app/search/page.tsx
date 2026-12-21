@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { fetchCorpusManifest, fetchMediaIndex, fetchSearch } from "@/lib/api-client";
 import {
+  emptyFilters,
   parseSearchParams,
   buildSearchUrl,
   SEARCH_PAGE_SIZE,
@@ -1099,7 +1100,7 @@ function SearchEmptyPanel({
 
         {hasFilters && (
           <Link
-            href={buildSearchUrl(trimmedQuery, mode)}
+            href={buildSearchUrl(trimmedQuery, mode, { ...emptyFilters(), phrase: filters.phrase })}
             style={{
               display: "inline-flex",
               marginTop: 16,

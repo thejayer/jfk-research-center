@@ -2060,9 +2060,9 @@ export function buildSearchResponse({
     });
     results = matches.slice(offset, offset + limit).map<SearchResult>((d) => ({
       kind: "document",
-      document: documentToCard(d),
-      mentionCount: MENTION_SEEDS.filter((m) => m.documentId === d.id).length,
-      confidence: confidenceForDoc(d, q, effectiveFilters.phrase),
+      document: phrase ? { ...documentToCard(d), snippet: d.description ?? null } : documentToCard(d),
+      mentionCount: phrase ? 0 : MENTION_SEEDS.filter((m) => m.documentId === d.id).length,
+      confidence: confidenceForDoc(d, q, phrase),
     }));
   } else {
     const matches = MENTION_SEEDS.filter((m) =>

@@ -49,9 +49,11 @@ describe("advanced document search", () => {
   it("distinguishes title and description matches in fixtures", () => {
     const run = (field: "title" | "description") => buildSearchResponse({
       query: "888-page FINAL", mode: "document", filters: { phrase: { ...phrase, field } },
-    }).results.some(r => r.kind === "document" && r.document.id === "wc-report-1964");
-    expect(run("title")).toBe(false);
-    expect(run("description")).toBe(true);
+    }).results.find(r => r.kind === "document" && r.document.id === "wc-report-1964");
+    expect(run("title")).toBeUndefined();
+    expect(run("description")).toMatchObject({
+      mentionCount: 0, document: { snippet: expect.stringContaining("888-page final") },
+    });
   });
 
   it("shares supported thresholds with path endpoints", () => {

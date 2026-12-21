@@ -68,10 +68,17 @@ export function buildCaseLinkChart(
     ? graph.links.filter((link) => link.kind !== "media_entity" &&
         link.kind !== "media_topic" && link.count >= minRecords)
     : graph.links;
-  const endpoints = new Set(eligible.flatMap((link) => [link.source, link.target]));
-  const sortedNodes = graph.nodes.filter((node) => !minRecords || endpoints.has(node.id)).sort(
-    (a, b) => b.degree - a.degree || a.name.localeCompare(b.name),
-  );
+  const degree = new Map<string, number>();
+  if (minRecords) {
+    for (const { source, target } of eligible) {
+      degree.set(source, (degree.get(source) ?? 0) + 1);
+      degree.set(target, (degree.get(target) ?? 0) + 1);
+    }
+  }
+  const sortedNodes = graph.nodes
+    .filter(node => !minRecords || degree.has(node.id))
+    .map(node => minRecords ? { ...node, degree: degree.get(node.id) ?? 0 } : node)
+    .sort((a, b) => b.degree - a.degree || a.name.localeCompare(b.name));
   const keptNodes = sortedNodes.slice(0, Math.max(0, maxNodes));
   const keptNodeIds = new Set(keptNodes.map((node) => node.id));
   const nodeNameById = new Map(keptNodes.map((node) => [node.id, node.name]));

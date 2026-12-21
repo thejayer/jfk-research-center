@@ -168,41 +168,21 @@ export function CaseLinkChart({
   useEffect(() => {
     if (!chartReady) return;
     if (selectedLinkId && !visibleLinkIds.has(selectedLinkId)) {
+      setMissingSelection(true);
       setSelectedLinkId(null);
     }
   }, [chartReady, selectedLinkId, visibleLinkIds]);
 
   useEffect(() => {
-    if (
-      selectedNodeId &&
-      !chart.nodes.some((node) => node.id === selectedNodeId)
-    ) {
-      setSelectedNodeId(null);
-    }
-  }, [chart.nodes, defaultSelectedNodeId, selectedNodeId]);
-
-  useEffect(() => {
     if (!chartReady) return;
-    if ([pathStartId, pathEndId, selectedNodeId].some(id => id && !visibleNodeIds.has(id))) {
+    const missing = (id: string | null) => !!id && !visibleNodeIds.has(id);
+    if (missing(selectedNodeId) || missing(pathStartId) || missing(pathEndId)) {
       setMissingSelection(true);
+      if (missing(selectedNodeId)) setSelectedNodeId(null);
+      if (missing(pathStartId)) setPathStartId("");
+      if (missing(pathEndId)) setPathEndId("");
     }
-    setPathStartId((current) =>
-      current && !visibleNodeIds.has(current) ? "" : current,
-    );
-    setPathEndId((current) =>
-      current && !visibleNodeIds.has(current) ? "" : current,
-    );
   }, [chartReady, visibleNodeIds, pathStartId, pathEndId, selectedNodeId]);
-
-  useEffect(() => {
-    if (!chartReady) return;
-    if (
-      !selectedLinkId &&
-      !layout.nodes.some((node) => node.id === selectedNodeId)
-    ) {
-      setSelectedNodeId(layout.nodes[0]?.id ?? null);
-    }
-  }, [chartReady, layout.nodes, selectedLinkId, selectedNodeId]);
 
   /**
    * URL sync invariant: this useEffect builds the canonical share state object,
@@ -273,9 +253,15 @@ export function CaseLinkChart({
       .slice(0, 6);
   }, [chart.links, selectedNode, visibleNodeIds]);
 
-  const visibleDegree = selectedNode ? chart.links.filter(link =>
-    visibleLinkIds.has(link.id) && (link.source === selectedNode.id || link.target === selectedNode.id)
-  ).length : 0;
+  const degrees = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const link of chart.links) {
+      if (!visibleLinkIds.has(link.id)) continue;
+      for (const id of [link.source, link.target]) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    return counts;
+  }, [chart.links, visibleLinkIds]);
+  const visibleDegree = selectedNode ? degrees.get(selectedNode.id) ?? 0 : 0;
 
   const focusedNodeId = hoveredNodeId ?? selectedNodeId;
   const connectedNodeIds = useMemo(() => {
@@ -507,7 +493,7 @@ export function CaseLinkChart({
           </label>
           <p className="muted" role="status">
             {missingSelection && layout.links.length > 0
-              ? "A selected card is outside this view. Adjust the filters or choose a visible card."
+              ? "A selected card or link is outside this view. Adjust the filters or choose a visible card."
               : !layout.links.length && chartReady
               ? "No links match. Lower the minimum, widen the years or enable more card types."
               : minRecords
@@ -753,7 +739,7 @@ export function CaseLinkChart({
                   </span>
                   <span className="case-link-node-name">{node.name}</span>
                   <span className="case-link-node-meta">
-                    {node.degree} connection{node.degree === 1 ? "" : "s"}
+                    {degrees.get(node.id) ?? 0} connection{degrees.get(node.id) === 1 ? "" : "s"}
                   </span>
                 </button>
               );

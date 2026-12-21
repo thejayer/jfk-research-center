@@ -41,10 +41,10 @@ export function AdvancedSearch({ filters }: { filters: ParsedSearch["filters"] }
             </select>
           </label>
           <label>From year
-            <input form="archive-query" type="number" name="yearFrom" defaultValue={yearFrom ?? ""} placeholder="Any" />
+            <input form="archive-query" type="number" min="1" max="9999" name="yearFrom" defaultValue={yearFrom ?? ""} placeholder="Any" />
           </label>
           <label>Through year
-            <input form="archive-query" type="number" name="yearTo" defaultValue={yearTo ?? ""} placeholder="Any" />
+            <input form="archive-query" type="number" min="1" max="9999" name="yearTo" defaultValue={yearTo ?? ""} placeholder="Any" />
           </label>
           {!!ids.length && <label>Selected entities
             <select form="archive-query" name="match" defaultValue={graphMatch ? "graph" : ""}>

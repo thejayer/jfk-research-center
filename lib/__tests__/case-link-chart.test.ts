@@ -160,9 +160,17 @@ describe("shared record threshold", () => {
   it("excludes media and weak links from routes without changing the source", () => {
     const chart = buildCaseLinkChart(graph, { minRecords: 10 });
     expect(chart.links.map(link => link.count)).toEqual([12]);
-    expect(chart.nodes.map(node => node.id)).toEqual(["oswald", "cia"]);
+    expect(chart.nodes.map(node => node.id)).toEqual(["cia", "oswald"]);
+    expect(chart.nodes.map(node => node.degree)).toEqual([1, 1]);
     expect(findShortestCaseLinkPath(chart, "cia", "dealey-plaza")).toBeNull();
     expect(buildCaseLinkChart(graph).links).toHaveLength(5);
+  });
+
+  it("ranks by qualifying degree before capping cards", () => {
+    const nodes = graph.nodes.map(n => ({ ...n, degree: n.id === "oswald" ? 2 : 20 }));
+    const chart = buildCaseLinkChart({ ...graph, nodes }, { minRecords: 9, maxNodes: 2 });
+    expect(chart.nodes[0].id).toBe("oswald");
+    expect(chart.links).toHaveLength(1);
   });
 
   it("keeps links at the boundary and handles empty slices", () => {

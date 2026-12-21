@@ -130,7 +130,7 @@ export function refinedSearchUrl(current: ParsedSearch, q: string, form: FormDat
   const advanced = mode === "document" && form.has("field");
   const phrase = advanced ? parsePhrase(mode, form.get("field"), form.get("sort")) : filters.phrase;
   const year = (name: string, old: number | null) =>
-    advanced && form.has(name) ? singleInt(String(form.get(name))) : old;
+    advanced && form.has(name) ? (form.get(name) ? Number(form.get(name)) : null) : old;
   return buildSearchUrl(q, mode, {
     ...filters, phrase,
     graphMatch: advanced && form.has("match") ? form.get("match") === "graph" : filters.graphMatch,
