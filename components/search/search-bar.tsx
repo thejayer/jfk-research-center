@@ -23,7 +23,15 @@ export function SearchBar({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (autoFocus) inputRef.current?.focus();
+    if (!autoFocus) return;
+    const anchor = window.location.hash.slice(1);
+    const result = anchor.startsWith("record-") ? document.getElementById(anchor) : null;
+    if (result?.matches("[data-search-result]")) {
+      result.focus({ preventScroll: true });
+      result.scrollIntoView({ block: "center" });
+    } else {
+      inputRef.current?.focus();
+    }
   }, [autoFocus]);
 
   useEffect(() => setValue(initial), [initial]);

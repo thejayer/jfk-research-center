@@ -655,7 +655,10 @@
 }
 
 .resultCard {
-  padding: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: clamp(16px, 2vw, 24px);
+  border-inline-start: 3px solid var(--border-strong);
   scroll-margin-top: calc(var(--header-height, 64px) + 80px);
 }
 
@@ -709,12 +712,16 @@
   gap: 8px;
 }
 
-.mentionCount {
-  margin-left: auto;
-  padding: 4px 0;
-  font-size: 0.82rem;
-  white-space: nowrap;
-}
+.resultCard:target, .resultCard:focus-within { border-inline-start-color: var(--accent); }
+.resultCard:target { outline: 2px solid var(--accent); outline-offset: 2px; }
+.identifier { font: 600 .78rem var(--font-mono); color: var(--accent); }
+.resultMeta > span + span { border-inline-start: 1px solid var(--border-strong); padding-inline-start: 9px; }
+.resultActions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.resultDetails { border-top: 1px solid var(--border); font-size: .88rem; line-height: 1.5; }
+.resultDetails summary { padding: 12px 0 2px; cursor: pointer; color: var(--link); font-weight: 600; }
+.resultDetails[open] summary { margin-bottom: 12px; }
+.resultDetails strong { font-weight: 600; }
+.resultSnippet mark, .resultCardTitle mark { color: var(--text); background: var(--accent-soft); }
 
 .mentionCard {
   padding: 18px 20px;

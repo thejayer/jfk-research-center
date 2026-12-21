@@ -18,7 +18,7 @@ import { DocumentTimelineBridge } from "@/components/documents/document-timeline
 import { RelatedEntities } from "@/components/entities/related-entities";
 import { EntityDocumentList } from "@/components/entities/entity-document-list";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { TrustStatusStrip } from "@/components/research/trust-status-strip";
+import { ReadingOptions } from "@/components/documents/reading-options";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
 import { RelatedMediaPanel } from "@/components/media/related-media-panel";
 import { DocumentReaderProvider } from "@/components/documents/document-reader-state";
@@ -165,7 +165,7 @@ export default async function DocumentPage({
       />
       <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
         {returnHref ? (
-          <Link href={returnHref}>
+          <Link href={returnHref} prefetch={false}>
             Back to results
           </Link>
         ) : (
@@ -181,9 +181,13 @@ export default async function DocumentPage({
 
       <DocumentHeader doc={data.document} />
 
-      <div className={styles.trustWrap}>
-        <TrustStatusStrip doc={data.document} />
-      </div>
+      <nav aria-label="On this record" className={styles.recordNav}>
+        <a href="#reader">{data.document.hasOcr ? "Transcript" : "Text availability"}</a>
+        <a href="#source">Sources</a>
+        <a href="#metadata">Metadata</a>
+        {hasReleaseHistory && <a href="#release-history">Release history</a>}
+        <a href="#research-context">Related research</a>
+      </nav>
 
       {hasReleaseHistory && (
         <div className={styles.supportStack}>
@@ -202,7 +206,9 @@ export default async function DocumentPage({
           {preview ? (
             <DocumentLoginPreviewNotice documentId={data.document.id} />
           ) : null}
-          <OcrPanel doc={data.document} mentions={data.mentions} />
+          <ReadingOptions hasText={Boolean(data.document.ocrPages?.length || data.document.ocrExcerpt || data.mentions.some(m => m.source === "ocr"))}>
+            <OcrPanel doc={data.document} mentions={data.mentions} />
+          </ReadingOptions>
         </div>
 
         <aside className={styles.readerAside}>
@@ -217,6 +223,7 @@ export default async function DocumentPage({
       </div>
 
       <div
+        id="research-context"
         className={styles.secondaryStack}
         role="region"
         aria-label="Research beyond this record"
@@ -224,8 +231,7 @@ export default async function DocumentPage({
         <div className={styles.secondaryIntro}>
           <div className="eyebrow">Research beyond this record</div>
           <p className="muted">
-            These scoped tools and relationships follow the transcript so the
-            archival text remains the primary reading task.
+            Explore related people, events, and documents. Check each connection against its source.
           </p>
         </div>
 
