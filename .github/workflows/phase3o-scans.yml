@@ -1,0 +1,35 @@
+name: Phase 3O public scan verification
+on:
+  push:
+    branches: ['qa/jfk-phase-3o-scans']
+permissions: {}
+jobs:
+  scans:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - name: Verify Archives downloads and inspect page layouts
+        run: |
+          sudo apt-get -qq update && sudo apt-get install -y -qq poppler-utils python3-pil
+          /usr/bin/python3 -u - <<'PY'
+          from PIL import Image,ImageOps
+          import subprocess as sp,hashlib,io,base64,glob,os
+          docs=[["https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10283-10181.pdf","217d37648708e359e91175d0edd85e725514088f612d9d9f4f4b0f5eff28b26f",28,"https://www.archives.gov/files/research/jfk/releases/docid-32303169.pdf"],["https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90086-10234.PDF","7e9156666ff02056068c65184a09289fdaceae0da842c1f0471bc2dfe04f598d",28,"https://www.archives.gov/files/research/jfk/releases/2022/docid-32329577.pdf"]]
+          for i,(url,digest,n,old) in enumerate(docs):
+              data=sp.check_output(['curl','--max-time','65','--retry','2','-fsSL',url])
+              assert hashlib.sha256(data).hexdigest()==digest
+              print("verified PDF",i,n)
+              sp.run(['curl','--max-time','25','-sIL',old,'-o','/dev/null','-w','Old link %{http_code} %{content_type}\\n'])
+              sp.run(['pdftoppm','-scale-to','1000','-gray','-','sheet'],input=data,check=True)
+              files=sorted(glob.glob('sheet-*.pgm'))
+              assert len(files)==n
+              for j,path in enumerate(files,1):
+                  im=Image.open(path).convert('L')
+                  if j <= 2: im.thumbnail((745,930))
+                  else: im.thumbnail((555,700))
+                  b=io.BytesIO()
+                  im.save(b,'JPEG',quality=55,optimize=True)
+                  s=base64.b64encode(b.getvalue()).decode()
+                  for k in range(0,len(s),4600): print(f'layout-{i}-{j}',s[k:k+4600])
+                  os.unlink(path)
+          PY
