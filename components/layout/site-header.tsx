@@ -151,6 +151,7 @@ const MOBILE_GROUPS: NavGroup[] = [
       { label: "Search", href: "/search" },
       { label: "Evidence", href: "/evidence" },
       { label: "Timeline", href: "/timeline" },
+      { label: "Compare events", href: "/timeline?view=custom" },
       { label: "Relationship graph", href: "/graph" },
       { label: "Topics", href: "/topics" },
     ],
@@ -166,7 +167,7 @@ const MOBILE_GROUPS: NavGroup[] = [
       { label: "Research brief", href: "/research/brief" },
     ],
   },
-  EXPLORE_GROUPS[1]!,
+  { ...EXPLORE_GROUPS[1], items: EXPLORE_GROUPS[1].items.filter(item => item.href !== "/timeline?view=custom") },
   {
     title: "Project",
     items: [

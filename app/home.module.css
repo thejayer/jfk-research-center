@@ -110,7 +110,7 @@
   letter-spacing: .06em;
 }
 .dateline { text-transform: uppercase; }
-.dallas h2 { margin: 6px 0 18px; font: 500 clamp(1.7rem, 3vw, 2.15rem)/1.15 var(--font-serif); }
+.dallas h2 { color: inherit; margin: 6px 0 18px; font: 500 clamp(1.7rem, 3vw, 2.15rem)/1.15 var(--font-serif); }
 .dallas ol { padding: 0; list-style: none; margin: 0 0 16px 5px; }
 .dallas li { position: relative; padding: 0 0 16px 22px; border-left: 1px solid #688192; }
 .dallas li:last-child { padding-bottom: 0; border-color: transparent; }
