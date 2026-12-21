@@ -52,6 +52,32 @@ await check("OCR citation", async () => {
     await pages.getByRole("button", { name: "Next", exact: true }).click();
     await hit.waitFor();
     console.log("Reader navigation verified from chunk 1 to the cover and back.");
+
+    const chunk = reader.locator("article#chunk-1");
+    const find = chunk.getByRole("searchbox", { name: "Find in this chunk" });
+    await find.fill("oswald");
+    const match = hit.locator('mark[aria-current="true"]');
+    await match.waitFor();
+    if (!/^oswald$/i.test(await match.innerText())) throw new Error("Unexpected selected match.");
+    await match.evaluate(el => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+    await chunk.locator("blockquote").filter({ hasText: /^oswald$/i }).waitFor();
+    await chunk.getByRole("button", { name: /^Save to research tray:/ }).click();
+    await reader.getByRole("button", { name: /^Research tray, 1 saved item$/ }).click();
+    const tray = reader.getByRole("dialog", { name: "Research tray" });
+    await tray.locator('a[href="' + path + '#chunk-1"]').waitFor();
+    await reader.keyboard.press("Escape");
+    await tray.waitFor({ state: "hidden" });
+    await chunk.getByRole("button", { name: "Cite chunk 1", exact: true }).click();
+    const formats = chunk.getByRole("region", { name: "Chunk citation formats" });
+    await formats.waitFor();
+    if (!(await formats.textContent()).includes(path + "#chunk-1")) throw new Error("Citation lost the chunk link.");
+    console.log("Reader search, selected passage, local tray and citation link verified.");
   } finally {
     await browser.close();
   }

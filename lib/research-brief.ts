@@ -38,7 +38,7 @@ export function normalizeResearchBriefItems(
     briefItems.push({
       ...item,
       title: cleanInlineText(item.title) || "Untitled source",
-      context: cleanInlineText(item.context),
+      context: isTranscriptExcerpt(item) ? item.context : cleanInlineText(item.context),
       href: item.href.trim(),
       sourceId: item.sourceId.trim(),
       citationNumber: briefItems.length + 1,
@@ -85,7 +85,7 @@ export function formatResearchBriefMarkdown(input: ResearchBriefInput): string {
     lines.push("No saved sources selected.", "");
   } else {
     for (const item of items) {
-      const context = item.context ? ` - ${escapeMarkdownText(item.context)}` : "";
+      const context = markdownContext(item);
       lines.push(
         `${item.citationNumber}. [${escapeMarkdownLinkText(item.title)}](${item.href}) - ${item.typeLabel}${context}`,
       );
@@ -98,7 +98,7 @@ export function formatResearchBriefMarkdown(input: ResearchBriefInput): string {
     lines.push("No references yet.");
   } else {
     for (const item of items) {
-      const context = item.context ? ` - ${escapeMarkdownText(item.context)}` : "";
+      const context = markdownContext(item);
       lines.push(
         `[${item.citationNumber}] ${item.typeLabel}: [${escapeMarkdownLinkText(item.title)}](${item.href})${context}`,
       );
@@ -162,6 +162,22 @@ export function formatResearchBriefPlainText(input: ResearchBriefInput): string 
   }
 
   return `${lines.join("\n").trimEnd()}\n`;
+}
+
+// Passage IDs append selection offsets to their chunk URL. Other contexts
+// are descriptive labels and can still be normalized onto one line.
+function isTranscriptExcerpt(item: SavedResearchItem): boolean {
+  return item.type === "evidence" && item.sourceId.startsWith(item.href + ":") &&
+    typeof item.context === "string";
+}
+
+function markdownContext(item: SavedResearchItem): string {
+  if (!item.context) return "";
+  if (!isTranscriptExcerpt(item)) return " - " + escapeMarkdownText(item.context);
+  // Literal blocks preserve columns and punctuation, even when OCR includes fences.
+  const runs = item.context.match(/~+/g) ?? [];
+  const fence = "~".repeat(runs.reduce((n, run) => Math.max(n, run.length + 1), 3));
+  return "\n\n" + fence + "\n" + item.context + "\n" + fence + "\n";
 }
 
 function cleanInlineText(value: unknown): string {

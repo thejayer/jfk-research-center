@@ -22,7 +22,7 @@ export function passageReference(
   selection: [number, number] | null,
 ): SavedResearchInput {
   const href = documentReaderHref(id, order);
-  const excerpt = selection ? text.slice(...selection).trim() : "";
+  const excerpt = selection ? text.slice(...selection) : "";
   const location = ["Chunk " + order, label].filter(Boolean).join(" · ");
   return {
     type: "evidence",
