@@ -16,7 +16,7 @@ export function evidencePacket(input: ResearchBriefInput) {
     title: input.title?.trim() || "JFK research collection",
     question: input.question?.trim() || undefined,
     notes: input.notes?.trim() || undefined,
-    scope: "Saved references and links only. Check claims against the linked records before citing them.",
+    scope: "Saved references, links and any selected excerpts. Check claims against the linked records before citing them.",
     sources,
   };
 }

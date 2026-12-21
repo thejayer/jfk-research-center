@@ -12,6 +12,7 @@ import {
   shouldHideOcrForHashDeepLink,
 } from "@/lib/document-reader";
 import { highlightHTML } from "@/lib/format";
+import { PassageTools } from "./passage-tools";
 import { ChunkActions } from "./chunk-actions";
 import { useDocumentReaderState } from "./document-reader-state";
 import styles from "./document-reader.module.css";
@@ -191,7 +192,8 @@ export function OcrPageReader({
       return el.isContentEditable;
     }
     function onKey(event: KeyboardEvent) {
-      if (isTyping(event.target)) return;
+      if (isTyping(event.target) || event.shiftKey || !window.getSelection()?.isCollapsed) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (hashPending || statusRef.current === "loading") return;
       if (event.key === "ArrowLeft" || event.key === "k" || event.key === "K") {
@@ -354,7 +356,7 @@ export function OcrPageReader({
 
       {status === "error" && (
         <p className="muted" style={{ fontSize: "0.9rem" }}>
-          That page could not be loaded. The text above is still the full OCR
+          That page could not be loaded. The text below is still the full OCR
           for the current chunk, not a search-card excerpt.
         </p>
       )}
@@ -363,12 +365,12 @@ export function OcrPageReader({
         id={currentOrder != null ? `chunk-${currentOrder}` : "ocr-page"}
         className={`ocr-chunk ocr-pending-deeplink ${styles.ocrFullPage}`}
       >
-        <p
-          className={styles.ocrFullPageText}
-          dangerouslySetInnerHTML={{
-            __html: highlightHTML(page.text, terms),
-          }}
-        />
+        {currentOrder != null ? (
+          <PassageTools key={currentOrder} id={doc.id} title={doc.title} order={currentOrder}
+            label={page.pageLabel} text={page.text} terms={terms} />
+        ) : (
+          <p className={styles.ocrFullPageText} dangerouslySetInnerHTML={{ __html: highlightHTML(page.text, terms) }} />
+        )}
         {currentOrder != null && (
           <div className={`muted ${styles.ocrChunkMeta}`}>
             <span>
@@ -378,7 +380,8 @@ export function OcrPageReader({
                 ? " · Published report"
                 : " · source: ocr"}
             </span>
-            <ChunkActions
+            <ChunkActions key={currentOrder}
+              documentId={doc.id}
               naid={doc.naid}
               chunkOrder={currentOrder}
               citationInput={{
@@ -395,6 +398,19 @@ export function OcrPageReader({
           </div>
         )}
       </article>
+      {(canPrev || canNext) && (
+        <div className={styles.turn} role="group" aria-label="Continue reading">
+          {([["Previous chunk", nav.prevChunkOrder], ["Next chunk", nav.nextChunkOrder]] as const)
+            .map(([name, target]) => target == null ? null : (
+              <button key={name} type="button" disabled={status === "loading"}
+                className={styles.ocrPagerButton} onClick={() => {
+                  document.getElementById("ocr-text-title")?.scrollIntoView({ block: "center" });
+                  document.getElementById("ocr-jump")?.focus({ preventScroll: true });
+                  void loadChunk(target, true);
+                }}>{name}</button>
+            ))}
+        </div>
+      )}
     </div>
   );
 }

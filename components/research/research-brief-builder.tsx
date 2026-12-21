@@ -311,7 +311,7 @@ export function ResearchBriefBuilder() {
                 </button>
               </div>
             </div>
-            <p className="muted">JSON includes your question, notes, and numbered source links in the order shown. It excludes document text. Your browser creates the file locally for use with your own tools.</p>
+            <p className="muted">JSON includes your question, notes, and numbered source links in the order shown. Saved excerpts are included. Full transcripts are excluded. Your browser creates the file locally for use with your own tools.</p>
             <textarea
               className={styles.preview}
               value={markdown}

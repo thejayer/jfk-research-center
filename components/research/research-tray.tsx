@@ -187,7 +187,7 @@ export function ResearchTray() {
                     }) ? "" : "No valid references to export.")}>
                     Download JSON ({visible.length})
                   </button>
-                  <p>Includes the references shown and their links. Build a brief to select and reorder sources from the full tray.</p>
+                  <p>Includes the references shown, links and any selected excerpts. Build a brief to select and reorder sources from the full tray.</p>
                   {message && <p role="alert">{message}</p>}
                 </div>
                 <div className="research-tray-actions">

@@ -191,6 +191,7 @@ export function OcrPanel({
                     </span>
                     {mention.chunkOrder != null && (
                       <ChunkActions
+                        documentId={doc.id}
                         naid={doc.naid}
                         chunkOrder={mention.chunkOrder}
                         citationInput={{

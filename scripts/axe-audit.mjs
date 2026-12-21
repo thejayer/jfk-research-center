@@ -173,6 +173,7 @@ try {
             scenario.assertions.push(await profileAssertion(page));
           }
           if (mode === "local-mock" && route.name === "document") {
+            scenario.assertions.push(await passageAssertion(page));
             const size = page.getByRole("button", { name: "Larger text" });
             const text = page.locator("#ocr-text article.ocr-chunk > p, #ocr-text > p").first();
             const before = await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
@@ -419,6 +420,55 @@ async function responsiveAssertions(page) {
       },
     },
   ];
+}
+
+async function passageAssertion(page) {
+  const options = { timeout: 6000 };
+  const chunk = page.locator("article#chunk-1");
+  const find = chunk.getByRole("searchbox", { name: "Find in this chunk" });
+  const paragraph = chunk.locator(":scope > p");
+  const original = await paragraph.textContent(options);
+  await find.fill("o", options);
+  await chunk.getByRole("button", { name: "Next match" }).click(options);
+  const moved = await paragraph.locator("mark").nth(1).getAttribute("aria-current") === "true";
+  await find.fill("oswald", options);
+  const hit = paragraph.locator("mark").first();
+  await hit.waitFor(options);
+  const preserved = original === await paragraph.textContent();
+  await hit.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await chunk.locator("blockquote").filter({ hasText: /^Oswald$/ }).waitFor(options);
+  await chunk.getByRole("button", { name: /^Save to research tray:/ }).click(options);
+  await page.getByRole("button", { name: /^Research tray, 1 saved item$/ }).click(options);
+  const dialog = page.getByRole("dialog", { name: "Research tray" });
+  const [file] = await Promise.all([
+    page.waitForEvent("download", { timeout: 10000 }),
+    dialog.getByRole("button", { name: /Download JSON/ }).click(options),
+  ]);
+  const packet = JSON.parse(readFileSync(await file.path(), "utf8"));
+  const path = "/document/wc-report-1964?chunk=1#chunk-1";
+  const exported = packet.sources.length === 1 && packet.sources[0].context === "Transcript excerpt “Oswald”" &&
+    packet.sources[0].url === "https://researchjfk.ai" + path;
+  await dialog.getByRole("button", { name: /^Remove saved item:/ }).click(options);
+  await dialog.getByText("No saved items yet").waitFor(options);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden", ...options });
+  await find.fill("", options);
+  await chunk.getByRole("button", { name: "Cite chunk 1" }).click(options);
+  const formats = chunk.getByRole("region", { name: "Chunk citation formats" });
+  for (const name of ["Chicago", "APA", "Bluebook"]) {
+    await formats.getByRole("tab", { name }).click(options);
+    const citation = await formats.textContent();
+    if (!citation.includes(path) || !citation.includes("NAID 193887")) throw new Error(name + " citation lost document ID or catalog ID");
+  }
+  await page.keyboard.press("Escape");
+  return { name: "find-select-export-and-cite", passed: moved && preserved && exported,
+    details: { moved, preserved, exported } };
 }
 
 async function profileAssertion(page) {

@@ -13,26 +13,15 @@ const STYLES: Array<{ key: Style; label: string }> = [
   { key: "apa", label: "APA" },
 ];
 
-/**
- * Per-chunk action affordances on an OCR mention card.
- *
- * - Copy-link: writes `${origin}/document/{naid}?chunk=N#chunk-N`.
- * - Cite: opens a small popover with chunk-scoped Bluebook/Chicago/APA
- *   formats. The chunk anchor is baked into each format by lib/citations.
- *
- * Both controls are visually inert until the parent .ocr-chunk is hovered
- * or focused, to keep the OCR text the visual focus of the panel.
- *
- * Citation strings are formatted on the client so the deep-link URL can
- * reference the actual `window.location.origin` rather than a server-side
- * placeholder.
- */
+// Archive identifiers and document route IDs can differ.
 export function ChunkActions({
   naid,
+  documentId = naid,
   chunkOrder,
   citationInput,
 }: {
   naid: string;
+  documentId?: string;
   chunkOrder: number;
   /** Document metadata; chunkOrder is overridden inside this component. */
   citationInput: Omit<CitationInput, "chunkOrder" | "siteUrl">;
@@ -41,6 +30,7 @@ export function ChunkActions({
   const [style, setStyle] = useState<Style>("chicago");
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCite, setCopiedCite] = useState(false);
+  const [manual, setManual] = useState("");
   const wrapperRef = useRef<HTMLSpanElement>(null);
 
   useClickOutside(wrapperRef, open, () => setOpen(false));
@@ -60,36 +50,38 @@ export function ChunkActions({
     return formatCitation({
       ...citationInput,
       chunkOrder,
-      siteUrl: `${origin}/document/${encodeURIComponent(naid)}`,
+      siteUrl: `${origin}/document/${encodeURIComponent(documentId)}`,
     });
-  }, [citationInput, chunkOrder, naid]);
+  }, [citationInput, chunkOrder, documentId]);
 
   const onCopyLink = async () => {
     const href =
       typeof window !== "undefined"
-        ? `${window.location.origin}${documentReaderHref(naid, chunkOrder)}`
+        ? `${window.location.origin}${documentReaderHref(documentId, chunkOrder)}`
         : "";
     try {
+      setManual("");
       await navigator.clipboard.writeText(href);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 1400);
     } catch {
-      // Clipboard unavailable; nothing to do.
+      setManual(href);
     }
   };
 
   const onCopyCite = async () => {
     try {
+      setManual("");
       await navigator.clipboard.writeText(citations[style]);
       setCopiedCite(true);
       setTimeout(() => setCopiedCite(false), 1400);
     } catch {
-      // Clipboard unavailable.
+      setManual(citations[style]);
     }
   };
 
   return (
-    <span ref={wrapperRef} className="chunk-actions">
+    <span ref={wrapperRef} className="chunk-actions" style={{ opacity: 1, flexWrap: "wrap", maxWidth: "100%" }}>
       <button
         type="button"
         className="chunk-action-btn"
@@ -97,7 +89,7 @@ export function ChunkActions({
         title={copiedLink ? "Link copied" : "Copy link to this chunk"}
         onClick={onCopyLink}
       >
-        {copiedLink ? "✓" : "🔗"}
+        {copiedLink ? "Copied" : "Copy link"}
       </button>
       <button
         type="button"
@@ -105,15 +97,22 @@ export function ChunkActions({
         aria-label={`Cite chunk ${chunkOrder}`}
         aria-expanded={open}
         title="Cite this chunk"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => { setManual(""); setOpen((v) => !v); }}
       >
-        ❞
+        Cite
       </button>
+      {manual && (
+        <label>Copy manually
+          <textarea readOnly value={manual} onFocus={e => e.currentTarget.select()}
+            style={{ display: "block", width: "100%", maxWidth: "100%" }} />
+        </label>
+      )}
       {open && (
         <span
           role="region"
           aria-label="Chunk citation formats"
           className="chunk-cite-popover"
+          style={{ position: "static", flexBasis: "100%", overflowWrap: "anywhere" }}
         >
           <span
             role="tablist"
@@ -128,7 +127,7 @@ export function ChunkActions({
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setStyle(s.key)}
+                  onClick={() => { setManual(""); setCopiedCite(false); setStyle(s.key); }}
                   style={{
                     padding: "3px 8px",
                     borderRadius: 999,
