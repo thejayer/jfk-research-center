@@ -24,6 +24,7 @@ type MenuKey = "dealey" | "explore";
 const PRIMARY_NAV: NavItem[] = [
   { label: "Evidence", href: "/evidence" },
   { label: "Timeline", href: "/timeline" },
+  { label: "Graph", href: "/graph" },
 ];
 
 const DEALEY_GROUPS: NavGroup[] = [
@@ -84,12 +85,12 @@ const EXPLORE_GROUPS: NavGroup[] = [
     title: "Analysis",
     items: [
       {
-        label: "Case link chart",
-        href: "/graph",
-        description: "Investigative board of entity co-occurrence trails.",
+        label: "Compare events",
+        href: "/timeline?view=custom",
+        description: "Pin two events and trace their shared records.",
       },
       {
-        label: "Compare",
+        label: "Compare documents",
         href: "/compare",
         description: "Put evidence and documents side by side.",
       },
@@ -150,6 +151,8 @@ const MOBILE_GROUPS: NavGroup[] = [
       { label: "Search", href: "/search" },
       { label: "Evidence", href: "/evidence" },
       { label: "Timeline", href: "/timeline" },
+      { label: "Compare events", href: "/timeline?view=custom" },
+      { label: "Relationship graph", href: "/graph" },
       { label: "Topics", href: "/topics" },
     ],
   },
@@ -164,7 +167,7 @@ const MOBILE_GROUPS: NavGroup[] = [
       { label: "Research brief", href: "/research/brief" },
     ],
   },
-  EXPLORE_GROUPS[1]!,
+  { ...EXPLORE_GROUPS[1], items: EXPLORE_GROUPS[1].items.filter(item => item.href !== "/timeline?view=custom") },
   {
     title: "Project",
     items: [
@@ -195,6 +198,10 @@ export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}
     if (!open && !activeMenu) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        const menuId = open ? "primary-mobile-nav" : activeMenu + "-nav-menu";
+        if (document.getElementById(menuId)?.contains(document.activeElement)) {
+          headerRef.current?.querySelector<HTMLButtonElement>(`button[aria-controls="${menuId}"]`)?.focus();
+        }
         setOpen(false);
         setActiveMenu(null);
       }
@@ -242,7 +249,7 @@ export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}
           <Logo />
           <span className={styles.brandText}>
             <span className={styles.brandLine}>JFK Research Center</span>
-            <span className={styles.brandSub}>Archival Study / MVP</span>
+            <span className={styles.brandSub}>Independent archive</span>
           </span>
           <span className="sr-only">home</span>
         </Link>
@@ -251,6 +258,7 @@ export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}
           {PRIMARY_NAV.map((item) => (
             <Link
               key={item.href}
+              prefetch={false}
               href={item.href}
               className={styles.navLink}
               aria-current={isActive(item.href) ? "page" : undefined}
@@ -263,7 +271,7 @@ export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}
               type="button"
               className={styles.menuTrigger}
               aria-expanded={activeMenu === "dealey"}
-              aria-controls="dealey-nav-menu"
+              aria-controls={activeMenu === "dealey" ? "dealey-nav-menu" : undefined}
               data-active={activeMenu === "dealey" || hasActiveItem(DEALEY_GROUPS)}
               onClick={() => toggleMenu("dealey")}
             >
@@ -285,7 +293,7 @@ export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}
               type="button"
               className={styles.menuTrigger}
               aria-expanded={activeMenu === "explore"}
-              aria-controls="explore-nav-menu"
+              aria-controls={activeMenu === "explore" ? "explore-nav-menu" : undefined}
               data-active={activeMenu === "explore" || hasActiveItem(EXPLORE_GROUPS)}
               onClick={() => toggleMenu("explore")}
             >
@@ -322,7 +330,7 @@ export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}
             className={styles.menuBtn}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
-            aria-controls="primary-mobile-nav"
+            aria-controls={open ? "primary-mobile-nav" : undefined}
             onClick={() => {
               setActiveMenu(null);
               setOpen((v) => !v);
@@ -356,8 +364,10 @@ export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}
               {group.items.map((item) => (
                 <Link
                   key={item.href}
+                  prefetch={false}
                   href={item.href}
                   className={styles.mobileLink}
+                  onClick={() => setOpen(false)}
                   aria-current={isActive(item.href) ? "page" : undefined}
                 >
                   {item.label}
@@ -393,6 +403,7 @@ function DropdownMenu({
             {group.items.map((item) => (
               <Link
                 key={item.href}
+                prefetch={false}
                 href={item.href}
                 className={styles.dropdownLink}
                 aria-current={isActive(item.href) ? "page" : undefined}

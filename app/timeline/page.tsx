@@ -58,8 +58,8 @@ const VIEW_COPY: Record<
   },
   custom: {
     title: "Custom timeline",
-    body: "Filter events by date, person, agency, or source and download the results.",
-    bestFor: "Best for building a research file",
+    body: "Pin two events, compare sources, and map their connections.",
+    bestFor: "Includes JSON export",
     href: "/timeline?view=custom",
   },
 };
@@ -146,49 +146,17 @@ export default async function TimelinePage({ searchParams }: Props) {
         <span style={{ color: "var(--text)" }}>Timeline</span>
       </nav>
 
-      <header
-        style={{
-          paddingTop: 40,
-          paddingBottom: 28,
-          borderBottom: "1px solid var(--border)",
-        }}
-      >
-        <div style={{ maxWidth: "76ch" }}>
-          <div className="eyebrow" style={{ marginBottom: 12 }}>
-            Case chronology
-          </div>
-          <h1
-            style={{
-              fontFamily: "var(--font-serif)",
-              letterSpacing: 0,
-              fontWeight: 500,
-              marginBottom: 16,
-              maxWidth: "15ch",
-            }}
-          >
-            Trace the Kennedy case across events, investigations, and releases
-          </h1>
-          <p
-            style={{
-              fontFamily: "var(--font-serif)",
-              fontSize: "clamp(1.06rem, 0.94rem + 0.36vw, 1.22rem)",
-              lineHeight: 1.5,
-              color: "var(--text)",
-              marginBottom: 14,
-              maxWidth: "62ch",
-            }}
-          >
-            Move from Cold War context to the Dallas weekend, later inquiries,
-            and release history in one linked chronology.
-          </p>
-          <p
-            className="muted"
-            style={{ fontSize: "0.95rem", lineHeight: 1.65, margin: 0 }}
-          >
-            Explore the overview, follow the Dallas sequence, browse the reading
-            list, or build a custom timeline.
-          </p>
-        </div>
+      <header style={{ padding: "24px 0 18px", borderBottom: "1px solid var(--border)" }}>
+        <div className="eyebrow" style={{ marginBottom: 8 }}>Case chronology</div>
+        <h1 style={{ fontFamily: "var(--font-serif)", fontWeight: 500, letterSpacing: "-0.02em",
+          fontSize: "clamp(2rem, 4vw, 3rem)", marginBottom: 10 }}>
+          {VIEW_COPY[view].title}
+        </h1>
+        <p style={{ maxWidth: "68ch", lineHeight: 1.6 }}>
+          {view === "custom"
+            ? "Select Compare beside two events to see their sources side by side. Your selections stay in place as you filter."
+            : "Follow the case from the Cold War through the Dallas weekend, later investigations, and document releases."}
+        </p>
       </header>
 
       <ViewModeSelector current={view} />

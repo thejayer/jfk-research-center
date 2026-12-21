@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = publicPageMetadata({
   path: "/graph",
-  title: "Case link chart",
+  title: "Relationship graph",
   description:
     "Investigation-style link chart of people, agencies, places, concepts, and official media connected across JFK records.",
 });
@@ -31,7 +31,7 @@ export default async function GraphPage({
     >
       <header style={{ maxWidth: "68ch", marginBottom: 32 }}>
         <div className="eyebrow" style={{ color: "var(--text-muted)" }}>
-          Case link chart
+          Archive connections
         </div>
         <h1
           style={{
@@ -42,7 +42,7 @@ export default async function GraphPage({
             marginBottom: 18,
           }}
         >
-          Map the case by people, agencies, places, concepts, and media
+          Relationship graph
         </h1>
         <p
           style={{
@@ -51,14 +51,18 @@ export default async function GraphPage({
             color: "var(--text)",
           }}
         >
-          A digital case board for seeing which entities appear together in
-          the archive, plus official media records connected by curated
-          metadata. Cards are grouped by type, lines are labeled by shared
-          records or media links, and the date range lets you isolate the 1963
-          investigation, the HSCA period, or later declassification eras. A
-          shared mention is not proof of a relationship; it is a trailhead for
-          reading the underlying records.
+          Choose a person or agency to see where they appear in the archive.
+          Select two to trace a path, then open the records behind each link.
+          Shared mentions alone do not establish a relationship.
         </p>
+        <details style={{ marginTop: 14 }}>
+          <summary style={{ cursor: "pointer", color: "var(--link)" }}>How to read the graph</summary>
+          <p style={{ marginTop: 8, lineHeight: 1.6 }}>
+            Lines count records that mention both entities within the selected years.
+            Official media links come from catalog tags. Use the minimum record count
+            to hide media links and focus on repeated mentions.
+          </p>
+        </details>
       </header>
 
       <CaseLinkChart initial={graph} initialUrlState={initialUrlState} />

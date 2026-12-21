@@ -38,8 +38,10 @@ export function KeyboardShortcuts() {
         document.querySelectorAll<HTMLElement>("[data-search-result]"),
       );
       if (cards.length === 0) return;
-      let next = resultIndexRef.current + dir;
-      if (resultIndexRef.current < 0) next = dir === 1 ? 0 : cards.length - 1;
+      // A return link can restore focus without going through moveResult.
+      const focused = cards.findIndex(card => card.contains(document.activeElement));
+      const current = focused >= 0 ? focused : resultIndexRef.current;
+      let next = current < 0 ? (dir === 1 ? 0 : cards.length - 1) : current + dir;
       next = Math.max(0, Math.min(cards.length - 1, next));
       resultIndexRef.current = next;
       const el = cards[next];

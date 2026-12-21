@@ -36,6 +36,7 @@ const VIEWPORTS = [
 
 const ROUTES = [
   { name: "home", path: "/", trayFocus: true },
+  { name: "advanced-search", path: "/search?advanced=1" },
   { name: "empty-search", path: "/search" },
   {
     name: "queried-search",
@@ -194,8 +195,16 @@ try {
             if (mode === "local-mock") scenario.assertions.push(await resultNavigation(page));
           }
 
+          if (route.name === "advanced-search") {
+            scenario.assertions.push({
+              name: "advanced-search-deep-link",
+              passed: await page.locator('select[name="field"]').isVisible(),
+              details: {},
+            });
+          }
           if (route.trayFocus) {
             scenario.assertions.push(...(await trayFocusAssertions(page)));
+            scenario.assertions.push(await navigationAssertion(page, viewport));
           }
         } catch (error) {
           scenario.error = messageOf(error);
@@ -410,7 +419,8 @@ async function responsiveAssertions(page) {
 }
 
 async function resultNavigation(page) {
-  const row = page.locator('[data-search-result="true"]').first();
+  const rows = page.locator('[data-search-result="true"]');
+  const row = rows.nth(1);
   const id = await row.getAttribute("id");
   await row.locator("summary").first().click({ timeout: 5000 });
   const expanded = await row.getByRole("group", { name: "Why this result matched" }).isVisible();
@@ -423,10 +433,14 @@ async function resultNavigation(page) {
   await row.waitFor({ state: "visible", timeout: 15000 });
   await page.waitForFunction(anchor => document.activeElement?.id === anchor, id, { timeout: 6000 });
   const url = new URL(page.url());
+  await page.keyboard.press("j");
+  const advanced = await rows.nth(2).evaluate(el => document.activeElement === el);
+  await page.keyboard.press("k");
+  const returned = await row.evaluate(el => document.activeElement === el);
   return {
     name: "save-and-return-to-search-result",
-    passed: expanded && url.searchParams.get("q") === "Oswald" && url.hash === "#" + id,
-    details: { expanded, id, hash: url.hash },
+    passed: advanced && returned && expanded && url.searchParams.get("q") === "Oswald" && url.hash === "#" + id,
+    details: { expanded, advanced, returned, id, hash: url.hash },
   };
 }
 
@@ -499,6 +513,38 @@ async function queriedResultVisibilityAssertion(page, viewport) {
       details: { error: messageOf(error), viewportHeight: viewport.height },
     };
   }
+}
+
+async function navigationAssertion(page, viewport) {
+  const mobile = viewport.name === "mobile";
+  const trigger = page.locator(mobile
+    ? 'header button[aria-label="Open menu"]'
+    : 'header button:has-text("Explore")').first();
+  const menu = page.locator(mobile ? "#primary-mobile-nav" : "#explore-nav-menu");
+  await trigger.click({ timeout: 5000 });
+  await menu.waitFor({ state: "visible", timeout: 5000 });
+  const compare = menu.locator('a[href="/timeline?view=custom"]');
+  await compare.focus({ timeout: 5000 });
+  const layout = await responsiveAssertions(page);
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden", timeout: 5000 });
+  const restored = await trigger.evaluate(el => document.activeElement === el);
+  await trigger.click({ timeout: 5000 });
+  await menu.waitFor({ state: "visible", timeout: 5000 });
+  await compare.focus({ timeout: 5000 });
+  await page.keyboard.press("/");
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden", timeout: 5000 });
+  const searchKeptFocus = await page.locator("[data-search-input]").first()
+    .evaluate(el => document.activeElement === el);
+  const tools = page.getByRole("navigation", { name: "Research tools", exact: true });
+  const hrefs = await tools.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href")));
+  const destinations = ["/search?advanced=1", "/timeline?view=custom", "/graph"];
+  return {
+    name: "research-navigation",
+    passed: restored && searchKeptFocus && layout.every(check => check.passed) && destinations.every(href => hrefs.includes(href)),
+    details: { restored, searchKeptFocus, hrefs, layout },
+  };
 }
 
 async function trayFocusAssertions(page) {

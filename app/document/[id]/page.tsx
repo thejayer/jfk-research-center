@@ -1,3 +1,4 @@
+import { hasVisibleReleases } from "@/lib/release-visibility";
 import { recordIdentifier } from "@/lib/record-identifier";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -124,7 +125,7 @@ export default async function DocumentPage({
     : [];
   const returnHref = parseReturnHref(resolvedSearchParams.from);
   const releaseHistory = data.document.releaseHistory ?? [];
-  const hasReleaseHistory = releaseHistory.length > 0;
+  const hasReleaseHistory = hasVisibleReleases(releaseHistory);
   const hasRelatedEntities = data.relatedEntities.length > 0;
   const hasRelatedDocuments = data.relatedDocuments.length > 0;
   const researchItem: SavedResearchInput = {

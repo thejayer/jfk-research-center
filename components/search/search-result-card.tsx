@@ -1,3 +1,4 @@
+import { resultMatches } from "@/lib/result-matches";
 import Link from "next/link";
 import type { DocumentCard, ConfidenceLevel } from "@/lib/api-types";
 import { Badge, ConfidenceBadge, OcrBadge } from "@/components/ui/badge";
@@ -102,15 +103,10 @@ function buildMatchReasons({ document, mentionCount, query }: {
 }) {
   const reasons = [];
   if (query) {
-    const term = query.toLowerCase();
-    const fields = [
-      document.title.toLowerCase().includes(term) && "display title",
-      document.snippet?.toLowerCase().includes(term) && "excerpt",
-      document.naid?.toLowerCase().includes(term) && "identifier",
-    ].filter(Boolean);
+    const fields = resultMatches(document, query);
     reasons.push({
       label: "Search text",
-      detail: fields.length ? "Visible in the " + fields.join(" and ") : "No literal match in the displayed text.",
+      detail: fields.length ? "Found in " + fields.join(", ") + "." : "The index can include details beyond this summary.",
     });
   }
   reasons.push({

@@ -12,7 +12,7 @@ describe("header accessible names", () => {
   it("keeps the brand visible words in the accessible name", () => {
     const header = read("components/layout/site-header.tsx");
     expect(header).toContain("JFK Research Center");
-    expect(header).toContain("Archival Study / MVP");
+    expect(header).toContain("Independent archive");
     expect(header).toContain("sr-only");
     expect(header).toContain("home");
     expect(header).not.toMatch(/aria-label=["']JFK Research Center home["']/);
