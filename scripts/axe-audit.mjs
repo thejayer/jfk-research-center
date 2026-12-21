@@ -5,7 +5,7 @@
 //   npm run audit:a11y -- https://researchjfk.ai
 
 import { once } from "node:events";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
@@ -51,6 +51,7 @@ const ROUTES = [
     path: "/search?q=Oswald&mode=mention",
     viewports: ["desktop"],
   },
+  { name: "custom-timeline", path: "/timeline?view=custom" },
   { name: "timeline", path: "/timeline", viewports: ["desktop"] },
   { name: "entity", path: "/entity/oswald", viewports: ["desktop"] },
   { name: "topic", path: "/topic/cia", viewports: ["desktop"] },
@@ -166,6 +167,10 @@ try {
           }));
 
           scenario.assertions.push(...(await responsiveAssertions(page)));
+
+          if (route.name === "custom-timeline" && mode === "local-mock") {
+            scenario.assertions.push(await chronologyAssertion(page, viewport));
+          }
 
           if (route.queriedResults) {
             scenario.assertions.push(
@@ -386,6 +391,32 @@ async function responsiveAssertions(page) {
       },
     },
   ];
+}
+
+async function chronologyAssertion(page, viewport) {
+  const rows = page.getByRole("list", { name: "Matching events" }).locator("li");
+  const total = await rows.count();
+  await page.getByRole("button", { name: "Nov 22–25, 1963" }).click({ timeout: 5000 });
+  const dates = await rows.locator("time").allTextContents();
+  const filtered = dates.length > 0 && dates.length < total &&
+    dates.every(date => date >= "1963-11-22" && date <= "1963-11-25");
+  let exported = null;
+  if (viewport.name === "desktop") {
+    const [file] = await Promise.all([
+      page.waitForEvent("download", { timeout: 10000 }),
+      page.getByRole("button", { name: "Download JSON" }).click({ timeout: 5000 }),
+    ]);
+    const packet = JSON.parse(readFileSync(await file.path(), "utf8"));
+    exported = packet.events.length === dates.length &&
+      packet.events.every((event, i) => event.date === dates[i] &&
+        event.eventUrl.endsWith("/timeline/event/" + encodeURIComponent(event.id)));
+  }
+  await page.getByRole("button", { name: "Clear filters" }).click({ timeout: 5000 });
+  return {
+    name: "custom-timeline-filter-export-reset",
+    passed: filtered && exported !== false && (await rows.count()) === total,
+    details: { total, matches: dates.length, exported },
+  };
 }
 
 async function queriedResultVisibilityAssertion(page, viewport) {
