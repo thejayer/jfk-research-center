@@ -341,7 +341,7 @@ mark {
   border-bottom: 1px solid var(--border);
 }
 
-.research-tray-summary span {
+.research-tray-summary button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -358,7 +358,14 @@ mark {
   font-family: var(--font-mono);
 }
 
+.research-tray-summary button { cursor: pointer; min-height: 34px; font: inherit; font-size: .85rem; color: var(--text); }
+.research-tray-summary button[aria-pressed="true"] { color: var(--bg); background: var(--text); }
+.research-tray-panel { overflow-y: auto; }
+.research-tray-export { padding: 12px 22px; border-top: 1px solid var(--border); }
+.research-tray-export button { width: 100%; cursor: pointer; }
+.research-tray-export p { font-size: .85rem; color: var(--text-muted); margin: 8px 0 0; line-height: 1.45; }
 .research-tray-list {
+  min-height: 130px;
   flex: 1;
   list-style: none;
   margin: 0;

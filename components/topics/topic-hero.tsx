@@ -1,3 +1,4 @@
+import styles from "@/components/research/profile.module.css";
 import type { TopicDetail } from "@/lib/api-types";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
@@ -21,13 +22,7 @@ export function TopicHero({
     topic.aiArticle?.sourceDocCount ?? topic.aiSummary?.sourceDocCount;
 
   return (
-    <header
-      style={{
-        paddingTop: 48,
-        paddingBottom: 38,
-        borderBottom: "1px solid var(--border)",
-      }}
-    >
+    <header className={styles.hero}>
       <div className="topic-dossier-hero">
         <div style={{ minWidth: 0 }}>
           <div
@@ -52,7 +47,7 @@ export function TopicHero({
           <h1
             style={{
               fontFamily: "var(--font-serif)",
-              letterSpacing: 0,
+              letterSpacing: "-0.025em",
               fontWeight: 500,
               marginBottom: 16,
             }}
@@ -78,7 +73,7 @@ export function TopicHero({
               <ArrowRightIcon />
             </LinkButton>
             <LinkButton href={documentsHref} variant="secondary">
-              Browse records
+              {documentsHref === "#documents" ? "Browse records" : "Search the archive"}
               <ArrowRightIcon />
             </LinkButton>
             <SaveResearchButton
@@ -93,20 +88,11 @@ export function TopicHero({
           </div>
         </div>
 
-        <aside
-          aria-label={`${topic.title} topic profile`}
-          style={{
-            border: "1px solid var(--border-strong)",
-            borderRadius: "var(--radius-md)",
-            background: "var(--surface)",
-            padding: "18px 20px",
-            boxShadow: "var(--shadow-sm)",
-          }}
-        >
+        <aside aria-label={`${topic.title} topic profile`} className={styles.stats}>
           <div className="eyebrow" style={{ marginBottom: 16 }}>
             Topic profile
           </div>
-          <dl style={{ display: "grid", gap: 14, margin: 0 }}>
+          <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 14, margin: 0 }}>
             <Stat label="Documents" value={formatNumber(topic.documentCount)} />
             <Stat label="Entities" value={formatNumber(entityCount)} />
             <Stat label="Passages" value={formatNumber(passageCount)} />

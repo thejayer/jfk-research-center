@@ -1,3 +1,4 @@
+import styles from "@/components/research/profile.module.css";
 import type { EntityDetail } from "@/lib/api-types";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
@@ -24,13 +25,7 @@ export function EntityHero({
           : "Concept";
 
   return (
-    <header
-      style={{
-        paddingTop: 48,
-        paddingBottom: 38,
-        borderBottom: "1px solid var(--border)",
-      }}
-    >
+    <header className={styles.hero}>
       <div className="entity-profile-hero">
         <div style={{ minWidth: 0 }}>
           <div
@@ -55,7 +50,7 @@ export function EntityHero({
           <h1
             style={{
               fontFamily: "var(--font-serif)",
-              letterSpacing: 0,
+              letterSpacing: "-0.025em",
               fontWeight: 500,
               marginBottom: 18,
             }}
@@ -90,7 +85,7 @@ export function EntityHero({
               display: "flex",
               flexWrap: "wrap",
               gap: 10,
-              marginTop: 24,
+              marginTop: 18,
             }}
           >
             <LinkButton href={searchHref} variant="primary">
@@ -115,24 +110,14 @@ export function EntityHero({
           </div>
         </div>
 
-        <aside
-          aria-label={`${entity.name} research profile`}
-          style={{
-            border: "1px solid var(--border-strong)",
-            borderRadius: "var(--radius-md)",
-            background: "var(--surface)",
-            padding: "18px 20px",
-            boxShadow: "var(--shadow-sm)",
-            alignSelf: "start",
-          }}
-        >
+        <aside aria-label={`${entity.name} research profile`} className={styles.stats}>
           <div className="eyebrow" style={{ marginBottom: 16 }}>
             Research profile
           </div>
           <dl
             style={{
               display: "grid",
-              gridTemplateColumns: "1fr",
+              gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))",
               gap: 14,
               margin: 0,
             }}
@@ -143,7 +128,7 @@ export function EntityHero({
             {entity.mentionCount !== undefined && (
               <Stat label="Mentions" value={formatNumber(entity.mentionCount)} />
             )}
-            {years && <Stat label="Coverage" value={years} compact />}
+            {years && <Stat label="Years" value={years} compact />}
           </dl>
 
           {entity.aliases.length > 0 && (

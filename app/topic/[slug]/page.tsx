@@ -1,3 +1,5 @@
+import { ProfileRecords } from "@/components/research/profile-records";
+import styles from "@/components/research/profile.module.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -7,14 +9,11 @@ import { TopicHero } from "@/components/topics/topic-hero";
 import { TopicEvidenceTrail } from "@/components/topics/topic-evidence-trail";
 import { TopicBody } from "@/components/topics/topic-body";
 import { ReleaseAddendum } from "@/components/topics/release-addendum";
-import { TopicDocumentGrid } from "@/components/topics/topic-document-grid";
 import { RelatedEntities } from "@/components/entities/related-entities";
 import { MentionSnippet } from "@/components/search/mention-snippet";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { LinkButton } from "@/components/ui/button";
 import { ReportErrorLink } from "@/components/corrections/report-error-link";
-import { RelatedDocumentsRail } from "@/components/research/related-documents-rail";
-import { ResearchContextPanel } from "@/components/research/research-context-panel";
 import layout from "@/components/ui/two-column.module.css";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
 import { RelatedMediaPanel } from "@/components/media/related-media-panel";
@@ -107,7 +106,7 @@ export default async function TopicPage({
     : [];
 
   return (
-    <div className="container" style={{ paddingBottom: 96 }}>
+    <div className={`container ${styles.dossier}`} style={{ paddingBottom: 96 }}>
       <JsonLd
         data={breadcrumbListJsonLd([
           { name: "Home", path: "/" },
@@ -150,15 +149,36 @@ export default async function TopicPage({
       <TopicHero
         topic={data.topic}
         searchHref={topicSearchHref}
-        documentsHref="#documents"
+        documentsHref={data.topDocuments.length ? "#documents" : archiveSearchHref}
         entityCount={data.relatedEntities.length}
         passageCount={data.mentionExcerpts.length}
       />
 
+      <nav className={styles.jump} aria-label="On this topic">
+        {data.topDocuments.length > 0 && <a href="#documents">Records ({data.topDocuments.length})</a>}
+        {data.relatedEntities.length > 0 && <a href="#entities">People and organizations</a>}
+        {(hasTopicBody(data.topic) || data.mentionExcerpts.length > 0) && <a href="#analysis">Analysis and evidence</a>}
+      </nav>
+
+      {data.topDocuments.length > 0 && (
+        <section
+          id="documents"
+          aria-label="Top documents"
+          style={{ marginTop: 30, scrollMarginTop: 84 }}
+        >
+          <SectionHeading
+            eyebrow="Documents"
+            title="Important records in this topic"
+            description="These records appear in editorial order. Save individual records to your research tray."
+          />
+          <ProfileRecords documents={data.topDocuments} />
+        </section>
+      )}
+
       <TopicEvidenceTrail
         documents={data.topDocuments}
         mentions={data.mentionExcerpts}
-        documentsHref="#documents"
+        documentsHref={data.topDocuments.length ? "#documents" : archiveSearchHref}
       />
 
       <RelatedMediaPanel
@@ -167,89 +187,11 @@ export default async function TopicPage({
         description="JFK Library media records connected by this topic or its strongest related entities."
       />
 
-      <ResearchContextPanel
-        title={`How ${data.topic.title} branches`}
-        description="Use this topic as a hub for its strongest records, connected entities, and passage evidence before widening back into search."
-        sections={[
-          {
-            title: "Records",
-            emptyText: "No records are attached to this topic yet.",
-            links: data.topDocuments.slice(0, 4).map((doc) => ({
-              href: doc.href,
-              label: doc.title,
-              meta: doc.agency ?? doc.dateLabel ?? "Document",
-            })),
-          },
-          {
-            title: "Entities",
-            emptyText: "No related entities are indexed for this topic yet.",
-            links: data.relatedEntities.slice(0, 4).map((entity) => ({
-              href: entity.href,
-              label: entity.name,
-              meta: entity.type,
-            })),
-          },
-          {
-            title: "Passages",
-            emptyText: "No passage evidence is indexed for this topic yet.",
-            links: data.mentionExcerpts.slice(0, 3).map((mention) => ({
-              href: mention.documentHref,
-              label: mention.documentTitle,
-              meta: mention.pageLabel ?? mention.source,
-            })),
-          },
-        ]}
-        actions={[
-          {
-            href: topicSearchHref,
-            label: "Search inside topic",
-            detail: data.topic.title,
-          },
-          {
-            href: archiveSearchHref,
-            label: "Search whole archive",
-            detail: "Drop topic filter",
-          },
-          ...(data.topDocuments[0]
-            ? [
-                {
-                  href: data.topDocuments[0].href,
-                  label: "Start with top record",
-                  detail: data.topDocuments[0].title,
-                },
-              ]
-            : []),
-        ]}
-      />
-
-      <RelatedDocumentsRail
-        documents={data.topDocuments}
-        title="Documents to read next"
-        description={`Start with the records that most directly frame ${data.topic.title}, then move into the full topic search.`}
-        searchHref={topicSearchHref}
-        searchLabel="Open scoped document search"
-      />
-
-      {data.topDocuments.length > 0 && (
-        <section
-          id="documents"
-          aria-label="Top documents"
-          style={{ marginTop: 56, scrollMarginTop: 24 }}
-        >
-          <SectionHeading
-            eyebrow="Documents"
-            title="Important records in this topic"
-            description="A selection drawn from the curated collection; ordered by editorial relevance rather than ingest date."
-          />
-          <TopicDocumentGrid documents={data.topDocuments} />
-        </section>
-      )}
-
       {data.relatedEntities.length > 0 && (
         <section
           id="entities"
           aria-label="Related entities"
-          style={{ marginTop: 72, scrollMarginTop: 24 }}
+          style={{ marginTop: 44, scrollMarginTop: 24 }}
         >
           <SectionHeading
             eyebrow="Entities"
@@ -260,7 +202,7 @@ export default async function TopicPage({
       )}
 
       {(hasTopicBody(data.topic) || data.mentionExcerpts.length > 0) && (
-        <section aria-label="Analysis and evidence" style={{ marginTop: 72 }}>
+        <section id="analysis" aria-label="Analysis and evidence" style={{ marginTop: 44 }}>
           <div className={layout.grid}>
             {hasTopicBody(data.topic) && (
               <div className={layout.main}>
@@ -295,7 +237,7 @@ export default async function TopicPage({
 
       <section
         style={{
-          marginTop: 72,
+          marginTop: 44,
           padding: "28px 30px",
           borderRadius: "var(--radius-md)",
           border: "1px solid var(--border-strong)",

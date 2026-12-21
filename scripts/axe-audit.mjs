@@ -54,8 +54,8 @@ const ROUTES = [
   },
   { name: "custom-timeline", path: "/timeline?view=custom" },
   { name: "timeline", path: "/timeline", viewports: ["desktop"] },
-  { name: "entity", path: "/entity/oswald", viewports: ["desktop"] },
-  { name: "topic", path: "/topic/cia", viewports: ["desktop"] },
+  { name: "entity", path: "/entity/oswald" },
+  { name: "topic", path: "/topic/cia" },
   {
     name: "open-questions",
     path: "/open-questions",
@@ -169,6 +169,9 @@ try {
 
           scenario.assertions.push(...(await responsiveAssertions(page)));
 
+          if (mode === "local-mock" && ["entity", "topic"].includes(route.name)) {
+            scenario.assertions.push(await profileAssertion(page));
+          }
           if (mode === "local-mock" && route.name === "document") {
             const size = page.getByRole("button", { name: "Larger text" });
             const text = page.locator("#ocr-text article.ocr-chunk > p, #ocr-text > p").first();
@@ -416,6 +419,47 @@ async function responsiveAssertions(page) {
       },
     },
   ];
+}
+
+async function profileAssertion(page) {
+  const nav = page.getByRole("navigation", { name: /^On this (profile|topic)$/ });
+  const anchors = await nav.locator('a[href^="#"]').evaluateAll(links =>
+    links.length > 0 && links.every(link => document.getElementById(link.hash.slice(1))));
+  const section = page.locator("#documents");
+  const rows = section.locator("ol li");
+  const count = await rows.count();
+  const options = { timeout: 6000 };
+  await section.getByRole("searchbox").fill("no-archive-record-xyz", options);
+  await rows.first().waitFor({ state: "hidden", ...options });
+  await section.getByRole("button", { name: "Reset" }).click(options);
+  const href = await rows.first().locator("a").first().getAttribute("href", options);
+  const reset = count > 0 && await rows.count() === count;
+  await rows.first().getByRole("button", { name: /^Save to research tray:/ }).click(options);
+  await page.getByRole("button", { name: /^Research tray, 1 saved item$/ }).click(options);
+  const dialog = page.getByRole("dialog", { name: "Research tray" });
+  await dialog.getByRole("button", { name: /^Document/i }).click(options);
+  const [file] = await Promise.all([
+    page.waitForEvent("download", { timeout: 10000 }),
+    dialog.getByRole("button", { name: /Download JSON/ }).click(options),
+  ]);
+  const packet = JSON.parse(readFileSync(await file.path(), "utf8"));
+  const exported = packet.sources.length === 1 && packet.sources[0].citation === 1 &&
+    packet.sources[0].url === new URL(href, "https://researchjfk.ai").href;
+  await dialog.getByRole("button", { name: /^Remove saved item:/ }).click(options);
+  await dialog.getByText("No saved items yet").waitFor(options);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden", ...options });
+  // Both IDs in the download must lead back to the record, even when they differ.
+  const search = section.getByRole("searchbox");
+  for (const identifier of [packet.sources[0].sourceId, packet.sources[0].context]) {
+    if (!identifier) throw new Error("Missing exported record identifier");
+    await search.fill(identifier, options);
+    await section.getByRole("button", { name: "Reset" }).waitFor(options);
+    await rows.locator('a[href="' + href + '"]').waitFor({ state: "visible", ...options });
+    await section.getByRole("button", { name: "Reset" }).click(options);
+  }
+  return { name: "profile-filter-save-export", passed: anchors && reset && exported,
+    details: { anchors, reset, exported } };
 }
 
 async function resultNavigation(page) {
