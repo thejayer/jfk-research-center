@@ -36,6 +36,7 @@ const VIEWPORTS = [
 
 const ROUTES = [
   { name: "home", path: "/", trayFocus: true },
+  { name: "advanced-search", path: "/search?advanced=1" },
   { name: "empty-search", path: "/search" },
   {
     name: "queried-search",
@@ -178,8 +179,16 @@ try {
             );
           }
 
+          if (route.name === "advanced-search") {
+            scenario.assertions.push({
+              name: "advanced-search-deep-link",
+              passed: await page.locator('select[name="field"]').isVisible(),
+              details: {},
+            });
+          }
           if (route.trayFocus) {
             scenario.assertions.push(...(await trayFocusAssertions(page)));
+            scenario.assertions.push(await navigationAssertion(page, viewport));
           }
         } catch (error) {
           scenario.error = messageOf(error);
@@ -462,6 +471,30 @@ async function queriedResultVisibilityAssertion(page, viewport) {
       details: { error: messageOf(error), viewportHeight: viewport.height },
     };
   }
+}
+
+async function navigationAssertion(page, viewport) {
+  const mobile = viewport.name === "mobile";
+  const trigger = page.locator(mobile
+    ? 'header button[aria-label="Open menu"]'
+    : 'header button:has-text("Explore")').first();
+  const menu = page.locator(mobile ? "#primary-mobile-nav" : "#explore-nav-menu");
+  await trigger.click({ timeout: 5000 });
+  await menu.waitFor({ state: "visible", timeout: 5000 });
+  const compare = menu.locator('a[href="/timeline?view=custom"]');
+  await compare.focus({ timeout: 5000 });
+  const layout = await responsiveAssertions(page);
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden", timeout: 5000 });
+  const restored = await trigger.evaluate(el => document.activeElement === el);
+  const tools = page.getByRole("navigation", { name: "Research tools", exact: true });
+  const hrefs = await tools.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href")));
+  const destinations = ["/search?advanced=1", "/timeline?view=custom", "/graph"];
+  return {
+    name: "research-navigation",
+    passed: restored && layout.every(check => check.passed) && destinations.every(href => hrefs.includes(href)),
+    details: { restored, hrefs, layout },
+  };
 }
 
 async function trayFocusAssertions(page) {
