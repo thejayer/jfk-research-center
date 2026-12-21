@@ -60,9 +60,11 @@ const allTypeValues = typeOptions.map((option) => option.type);
 export function CaseLinkChart({
   initial,
   initialUrlState = {},
+  embedded = false,
 }: {
   initial: CooccurrenceGraph;
   initialUrlState?: CaseLinkChartUrlState;
+  embedded?: boolean;
 }) {
   const [graph, setGraph] = useState(initial);
   const [draft, setDraft] = useState<CooccurrenceGraph["appliedRange"] | null>(null);
@@ -194,6 +196,7 @@ export function CaseLinkChart({
    * nextSearch differs from currentSearch.
    */
   useEffect(() => {
+    if (embedded) return;
     const selectedTypes =
       activeTypes.length === allTypeValues.length ? undefined : activeTypes;
     const selectedPath = pathStartId || pathEndId;
@@ -221,6 +224,7 @@ export function CaseLinkChart({
     }${window.location.hash}`;
     window.history.replaceState(null, "", nextUrl);
   }, [
+    embedded,
     activeTypes,
     minRecords,
     defaultSelectedNodeId,
@@ -407,13 +411,14 @@ export function CaseLinkChart({
     <section className="case-link-chart" aria-label="JFK case link chart">
       <div className="case-link-toolbar">
         <div className="case-link-range">
+          {embedded ? <div className="eyebrow">Comparison years</div> : (
           <label className="eyebrow" htmlFor="case-link-year-from">
             Event date range
-          </label>
+          </label>)}
           <div className="case-link-range-value">
             {Math.min(yearFrom, yearTo)}-{Math.max(yearFrom, yearTo)}
           </div>
-          <div className="case-link-range-control">
+          {!embedded && <div className="case-link-range-control">
             <input
               id="case-link-year-from"
               type="range"
@@ -439,7 +444,7 @@ export function CaseLinkChart({
               onTouchEnd={commit}
               onKeyUp={commit}
             />
-          </div>
+          </div>}
         </div>
 
         <fieldset className="case-link-types">

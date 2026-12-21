@@ -1,5 +1,6 @@
 "use client";
 
+import { EventComparison } from "./event-comparison";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { CaseTimelineEvent } from "@/lib/api-types";
@@ -22,6 +23,12 @@ function download(events: CaseTimelineEvent[]) {
 }
 
 export function CustomTimeline({ events }: { events: CaseTimelineEvent[] }) {
+  const [pins, setPins] = useState<CaseTimelineEvent[]>([]);
+  function toggle(event: CaseTimelineEvent) {
+    setPins(current => current.some(item => item.id === event.id)
+      ? current.filter(item => item.id !== event.id)
+      : current.length < 2 ? [...current, event] : current);
+  }
   const [filters, setFilters] = useState(emptyFilters);
   const entities = useMemo(() =>
     Array.from(new Set(events.flatMap(e => e.relatedEntityIds))).sort(), [events]);
@@ -75,12 +82,31 @@ export function CustomTimeline({ events }: { events: CaseTimelineEvent[] }) {
         {reversed ? "Choose an end date on or after the start date." :
           matches.length ? matches.length + " of " + events.length + " events" : "No matching events. Try a wider date range or clear the filters."}
       </p>
+      <section className={styles.compare} id="compare-events" aria-labelledby="compare-title" tabIndex={-1}>
+        <h2 id="compare-title">Compare events</h2>
+        <p role="status">{pins.length} of 2 selected. Selections stay pinned across filters.
+          The download includes all matching events.</p>
+        {pins.length === 1 && <div className={styles.tools}>
+          <strong>{pins[0].title}</strong>
+          <button type="button" onClick={() => setPins([])}>Remove selection</button>
+        </div>}
+        {pins.length === 2 && <EventComparison key={JSON.stringify(pins.map(e => e.id))}
+          pair={[pins[0], pins[1]]} remove={toggle} />}
+      </section>
       <ol className={styles.sequence} aria-label="Matching events">
         {matches.map(event => (
           <li key={event.id}>
             <div className={styles.when}>
               <time dateTime={event.date}>{event.date}</time>
               <small>{event.timeLocal ? event.timeLocal + " local" : "Time unknown"}</small>
+              <label className={styles.pin}>
+                <input type="checkbox" checked={pins.some(item => item.id === event.id)}
+                  disabled={pins.length === 2 && !pins.some(item => item.id === event.id)}
+                  aria-label={"Compare " + event.title}
+                  onChange={() => toggle(event)} />
+                Compare
+              </label>
+              {pins.length === 2 && pins.some(item => item.id === event.id) && <a href="#compare-events">View comparison</a>}
             </div>
             <div>
               <div className="eyebrow">{event.category} · {event.documentLinks.length} archival {event.documentLinks.length === 1 ? "record" : "records"}</div>
