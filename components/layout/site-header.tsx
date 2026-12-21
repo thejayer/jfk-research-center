@@ -198,7 +198,10 @@ export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}
     if (!open && !activeMenu) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        headerRef.current?.querySelector<HTMLButtonElement>('button[aria-expanded="true"][aria-controls$="-nav-menu"], button[aria-expanded="true"][aria-controls="primary-mobile-nav"]')?.focus();
+        const menuId = open ? "primary-mobile-nav" : activeMenu + "-nav-menu";
+        if (document.getElementById(menuId)?.contains(document.activeElement)) {
+          headerRef.current?.querySelector<HTMLButtonElement>(`button[aria-controls="${menuId}"]`)?.focus();
+        }
         setOpen(false);
         setActiveMenu(null);
       }

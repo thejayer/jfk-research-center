@@ -487,13 +487,21 @@ async function navigationAssertion(page, viewport) {
   await page.keyboard.press("Escape");
   await menu.waitFor({ state: "hidden", timeout: 5000 });
   const restored = await trigger.evaluate(el => document.activeElement === el);
+  await trigger.click({ timeout: 5000 });
+  await menu.waitFor({ state: "visible", timeout: 5000 });
+  await compare.focus({ timeout: 5000 });
+  await page.keyboard.press("/");
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden", timeout: 5000 });
+  const searchKeptFocus = await page.locator("[data-search-input]").first()
+    .evaluate(el => document.activeElement === el);
   const tools = page.getByRole("navigation", { name: "Research tools", exact: true });
   const hrefs = await tools.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href")));
   const destinations = ["/search?advanced=1", "/timeline?view=custom", "/graph"];
   return {
     name: "research-navigation",
-    passed: restored && layout.every(check => check.passed) && destinations.every(href => hrefs.includes(href)),
-    details: { restored, hrefs, layout },
+    passed: restored && searchKeptFocus && layout.every(check => check.passed) && destinations.every(href => hrefs.includes(href)),
+    details: { restored, searchKeptFocus, hrefs, layout },
   };
 }
 
