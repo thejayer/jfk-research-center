@@ -142,7 +142,7 @@ class Library:
     """Build a private local full-text index from data, never downloaded SQL."""
     def __init__(self, path, expected):
         self.db = sqlite3.connect(":memory:", check_same_thread=False)
-        self.db.execute("CREATE VIRTUAL TABLE passages USING fts5(id, title, agency, body, cite UNINDEXED, num UNINDEXED)")
+        self.db.execute("CREATE VIRTUAL TABLE passages USING fts5(id, title, agency, body, naid, start_date, cite UNINDEXED, num UNINDEXED)")
         seen = set()
         with path.open("rb") as file:
             if hashlib.file_digest(file, "sha256").hexdigest() != expected:
@@ -156,9 +156,10 @@ class Library:
                     seen.add(doc)
                     pages = record["chunks"]
                     for page in pages or [None]:
-                        self.db.execute("INSERT INTO passages VALUES (?,?,?,?,?,?)",
+                        self.db.execute("INSERT INTO passages VALUES (?,?,?,?,?,?,?,?)",
                                         (doc, record["title"], record.get("agency", ""),
                                          page["text"] if page else "",
+                                         record.get("naid"), record.get("start_date"),
                                          page["url"] if page else record["url"],
                                          page["order"] if page else None))
         self.db.commit()
@@ -170,7 +171,7 @@ class Library:
         if type(limit) is not int or not 1 <= limit <= 25:
             raise ValueError("limit must be 1 to 25")
         return [dict(row) for row in self.db.execute(
-            """SELECT id, title, agency, num AS chunk, cite AS url,
+            """SELECT id, title, agency, naid, start_date, num AS chunk, cite AS url,
                       substr(snippet(passages,3,'','','…',24),1,600) AS excerpt
                FROM passages WHERE passages MATCH ? ORDER BY rank, rowid LIMIT ?""",
             (literal, limit))]

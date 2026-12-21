@@ -23,7 +23,7 @@ class ArchiveTest(unittest.TestCase):
              "internal": "DO-NOT-SHIP", "chunks": [
                  {"chunk_order": 0, "chunk_text": "A   B\nPilot phrase"},
                  {"chunk_order": -1, "chunk_text": "Cover", "private": "DO-NOT-SHIP"}]},
-            {"document_id": "b", "agency": "Example", "title": "Metadata only"},
+            {"document_id": "b", "agency": "Example", "title": "Metadata only", "start_date": "1963-11-22"},
         ]
         self.allow = [{"id": r["document_id"], "access": scope,
                        "sha256": digest(encode(project(r)))}
@@ -84,6 +84,8 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(db.read("demo/a", -1)["text"], "Cover")
         self.assertIsNone(db.read("demo/a", 1))
         self.assertIsNone(db.search("Metadata only")[0]["chunk"])
+        self.assertEqual(db.search("777")[0]["id"], "demo/a")
+        self.assertEqual(db.search("1963-11-22")[0]["id"], "b")
         self.assertEqual(db.search("absent"), [])
         with self.assertRaises(ValueError):
             db.search("pilot", 26)
@@ -107,6 +109,10 @@ class ArchiveTest(unittest.TestCase):
                     results = await client.call_tool("search_archive", {"phrase": "pilot phrase"})
                     self.assertFalse(results.isError)
                     self.assertIn("chunk=0#chunk-0", str(results.content))
+                    for phrase, expected in [("777", "demo/a"), ("1963-11-22", "Metadata only")]:
+                        match = await client.call_tool("search_archive", {"phrase": phrase})
+                        self.assertFalse(match.isError)
+                        self.assertIn(expected, str(match.content))
                     result = await client.call_tool("read_passage", {"document_id": "demo/a", "chunk": 0})
                     self.assertFalse(result.isError)
                     self.assertIn("Pilot phrase", str(result.content))
