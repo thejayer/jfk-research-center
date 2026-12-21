@@ -6,7 +6,7 @@ import { serializeCaseLinkChartUrlState } from "@/lib/case-link-chart-url";
 import type { ParsedSearch } from "@/lib/search";
 import styles from "./search-workspace.module.css";
 
-export function AdvancedSearch({ filters }: { filters: ParsedSearch["filters"] }) {
+export function AdvancedSearch({ filters, initiallyOpen = false }: { filters: ParsedSearch["filters"]; initiallyOpen?: boolean }) {
   const { phrase, yearFrom, yearTo, graphMatch } = filters;
   const [field, setField] = useState<string>(phrase?.field ?? "");
   const ids = [...new Set(filters.entity)];
@@ -19,7 +19,7 @@ export function AdvancedSearch({ filters }: { filters: ParsedSearch["filters"] }
   });
   return (
     <div className={`container ${styles.tools}`}>
-      <details className={styles.advanced}>
+      <details className={styles.advanced} open={initiallyOpen || !!phrase}>
         <summary>
           Advanced search
           {phrase && <span> · {phrase.field === "metadata" ? "Title or description" : phrase.field} · {phrase.sort}</span>}

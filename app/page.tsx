@@ -1,3 +1,4 @@
+import { timelineEventPacketHref } from "@/lib/timeline-source-bridge";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type {
@@ -44,7 +45,7 @@ export default async function HomePage() {
 
   return (
     <div>
-      <HomepageHero />
+      <HomepageHero events={timeline?.events ?? []} />
       <ScopeTrustBand manifest={data.corpusManifest} />
       <EntryRoutesSection
         documentCount={data.corpusManifest.totalRecords}
@@ -66,7 +67,7 @@ export default async function HomePage() {
   );
 }
 
-function HomepageHero() {
+function HomepageHero({ events }: { events: CaseTimelineEvent[] }) {
   const suggestions = [
     ["Oswald", "/search?q=Oswald"],
     ["Mexico City", "/search?q=Mexico+City"],
@@ -80,88 +81,77 @@ function HomepageHero() {
         <div>
           <div className={styles.heroEyebrow}>
             <span className={styles.rule} />
-            <span className="eyebrow">Archival study / MVP</span>
+            <span className="eyebrow">JFK assassination records</span>
           </div>
           <h1 className={styles.heroTitle}>
-            Read the JFK record at the <em>source.</em>
+            Search the <em>JFK archive.</em>
           </h1>
           <p className={styles.heroLead}>
-            Search, browse, and read primary-source records from the National
-            Archives Catalog - connected through entities, topics, timelines,
-            evidence, and official media references.
+            Find a document by name, subject, or record number. Follow the
+            people and events it mentions back to the original sources.
           </p>
 
           <div className={styles.searchWrap}>
             <SearchBar
               size="lg"
-              placeholder="Name, topic, NAID"
+              placeholder="Name, topic, or ID"
             />
           </div>
 
           <div className={styles.heroChips} role="group" aria-label="Suggested searches">
             <span>Try</span>
             {suggestions.map(([label, href]) => (
-              <Link key={href} href={href} className={styles.queryChip}>
+              <Link key={href} href={href} prefetch={false} className={styles.queryChip}>
                 {label}
               </Link>
             ))}
           </div>
+          <nav aria-label="Research tools" className={styles.shortcuts}>
+            <Link prefetch={false} href="/search?advanced=1">Advanced search</Link>
+            <Link prefetch={false} href="/timeline?view=custom">Compare events</Link>
+            <Link prefetch={false} href="/graph">Relationship graph</Link>
+          </nav>
         </div>
 
-        <SpecimenRecord />
+        <DallasHighlights events={events} />
       </div>
     </section>
   );
 }
 
-function SpecimenRecord() {
-  const title =
-    "Internal Draft History of the Bay of Pigs, Vol. III - Evolution of CIA's Anti-Castro Policies, 1959 - January 1961";
-  const agency = "Central Intelligence Agency";
-  const date = "December 1, 1979";
-  const type = "Paper - textual document";
-  const naid = "104-10301-10004";
-  const href = "/search?q=104-10301-10004";
+function DallasHighlights({ events }: { events: CaseTimelineEvent[] }) {
+  const entries = events
+    .filter(e => e.date >= "1963-11-22" && e.date <= "1963-11-25" && e.documentLinks.length)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.timeLocal ?? "").localeCompare(b.timeLocal ?? ""));
+  const highlights = entries.length > 3
+    ? [entries[0], entries[Math.floor(entries.length / 2)], entries[entries.length - 1]]
+    : entries;
 
   return (
-    <aside className={styles.specimen} aria-label="Sample record">
-      <span className={styles.specimenTab}>RECORD</span>
-      <div className={styles.specimenHead}>
-        <span>
-          NAID <span className={styles.specimenNaid}>{naid}</span>
-        </span>
-        <span className={styles.specimenStamp}>DECLASSIFIED</span>
-      </div>
-      <div className={styles.specimenBody}>
-        <dl className={styles.specimenMeta}>
-          <dt>AGENCY</dt>
-          <dd>{agency}</dd>
-          <dt>DATE</dt>
-          <dd>{date}</dd>
-          <dt>TYPE</dt>
-          <dd>{type}</dd>
-        </dl>
-        <div className={styles.specimenTitle}>{title}</div>
-        <div className={styles.specimenOcr} aria-hidden="true">
-          <p>
-            3. By late 1959 the Directorate of Plans had concluded that the{" "}
-            <span className={styles.redact}>redacted text</span> regime could
-            not be removed by internal means alone.
-          </p>
-          <p>
-            4. Preparations proceeded under the direction of{" "}
-            <span className={styles.redact}>redacted</span> with logistical
-            support staged through <span className={styles.redact}>redacted text</span>.
-          </p>
-        </div>
-      </div>
-      <div className={styles.specimenFoot}>
-        <Link className={styles.specimenLink} href={href}>
-          Open document record
-          <ArrowRightIcon />
-        </Link>
-        <span className={styles.specimenMatch}>OCR / 14 passages</span>
-      </div>
+    <aside className={styles.dallas} aria-labelledby="dallas-heading">
+      <div className={styles.dateline}>November 22–25, 1963</div>
+      <h2 id="dallas-heading">The Dallas weekend</h2>
+      {highlights.length ? (
+        <ol>
+          {highlights.map(event => (
+            <li key={event.id}>
+              <Link href={timelineEventPacketHref(event)} prefetch={false}>
+                <time dateTime={event.date}>
+                  {formatDate(event.date)}{event.timeLocal && " · " + event.timeLocal + " local"}
+                </time>
+                <span>{event.title}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p>Explore witness locations and compare accounts of the motorcade in Dealey Plaza.</p>
+      )}
+      <Link className={styles.panelLink} prefetch={false}
+        href={highlights.length ? "/timeline?view=dallas" : "/dealey-plaza"}>
+        {highlights.length ? "Follow the Dallas timeline" : "Explore the witness map"}
+        <ArrowRightIcon />
+      </Link>
     </aside>
   );
 }
@@ -227,7 +217,7 @@ function EntryRoutesSection({
 }) {
   const routes = [
     {
-      href: "/search?q=Oswald&mode=document",
+      href: "/search",
       label: "Search",
       code: "A",
       title: "Search the archive",

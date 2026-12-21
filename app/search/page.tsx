@@ -143,7 +143,7 @@ export default async function SearchPage({
       </div>
 
       {effectiveMode === "document" && (
-        <AdvancedSearch key={returnHref} filters={filters} />
+        <AdvancedSearch key={returnHref + (params.advanced === "1" ? ":advanced" : "")} filters={filters} initiallyOpen={params.advanced === "1"} />
       )}
       {!hasSearchCriteria && (
         <div className={`container ${styles.scopeWrap}`}>
@@ -349,8 +349,7 @@ function SearchHero({
             Search the JFK record.
           </h1>
           <p className={styles.heroLead}>
-            Use document, passage, semantic, entity, topic, media, timeline,
-            and open-question lanes without losing the query or active filters.{" "}
+            Search by name, topic, or record number. Open advanced search for exact phrases and date ranges.{" "}
             {ocrCoverageSentence(manifest)}
           </p>
           <div className={styles.heroActions} role="group" aria-label="Suggested searches">
@@ -365,7 +364,7 @@ function SearchHero({
 
         <aside className={styles.scopeCard} aria-label="Search scope">
           <div className={styles.scopeCardHeader}>
-            <div className="eyebrow">Current lane</div>
+            <div className="eyebrow">Search mode</div>
             <div className={styles.scopeCardTitle}>
               {formatGroupLabel(group)} / {formatModeLabel(mode)}
             </div>
