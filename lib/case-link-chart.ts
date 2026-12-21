@@ -60,16 +60,23 @@ export function buildCaseLinkChart(
   {
     maxNodes = defaultMaxNodes,
     maxLinks = defaultMaxLinks,
-  }: { maxNodes?: number; maxLinks?: number } = {},
+    minRecords = 0,
+  }: { maxNodes?: number; maxLinks?: number; minRecords?: number } = {},
 ): CaseLinkChart {
-  const sortedNodes = [...graph.nodes].sort(
+  // Curated media links are not counts of shared archival records.
+  const eligible = minRecords > 0
+    ? graph.links.filter((link) => link.kind !== "media_entity" &&
+        link.kind !== "media_topic" && link.count >= minRecords)
+    : graph.links;
+  const endpoints = new Set(eligible.flatMap((link) => [link.source, link.target]));
+  const sortedNodes = graph.nodes.filter((node) => !minRecords || endpoints.has(node.id)).sort(
     (a, b) => b.degree - a.degree || a.name.localeCompare(b.name),
   );
   const keptNodes = sortedNodes.slice(0, Math.max(0, maxNodes));
   const keptNodeIds = new Set(keptNodes.map((node) => node.id));
   const nodeNameById = new Map(keptNodes.map((node) => [node.id, node.name]));
 
-  const sortedLinks = graph.links
+  const sortedLinks = eligible
     .filter((link) => keptNodeIds.has(link.source) && keptNodeIds.has(link.target))
     .sort(
       (a, b) =>

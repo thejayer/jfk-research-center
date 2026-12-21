@@ -1,0 +1,62 @@
+import { describe, it, expect } from "vitest";
+import { parsePhrase, parseSearchParams, refinedSearchUrl, buildSearchUrl } from "../search";
+import { searchCacheKey } from "../search-cache";
+import { buildDocumentSearchSql, buildDocumentSearchCountSql, buildQueryMatchedDocumentsSql } from "../warehouse-search-sql";
+import { buildSearchResponse } from "../mock-data";
+import { parseCaseLinkChartUrlState, serializeCaseLinkChartUrlState } from "../case-link-chart-url";
+
+const tables = { project: "test", curatedDataset: "curated", mvpDataset: "mvp" };
+const phrase = parsePhrase("document", "description", "oldest")!;
+
+describe("advanced document search", () => {
+  it("retains repeated filters and graph confidence, dropping pagination on submit", () => {
+    const current = parseSearchParams({ entity: ["cia","oswald"], match: "graph", agency: "FBI", page: "4" });
+    const form = new FormData();
+    form.set("field", "description");
+    form.set("sort", "oldest");
+    form.set("yearFrom", "1963");
+    const params = new URL(refinedSearchUrl(current, "100%_a", form), "https://example.org").searchParams;
+    expect(params.getAll("entity")).toEqual(["cia", "oswald"]);
+    expect(params.get("match")).toBe("graph");
+    expect(params.get("agency")).toBe("FBI");
+    expect(params.get("yearFrom")).toBe("1963");
+    expect(params.has("page")).toBe(false);
+    const parsed = parseSearchParams(Object.fromEntries(params));
+    expect(parsed.filters.phrase).toEqual(phrase);
+    expect(parsed.q).toBe("100%_a");
+    expect(buildSearchUrl(parsed.q, "mention", parsed.filters)).not.toContain("field=");
+  });
+
+  it("uses fixed options and distinct caches", () => {
+    expect(parsePhrase("document", "bad", "oldest")).toBeUndefined();
+    expect(parsePhrase("mention", "title", "newest")).toBeUndefined();
+    expect(parsePhrase("document", "title", "bad")?.sort).toBe("relevance");
+    const key = (field: string, sort: string) => searchCacheKey({
+      query: "cuba", mode: "document", filters: { phrase: parsePhrase("document", field, sort) },
+    });
+    expect(new Set([key("", ""), key("title", ""), key("metadata", ""), key("title", "newest")]).size).toBe(4);
+  });
+
+  it("scores pages, counts and facets from literal metadata with stable date ordering", () => {
+    const page = buildDocumentSearchSql(tables, "", 50, 50, phrase);
+    expect(page).toContain("start_date ASC NULLS LAST, document_id ASC");
+    for (const sql of [page, buildDocumentSearchCountSql(tables, "", phrase), buildQueryMatchedDocumentsSql(tables, phrase)]) {
+      expect(sql).toContain("STRPOS(LOWER(r.description), LOWER(@qNorm))");
+      expect(sql).not.toMatch(/@qLike|@ocrHitIds|LOWER\(r.title\)|search_ocr/);
+    }
+  });
+
+  it("distinguishes title and description matches in fixtures", () => {
+    const run = (field: "title" | "description") => buildSearchResponse({
+      query: "888-page FINAL", mode: "document", filters: { phrase: { ...phrase, field } },
+    }).results.some(r => r.kind === "document" && r.document.id === "wc-report-1964");
+    expect(run("title")).toBe(false);
+    expect(run("description")).toBe(true);
+  });
+
+  it("shares supported thresholds with path endpoints", () => {
+    const state = { minRecords: 5, from: "cia", to: "oswald" };
+    expect(parseCaseLinkChartUrlState(new URLSearchParams(serializeCaseLinkChartUrlState(state)))).toEqual(state);
+    expect(parseCaseLinkChartUrlState({ minRecords: "-10" })).toEqual({});
+  });
+});

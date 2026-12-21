@@ -16,7 +16,9 @@ export function searchFiltersForMode(
   mode: FacetedSearchMode,
   filters: SearchFilterInput,
 ): SearchFilterInput {
-  return mode === "document" ? filters : { ...filters, confidence: [] };
+  if (mode === "document") return filters;
+  const { phrase: _phrase, ...rest } = filters;
+  return { ...rest, confidence: [] };
 }
 
 export function semanticCandidateLimit(

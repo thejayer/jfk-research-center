@@ -2045,13 +2045,24 @@ export function buildSearchResponse({
   // enumerate the corpus. Facets still describe the corpus in that state.
   if (mode === "document" && (q || hasMockSearchFilters(effectiveFilters))) {
     const matches = DOCUMENT_SEEDS.filter((d) =>
-      matchesDocument(d, q) && matchesDocumentFilters(d, q, effectiveFilters),
+      matchesDocument(d, q, effectiveFilters.phrase) && matchesDocumentFilters(d, q, effectiveFilters),
     );
+    const phrase = effectiveFilters.phrase;
+    if (phrase) matches.sort((a, b) => {
+      if (q && phrase.sort === "relevance") {
+        const rank = (d: DocumentSeed) => confidenceForDoc(d, q, phrase) === "high" ? 0 : 1;
+        if (rank(a) !== rank(b)) return rank(a) - rank(b);
+      }
+      const ad = a.startDate ?? a.date, bd = b.startDate ?? b.date;
+      if (!!ad !== !!bd) return ad ? -1 : 1;
+      return (ad ?? "").localeCompare(bd ?? "") * (phrase.sort === "oldest" ? 1 : -1)
+        || a.id.localeCompare(b.id);
+    });
     results = matches.slice(offset, offset + limit).map<SearchResult>((d) => ({
       kind: "document",
       document: documentToCard(d),
       mentionCount: MENTION_SEEDS.filter((m) => m.documentId === d.id).length,
-      confidence: confidenceForDoc(d, q),
+      confidence: confidenceForDoc(d, q, effectiveFilters.phrase),
     }));
   } else {
     const matches = MENTION_SEEDS.filter((m) =>
@@ -2072,7 +2083,7 @@ export function buildSearchResponse({
       mode === "document"
         ? q || hasMockSearchFilters(effectiveFilters)
           ? DOCUMENT_SEEDS.filter((d) =>
-              matchesDocument(d, q) && matchesDocumentFilters(d, q, effectiveFilters),
+              matchesDocument(d, q, effectiveFilters.phrase) && matchesDocumentFilters(d, q, effectiveFilters),
             ).length
           : 0
         : MENTION_SEEDS.filter((m) =>
@@ -2092,7 +2103,7 @@ function buildMockSearchFacets(
   const countDocuments = (group: SearchFacetGroup) =>
     DOCUMENT_SEEDS.filter(
       (document) =>
-        matchesDocument(document, query) &&
+        matchesDocument(document, query, filters.phrase) &&
         matchesDocumentFilters(
           document,
           query,
@@ -2126,7 +2137,7 @@ function buildMockSearchFacets(
   const confidenceCounts = query
     ? countBy(
         countDocuments("confidence"),
-        (document) => confidenceForDoc(document, query),
+        (document) => confidenceForDoc(document, query, filters.phrase),
       )
     : {};
 
@@ -3100,8 +3111,10 @@ export function buildOpenQuestionsTopic(
   };
 }
 
-function matchesDocument(d: DocumentSeed, q: string): boolean {
+function matchesDocument(d: DocumentSeed, q: string, phrase?: SearchFilterInput["phrase"]): boolean {
   if (!q) return true;
+  if (phrase) return (phrase.field !== "description" && d.title.toLowerCase().includes(q))
+    || (phrase.field !== "title" && (d.description ?? "").toLowerCase().includes(q));
   const hay = [
     d.title,
     d.subtitle ?? "",
@@ -3115,7 +3128,8 @@ function matchesDocument(d: DocumentSeed, q: string): boolean {
   return hay.includes(q);
 }
 
-function confidenceForDoc(d: DocumentSeed, q: string): ConfidenceLevel {
+function confidenceForDoc(d: DocumentSeed, q: string, phrase?: SearchFilterInput["phrase"]): ConfidenceLevel {
+  if (phrase?.field === "description") return "medium";
   if (!q) return "medium";
   const title = d.title.toLowerCase();
   const desc = (d.description ?? "").toLowerCase();
@@ -3167,7 +3181,7 @@ function matchesDocumentFilters(
   }
 
   if (filters.confidence?.length) {
-    if (!q || !filters.confidence.includes(confidenceForDoc(d, q))) {
+    if (!q || !filters.confidence.includes(confidenceForDoc(d, q, filters.phrase))) {
       return false;
     }
   }

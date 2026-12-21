@@ -874,3 +874,50 @@
     padding: 16px;
   }
 }
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 24px;
+  padding-block: 14px;
+  font-size: 0.9rem;
+}
+.advanced { flex: 1 1 21rem; min-width: 0; }
+.advanced summary, .graphJump a { cursor: pointer; font-weight: 650; color: var(--accent); }
+.advanced summary span { color: var(--text-muted); font-weight: 400; }
+.graphJump { display: grid; gap: 3px; }
+.graphJump small, .advanced p { color: var(--text-muted); }
+.advanced p { font-size: 0.85rem; line-height: 1.5; margin: 8px 0 0; }
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.fields label { display: grid; gap: 5px; min-width: 0; font-weight: 600; }
+.fields select, .fields input, .fields button {
+  min-width: 0;
+  max-width: 100%;
+  height: 42px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  padding-inline: 10px;
+  font: inherit;
+  font-weight: 400;
+}
+.fields input { width: 8rem; }
+.fields select:disabled { opacity: .65; }
+.fields :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fields button { background: var(--accent); color: var(--surface); cursor: pointer; font-weight: 600; }
+.fields a { align-self: center; }
+@media (max-width: 600px) {
+  .fields label, .fields input { width: 100%; }
+}

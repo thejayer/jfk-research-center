@@ -285,7 +285,17 @@ export function buildOcrSnippetSql(
     WHERE ${idFilter}`;
 }
 
-export function buildDocumentMatchConfidenceSql(): string {
+type PhraseSearch = import("./api-types").PhraseSearch;
+
+export function buildDocumentMatchConfidenceSql(phrase?: PhraseSearch): string {
+  if (phrase) {
+    // Literal substring search, including punctuation and SQL wildcard characters.
+    return `CASE
+          WHEN @qNorm = '' THEN CAST(NULL AS STRING)
+          ${phrase.field === "description" ? "" : "WHEN STRPOS(LOWER(r.title), LOWER(@qNorm)) > 0 THEN 'high'"}
+          ${phrase.field === "title" ? "" : "WHEN STRPOS(LOWER(r.description), LOWER(@qNorm)) > 0 THEN 'medium'"}
+        END`;
+  }
   return `CASE
           WHEN @qNorm = '' THEN CAST(NULL AS STRING)
           WHEN LOWER(r.title) LIKE @qLike THEN 'high'
@@ -303,33 +313,37 @@ export function buildDocumentSearchSql(
   whereSql: string,
   limit: number,
   offset: number,
+  phrase?: PhraseSearch,
 ): string {
   return `WITH scored AS (
          SELECT ${searchDocumentSelectSql("r")},
-                ${buildDocumentMatchConfidenceSql()} AS match_confidence
+                ${buildDocumentMatchConfidenceSql(phrase)} AS match_confidence
            FROM ${recordsTable(tables)} r
        )
        SELECT scored.*, COUNT(*) OVER() AS total_count
          FROM scored
         ${whereSql}
-        ORDER BY
+        ORDER BY ${phrase && phrase.sort !== "relevance"
+          ? `start_date ${phrase.sort === "oldest" ? "ASC" : "DESC"} NULLS LAST, document_id ASC`
+          : `
           CASE match_confidence
             WHEN 'high' THEN 0
             WHEN 'medium' THEN 1
             WHEN 'low' THEN 2
             ELSE 3
           END,
-          start_date DESC NULLS LAST, document_id ASC
+          start_date DESC NULLS LAST, document_id ASC`}
         LIMIT ${Number(limit)} OFFSET ${Number(offset)}`;
 }
 
 export function buildDocumentSearchCountSql(
   tables: WarehouseTableRef,
   whereSql: string,
+  phrase?: PhraseSearch,
 ): string {
   return `WITH scored AS (
          SELECT ${searchDocumentSelectSql("r")},
-                ${buildDocumentMatchConfidenceSql()} AS match_confidence
+                ${buildDocumentMatchConfidenceSql(phrase)} AS match_confidence
            FROM ${recordsTable(tables)} r
        )
        SELECT COUNT(*) AS n
@@ -337,13 +351,13 @@ export function buildDocumentSearchCountSql(
         ${whereSql}`;
 }
 
-export function buildQueryMatchedDocumentsSql(tables: WarehouseTableRef): string {
+export function buildQueryMatchedDocumentsSql(tables: WarehouseTableRef, phrase?: PhraseSearch): string {
   return `SELECT r.document_id,
               r.agency,
               r.start_date,
-              ${buildDocumentMatchConfidenceSql()} AS match_confidence
+              ${buildDocumentMatchConfidenceSql(phrase)} AS match_confidence
          FROM ${recordsTable(tables)} r
-        WHERE ${buildDocumentMatchConfidenceSql()} IS NOT NULL`;
+        WHERE ${buildDocumentMatchConfidenceSql(phrase)} IS NOT NULL`;
 }
 
 /** Filter-only searches have no text query; score every record's metadata. */

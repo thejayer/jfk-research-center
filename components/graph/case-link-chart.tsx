@@ -27,6 +27,7 @@ import {
   type CaseLinkChartNode,
 } from "@/lib/case-link-chart";
 import {
+  recordThresholds,
   serializeCaseLinkChartUrlState,
   type CaseLinkChartUrlState,
 } from "@/lib/case-link-chart-url";
@@ -97,7 +98,9 @@ export function CaseLinkChart({
   } | null>(null);
   const latestRequestIdRef = useRef(0);
 
-  const chart = useMemo(() => buildCaseLinkChart(graph), [graph]);
+  const [minRecords, setMinRecords] = useState(initialUrlState.minRecords ?? 0);
+  const chart = useMemo(() => buildCaseLinkChart(graph, { minRecords }), [graph, minRecords]);
+  const [missingSelection, setMissingSelection] = useState(false);
   const { min, max } = initial.yearBounds;
   const defaultSelectedNodeId = initial.nodes[0]?.id ?? null;
 
@@ -174,19 +177,22 @@ export function CaseLinkChart({
       selectedNodeId &&
       !chart.nodes.some((node) => node.id === selectedNodeId)
     ) {
-      setSelectedNodeId(defaultSelectedNodeId);
+      setSelectedNodeId(null);
     }
   }, [chart.nodes, defaultSelectedNodeId, selectedNodeId]);
 
   useEffect(() => {
     if (!chartReady) return;
+    if ([pathStartId, pathEndId, selectedNodeId].some(id => id && !visibleNodeIds.has(id))) {
+      setMissingSelection(true);
+    }
     setPathStartId((current) =>
       current && !visibleNodeIds.has(current) ? "" : current,
     );
     setPathEndId((current) =>
       current && !visibleNodeIds.has(current) ? "" : current,
     );
-  }, [chartReady, visibleNodeIds]);
+  }, [chartReady, visibleNodeIds, pathStartId, pathEndId, selectedNodeId]);
 
   useEffect(() => {
     if (!chartReady) return;
@@ -211,6 +217,7 @@ export function CaseLinkChart({
       activeTypes.length === allTypeValues.length ? undefined : activeTypes;
     const selectedPath = pathStartId || pathEndId;
     const state = {
+      minRecords: minRecords || undefined,
       yearFrom: appliedFrom === initial.yearBounds.min ? undefined : appliedFrom,
       yearTo: appliedTo === initial.yearBounds.max ? undefined : appliedTo,
       types: selectedTypes,
@@ -234,6 +241,7 @@ export function CaseLinkChart({
     window.history.replaceState(null, "", nextUrl);
   }, [
     activeTypes,
+    minRecords,
     defaultSelectedNodeId,
     initial.yearBounds.max,
     initial.yearBounds.min,
@@ -264,6 +272,10 @@ export function CaseLinkChart({
       )
       .slice(0, 6);
   }, [chart.links, selectedNode, visibleNodeIds]);
+
+  const visibleDegree = selectedNode ? chart.links.filter(link =>
+    visibleLinkIds.has(link.id) && (link.source === selectedNode.id || link.target === selectedNode.id)
+  ).length : 0;
 
   const focusedNodeId = hoveredNodeId ?? selectedNodeId;
   const connectedNodeIds = useMemo(() => {
@@ -327,6 +339,7 @@ export function CaseLinkChart({
   };
 
   const selectLink = (linkId: string) => {
+    setMissingSelection(false);
     setSelectedLinkId(linkId);
     setSelectedNodeId(null);
     setHoveredNodeId(null);
@@ -335,6 +348,7 @@ export function CaseLinkChart({
   };
 
   const selectNode = (nodeId: string) => {
+    setMissingSelection(false);
     setSelectedNodeId(nodeId);
     setSelectedLinkId(null);
     setPathStartId("");
@@ -342,12 +356,14 @@ export function CaseLinkChart({
   };
 
   const setPathStart = (nodeId: string) => {
+    setMissingSelection(false);
     setPathStartId(nodeId);
     setSelectedLinkId(null);
     setSelectedNodeId(nodeId || pathEndId || null);
   };
 
   const setPathEnd = (nodeId: string) => {
+    setMissingSelection(false);
     setPathEndId(nodeId);
     setSelectedLinkId(null);
     setSelectedNodeId(nodeId || pathStartId || null);
@@ -447,6 +463,7 @@ export function CaseLinkChart({
                 key={option.type}
                 type="button"
                 className="case-link-type"
+                aria-pressed={activeTypes.includes(option.type)}
                 data-active={activeTypes.includes(option.type)}
                 onClick={() => toggleType(option.type)}
               >
@@ -470,6 +487,33 @@ export function CaseLinkChart({
           {refreshFailed && (
             <span role="alert">Could not update dates. Showing {appliedFrom}–{appliedTo}.</span>
           )}
+        </div>
+
+        <div className="case-link-refine">
+          <label className="case-link-path-field">
+            Minimum shared records
+            <select value={minRecords} onChange={(event) => setMinRecords(Number(event.target.value))}>
+              <option value={0}>2+ records and media links</option>
+              {recordThresholds.map(n => <option key={n} value={n}>{n}+ shared records</option>)}
+            </select>
+          </label>
+          <label className="case-link-path-field">
+            Inspect a card
+            <select value={selectedNode?.id ?? ""} onChange={(event) => selectNode(event.target.value)}
+              disabled={!pathNodeOptions.length}>
+              <option disabled value="">Choose a visible card</option>
+              {pathNodeOptions.map(node => <option key={node.id} value={node.id}>{node.name}</option>)}
+            </select>
+          </label>
+          <p className="muted" role="status">
+            {missingSelection && layout.links.length > 0
+              ? "A selected card is outside this view. Adjust the filters or choose a visible card."
+              : !layout.links.length && chartReady
+              ? "No links match. Lower the minimum, widen the years or enable more card types."
+              : minRecords
+                ? "Only shared documents count. Media links are hidden. Paths use visible links."
+                : "Select a card to inspect its strongest links and open the source records."}
+          </p>
         </div>
 
         <section
@@ -873,9 +917,8 @@ export function CaseLinkChart({
                 </>
               ) : (
                 <p>
-                  {selectedNode.typeLabel} with {selectedNode.degree} connected
-                  peer{selectedNode.degree === 1 ? "" : "s"} in the selected
-                  date range.
+                  {selectedNode.typeLabel} · {visibleDegree} visible
+                  {" "}connection{visibleDegree === 1 ? "" : "s"} in this view.
                 </p>
               )}
               <div className="case-link-actions">
@@ -1079,6 +1122,16 @@ export function CaseLinkChart({
           font-size: 1.2rem;
           line-height: 1;
         }
+        .case-link-refine {
+          grid-column: 1 / -1;
+          display: grid;
+          align-items: end;
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+          gap: 14px;
+          border-top: 1px solid var(--border);
+          padding-top: 14px;
+        }
+        .case-link-refine p { margin: 0; font-size: .85rem; line-height: 1.5; }
         .case-link-path-finder {
           grid-column: 1 / -1;
           display: grid;

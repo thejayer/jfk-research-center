@@ -1,7 +1,10 @@
 import type { CooccurrenceNode } from "./api-types";
 import { graphTypeParamValues } from "./constants";
 
+export const recordThresholds = [2, 5, 10, 25, 50, 100];
+
 export type CaseLinkChartUrlState = {
+  minRecords?: number;
   yearFrom?: number;
   yearTo?: number;
   types?: CooccurrenceNode["type"][];
@@ -26,6 +29,8 @@ export function parseCaseLinkChartUrlState(
   const types = parseTypeParams(readMany(source, "type"));
   const state: CaseLinkChartUrlState = {};
 
+  const minimum = parseIntegerParam(readOne(source, "minRecords"));
+  if (minimum != null && recordThresholds.includes(minimum)) state.minRecords = minimum;
   if (yearFrom != null) state.yearFrom = yearFrom;
   if (yearTo != null) state.yearTo = yearTo;
   if (types.length > 0) state.types = types;
@@ -48,6 +53,7 @@ export function serializeCaseLinkChartUrlState(
   state: CaseLinkChartUrlState,
 ): string {
   const params = new URLSearchParams();
+  if (state.minRecords) params.set("minRecords", String(state.minRecords));
   if (state.yearFrom != null) params.set("yearFrom", String(state.yearFrom));
   if (state.yearTo != null) params.set("yearTo", String(state.yearTo));
   for (const type of state.types ?? []) {

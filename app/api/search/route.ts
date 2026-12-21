@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { parsePhrase } from "@/lib/search";
 import { fetchSearch } from "@/lib/warehouse";
 import type { ConfidenceLevel } from "@/lib/api-types";
 import { isSemanticSearchDisabled } from "@/lib/cost-controls";
@@ -40,7 +41,9 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  const phrase = parsePhrase(mode, url.searchParams.get("field"), url.searchParams.get("sort"));
   const filters = {
+    ...(phrase ? { phrase } : {}),
     agencies: multi(url, "agency"),
     yearFrom: parseIntOrNull(url.searchParams.get("yearFrom")),
     yearTo: parseIntOrNull(url.searchParams.get("yearTo")),

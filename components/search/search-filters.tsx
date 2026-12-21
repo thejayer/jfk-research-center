@@ -155,6 +155,10 @@ function buildClearUrl(params: URLSearchParams | null | ReturnType<typeof useSea
   const mode = params?.get("mode") ?? "";
   if (q) sp.set("q", q);
   if (mode) sp.set("mode", mode);
+  for (const key of ["field", "sort"]) {
+    const value = params?.get(key);
+    if (value) sp.set(key, value);
+  }
   // yearFrom/yearTo are not list-type, so they already get dropped when we
   // start with an empty URLSearchParams; no further cleanup needed.
   const qs = sp.toString();

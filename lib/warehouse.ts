@@ -2105,7 +2105,8 @@ async function fetchSearchUncached({
       offset,
     });
   }
-  if (isArchiveIdentifierQuery(qNorm)) {
+  const phrase = filters.phrase;
+  if (!phrase && isArchiveIdentifierQuery(qNorm)) {
     const identifierResult = await fetchIdentifierSearch({
       query: qNorm,
       filters,
@@ -2113,15 +2114,14 @@ async function fetchSearchUncached({
       offset,
     });
     if (identifierResult.total > 0) return identifierResult;
-  } else if (searchRoute({ query: qNorm, mode }) === "title") {
+  } else if (!phrase && searchRoute({ query: qNorm, mode }) === "title") {
     // Title-shaped queries are mostly crawlers copying exact titles, so a miss
     // stays on this path.
     return fetchTitleSearch({ query: qNorm, filters, limit, offset });
   }
   const params: Record<string, unknown> = {
     qNorm,
-    qLike: qNorm ? `%${qNorm.toLowerCase()}%` : "%",
-    ocrHitIds: [] as string[],
+    ...(!phrase ? { qLike: qNorm ? `%${qNorm.toLowerCase()}%` : "%" } : {}),
   };
 
   const where: string[] = [];
@@ -2161,8 +2161,8 @@ async function fetchSearchUncached({
   }
 
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
-  const ocrHitIds = qNorm ? await fetchOcrHitDocumentIds(qNorm) : [];
-  params.ocrHitIds = ocrHitIds;
+  const ocrHitIds = qNorm && !phrase ? await fetchOcrHitDocumentIds(qNorm) : [];
+  if (!phrase) params.ocrHitIds = ocrHitIds;
 
   const [results, filterData] = await Promise.all([
     query<
@@ -2176,6 +2176,7 @@ async function fetchSearchUncached({
         whereSql,
         Number(limit),
         Number(offset),
+        phrase,
       ),
       params,
     ),
@@ -2187,21 +2188,20 @@ async function fetchSearchUncached({
     (offset > 0
       ? (
           await query<{ n: number }>(
-            buildDocumentSearchCountSql(WAREHOUSE_TABLES, whereSql),
+            buildDocumentSearchCountSql(WAREHOUSE_TABLES, whereSql, phrase),
             params,
           )
         )[0]?.n ?? 0
       : 0);
 
-  const snippets = await fetchOcrSnippets(
+  const snippets = phrase ? new Map<string, string>() : await fetchOcrSnippets(
     results.map((row) => row.document_id),
     params.qLike as string,
   );
 
   const docResults: SearchResult[] = results.map((r) => {
-    const snippet = snippets.get(r.document_id)
-      ? truncateAround(snippets.get(r.document_id)!, [qNorm], 260)
-      : undefined;
+    const body = phrase && r.match_confidence === "medium" ? r.description : snippets.get(r.document_id);
+    const snippet = body ? truncateAround(body, [qNorm], 260) : undefined;
     return {
       kind: "document",
       document: rowToCard(r, snippet),
@@ -3485,13 +3485,12 @@ async function querySearchFacets(
         match_confidence: ConfidenceLevel | null;
       }>(
         qNorm
-          ? buildQueryMatchedDocumentsSql(WAREHOUSE_TABLES)
+          ? buildQueryMatchedDocumentsSql(WAREHOUSE_TABLES, filters.phrase)
           : buildFilterOnlyDocumentsSql(WAREHOUSE_TABLES),
         qNorm
           ? {
               qNorm,
-              qLike,
-              ocrHitIds: resolvedOcrHitIds,
+              ...(!filters.phrase ? { qLike, ocrHitIds: resolvedOcrHitIds } : {}),
             }
           : {},
       ),

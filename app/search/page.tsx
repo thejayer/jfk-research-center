@@ -9,6 +9,7 @@ import {
 import type { MediaAsset, SearchResponse } from "@/lib/api-types";
 import { searchMediaAssets } from "@/lib/media-assets";
 import type { SearchGroup } from "@/lib/constants";
+import { AdvancedSearch } from "@/components/search/advanced-search";
 import { SearchBar } from "@/components/search/search-bar";
 import { SearchFilters } from "@/components/search/search-filters";
 import { SavedSearches } from "@/components/search/saved-searches";
@@ -128,7 +129,7 @@ export default async function SearchPage({
         }`}
       >
         <div className={`container ${styles.commandInner}`}>
-          <SearchBar autoFocus />
+          <SearchBar autoFocus current={{ q, mode: effectiveMode, filters, page, group }} />
           <ModeTabs
             q={q}
             mode={effectiveMode}
@@ -140,6 +141,9 @@ export default async function SearchPage({
         </div>
       </div>
 
+      {effectiveMode === "document" && (
+        <AdvancedSearch key={returnHref} filters={filters} />
+      )}
       {!hasSearchCriteria && (
         <div className={`container ${styles.scopeWrap}`}>
           <ScopeBanner manifest={manifest} />
@@ -906,7 +910,9 @@ function ModeTabs({
           lineHeight: 1.5,
         }}
       >
-        {searchModeCoverageSentence({ mode, manifest })}
+        {filters.phrase && mode === "document"
+          ? "Literal phrase in " + (filters.phrase.field === "metadata" ? "titles or descriptions" : filters.phrase.field + "s") + " · OCR excluded"
+          : searchModeCoverageSentence({ mode, manifest })}
       </p>
     </div>
   );

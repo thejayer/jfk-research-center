@@ -194,7 +194,13 @@ export type SearchFilters = {
 };
 
 /** Filter values applied to a search — shape used by fetchSearch. */
+export type PhraseSearch = {
+  field: "title" | "description" | "metadata";
+  sort: "relevance" | "oldest" | "newest";
+};
+
 export type SearchFilterInput = {
+  phrase?: PhraseSearch;
   agencies?: string[];
   yearFrom?: number | null;
   yearTo?: number | null;
