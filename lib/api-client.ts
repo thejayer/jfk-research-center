@@ -178,6 +178,7 @@ export async function fetchSearch(
     yearTo?: number | null;
     entity?: string[];
     graphMatch?: boolean;
+    phrase?: import("./api-types").PhraseSearch;
     topic?: string[];
     confidence?: string[];
   } = {},
@@ -188,6 +189,10 @@ export async function fetchSearch(
   if (mode !== "document") params.set("mode", mode);
   for (const k of ["agency", "entity", "topic", "confidence"] as const) {
     for (const v of filters[k] ?? []) params.append(k, v);
+  }
+  if (filters.phrase && mode === "document") {
+    params.set("field", filters.phrase.field);
+    params.set("sort", filters.phrase.sort);
   }
   if (filters.graphMatch) params.set("match", "graph");
   if (filters.yearFrom != null) params.set("yearFrom", String(filters.yearFrom));
@@ -209,6 +214,7 @@ export async function fetchSearch(
           yearTo: filters.yearTo,
           entities: filters.entity,
           graphMatch: filters.graphMatch,
+          ...(filters.phrase && mode === "document" ? { phrase: filters.phrase } : {}),
           topics: filters.topic,
           confidence: filters.confidence as ConfidenceLevel[] | undefined,
         },

@@ -2,14 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { refinedSearchUrl, type ParsedSearch } from "@/lib/search";
 import { isSearchGroup } from "@/lib/constants";
 
 export function SearchBar({
   autoFocus,
+  current,
   size = "md",
   placeholder = "Search the JFK archive",
 }: {
   autoFocus?: boolean;
+  current?: ParsedSearch;
   size?: "md" | "lg";
   placeholder?: string;
 }) {
@@ -23,9 +26,25 @@ export function SearchBar({
     if (autoFocus) inputRef.current?.focus();
   }, [autoFocus]);
 
-  function submit(e: React.FormEvent) {
+  useEffect(() => setValue(initial), [initial]);
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const q = value.trim();
+    if (current) {
+      const data = new FormData(e.currentTarget);
+      const from = data.get("yearFrom"), to = data.get("yearTo");
+      const end = e.currentTarget.elements.namedItem("yearTo");
+      if (from && to && Number(from) > Number(to) && end instanceof HTMLInputElement) {
+        end.closest("details")?.setAttribute("open", "");
+        end.setCustomValidity("Choose an end year on or after the start year.");
+        end.reportValidity();
+        end.setCustomValidity("");
+        return;
+      }
+      router.push(refinedSearchUrl(current, q, data));
+      return;
+    }
     const mode = params?.get("mode");
     const group = params?.get("group");
     const next = new URLSearchParams();
@@ -42,6 +61,7 @@ export function SearchBar({
 
   return (
     <form
+      id={current ? "archive-query" : undefined}
       onSubmit={submit}
       role="search"
       aria-label="Search archive"
