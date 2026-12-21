@@ -1,3 +1,4 @@
+import { hasVisibleReleases } from "@/lib/release-visibility";
 import type { ReleaseHistoryEntry } from "@/lib/api-types";
 import { formatDate } from "@/lib/format";
 
@@ -13,7 +14,7 @@ export function ReleaseHistory({
 }: {
   entries: ReleaseHistoryEntry[];
 }) {
-  if (entries.length === 0 || entries.every((e) => e.releaseSet === "primary-source")) return null;
+  if (!hasVisibleReleases(entries)) return null;
 
   const dated = entries.filter((e) => e.releaseSet !== "unassigned");
   const undated = entries.find((e) => e.releaseSet === "unassigned");

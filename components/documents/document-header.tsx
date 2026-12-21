@@ -1,4 +1,4 @@
-import { recordIdentifier, identifierLabel } from "@/lib/record-identifier";
+import { recordIdentifier } from "@/lib/record-identifier";
 import type { DocumentDetail } from "@/lib/api-types";
 import type { ReactNode } from "react";
 import { formatCitation } from "@/lib/citations";
@@ -76,9 +76,12 @@ export function DocumentHeader({ doc }: { doc: DocumentDetail }) {
           )}
 
           {doc.description && (
-            <p className={styles.description}>
-              {doc.description}
-            </p>
+            doc.description.length > 280 ? (
+              <details className={styles.description}>
+                <summary>Record description</summary>
+                <p>{doc.description}</p>
+              </details>
+            ) : <p className={styles.description}>{doc.description}</p>
           )}
 
           <div className={styles.primaryActions}>
@@ -113,18 +116,10 @@ export function DocumentHeader({ doc }: { doc: DocumentDetail }) {
             </div>
             <div className={styles.profileTitle}>
               {recordIdentifier(doc.naid)}
+              <CopyNaidButton naid={doc.naid} />
             </div>
           </div>
           <dl className={styles.profileList}>
-            <Stat
-              label={identifierLabel(doc.naid)}
-              value={
-                <span className={styles.inlineStat}>
-                  {doc.naid}
-                  <CopyNaidButton naid={doc.naid} />
-                </span>
-              }
-            />
             {pages && (
               <Stat
                 label={pages.label}

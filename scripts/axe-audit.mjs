@@ -169,6 +169,21 @@ try {
 
           scenario.assertions.push(...(await responsiveAssertions(page)));
 
+          if (mode === "local-mock" && route.name === "document") {
+            const size = page.getByRole("button", { name: "Larger text" });
+            const text = page.locator("#ocr-text article.ocr-chunk > p, #ocr-text > p").first();
+            const before = await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+            await size.click({ timeout: 5000 });
+            const after = await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+            const jumps = await page.getByRole("navigation", { name: "On this record" })
+              .locator("a").evaluateAll(links => links.every(a => document.getElementById(a.hash.slice(1))));
+            scenario.assertions.push({
+              name: "transcript-size-and-section-links",
+              passed: after > before && jumps,
+              details: { before, after, jumps },
+            });
+          }
+
           if (route.name === "custom-timeline" && mode === "local-mock") {
             scenario.assertions.push(await chronologyAssertion(page, viewport));
           }
@@ -177,6 +192,7 @@ try {
             scenario.assertions.push(
               await queriedResultVisibilityAssertion(page, viewport),
             );
+            if (mode === "local-mock") scenario.assertions.push(await resultNavigation(page));
           }
 
           if (route.name === "advanced-search") {
@@ -400,6 +416,32 @@ async function responsiveAssertions(page) {
       },
     },
   ];
+}
+
+async function resultNavigation(page) {
+  const rows = page.locator('[data-search-result="true"]');
+  const row = rows.nth(1);
+  const id = await row.getAttribute("id");
+  await row.locator("summary").first().click({ timeout: 5000 });
+  const expanded = await row.getByRole("group", { name: "Why this result matched" }).isVisible();
+  const save = row.getByRole("button", { name: /^Save to research tray:/ });
+  await save.click({ timeout: 5000 });
+  await row.getByRole("button", { name: /^Remove from research tray:/ }).click({ timeout: 5000 });
+  await row.locator("h2 a").first().click({ timeout: 5000 });
+  const back = page.getByRole("link", { name: "Back to results", exact: true }).first();
+  await back.click({ timeout: 15000 });
+  await row.waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForFunction(anchor => document.activeElement?.id === anchor, id, { timeout: 6000 });
+  const url = new URL(page.url());
+  await page.keyboard.press("j");
+  const advanced = await rows.nth(2).evaluate(el => document.activeElement === el);
+  await page.keyboard.press("k");
+  const returned = await row.evaluate(el => document.activeElement === el);
+  return {
+    name: "save-and-return-to-search-result",
+    passed: advanced && returned && expanded && url.searchParams.get("q") === "Oswald" && url.hash === "#" + id,
+    details: { expanded, advanced, returned, id, hash: url.hash },
+  };
 }
 
 async function chronologyAssertion(page, viewport) {
