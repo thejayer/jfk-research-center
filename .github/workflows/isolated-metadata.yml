@@ -1,0 +1,22 @@
+name: Isolated metadata measurement
+on:
+  push:
+    branches: ["research/isolated-metadata-check"]
+  pull_request:
+    paths: [".github/workflows/isolated-metadata.yml"]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Serve metadata on loopback without any outbound interface
+        run: |
+          sudo unshare --net -- bash -ec '
+            ip link set lo up
+            exec runuser -u runner -- env -i PATH=/usr/bin:/bin python3 -B tools/archive/pilot.py
+          '
