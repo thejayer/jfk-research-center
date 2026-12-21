@@ -1,5 +1,22 @@
 # Verified expansion after the January pilot
 
+## Phase 3P · Miami and Chicago FBI reports
+
+Each scan has 29 physical pages, including the identification form preceding the 28 listed pages. The partial readings follow the scans in order. Brackets mark gaps and editorial context. Spacing, capitalization and punctuation are normalized. The excerpts omit informant identifiers, contact details, individual financial information and uncertain markings. Consult the scans for quotations. These investigative accounts contain unverified claims. Inclusion in the collection alone does not establish a connection to the assassination.
+
+| Record | Date and scope |
+| --- | --- |
+| [124-10218-10137](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-10218-10137.pdf) | Miami, January 8, 1968. The identification sheet marks subjects restricted. The report cover on PDF page 2 names Dino Vincent Cellini and gives an investigative period of October 20, 1967 through January 3, 1968. Grand jury redactions cover the bodies of pages 9–16. Keep their visible markings and page positions. Do not infer concealed text. |
+| [124-90086-10117](https://www.archives.gov/files/research/jfk/releases/2025/0318/124-90086-10117.PDF) | Chicago report on Felix Alderisio, December 17, 1965. The page 2 date agrees with the identification form, synopsis and closing letters. The original OCR misread the year as 1963. The investigative period runs from August 21 to December 13, 1965. Retain the earlier edition’s release information separately. |
+
+### Verification and rollout
+
+1. Verify both PDF hashes and lengths. Keep readings outside Git. Bind the private Phase 3G inventory format to `sql/ops/record_twenty_nine_page_review.sql`. Require one fresh reading on Miami page 2, layout checks on Miami pages 11, 12, 13 and 16, one date check on Chicago page 2 and 52 pages without retries. Run `assemble_twenty_nine_page_editions.sql` once. Exclude this and ten earlier ledgers by PDF hash and page when counting remaining retry flags.
+2. Run SQL/09, SQL/93 and the [rebuild preview](development-workflow.md) in jfk-vault US. Keep 37,152 records. Expect 56,136 versions, 3,709 transcripts and 153,171 pages, up from 56,134, 3,707 and 153,113. Check unchanged date gaps and zero integrity errors. Compare SQL/13, 21, 21b, 32, 36 and 52, including featured exclusions. Rehearse on temporary copies with the proposed SQL/11a.
+3. Require approval, passing CI and the mixed-edition reader. Hold concurrent writes. Snapshot the eight catalog and search tables, fbi_docs, citation archive, entity and topic maps, graph, topic counts, candidates, review ledger and v13/v14 at one cutoff. Save table, view and search index definitions. Verify counts and modification times.
+4. Apply SQL/11a and run `sql/ops/publish_twenty_nine_page_editions.sql` once. Poll the original job on timeout. Keep three earlier versions, catalog dates and source links. Replace two description chunks and refresh the two FBI copies. Keep the new release dates unassigned. Preserve all topic keys, entity scores, graph pairs and counts.
+5. Refresh serving instances or verify cache expiry. Repeat SQL/09, SQL/93 and SQL/32 and 52 comparisons. Require 571 exact page matches across 53 editions and zero duplicates in `sql/ops/check_verified_transcripts.sql`. Compare earlier versions, navigation, text and citations against backups. Check live text, source links, entity and topic links, three citation formats and mention search. On failure stop writes and check job status. Restore snapshots, definitions and v13 configuration together only after ruling out intervening writes. Otherwise reconcile affected keys individually. Refresh caches and repeat verification.
+
 ## Phase 3O · Two 28-page FBI reports
 
 These partial readings follow the PDF page order. Brackets show omissions and editorial notes. Spacing, capitalization and punctuation are normalized. Source identities, personal contact information, individual payroll entries and uncertain markings are omitted. Consult the scans for complete context and quotations. The reports contain allegations and interview accounts that have not been independently verified. Inclusion in this collection alone does not establish a connection to the assassination.
