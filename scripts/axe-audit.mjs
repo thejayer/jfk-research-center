@@ -449,6 +449,15 @@ async function profileAssertion(page) {
   await dialog.getByText("No saved items yet").waitFor(options);
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden", ...options });
+  // Both IDs in the download must lead back to the record, even when they differ.
+  const search = section.getByRole("searchbox");
+  for (const identifier of [packet.sources[0].sourceId, packet.sources[0].context]) {
+    if (!identifier) throw new Error("Missing exported record identifier");
+    await search.fill(identifier, options);
+    await section.getByRole("button", { name: "Reset" }).waitFor(options);
+    await rows.locator('a[href="' + href + '"]').waitFor({ state: "visible", ...options });
+    await section.getByRole("button", { name: "Reset" }).click(options);
+  }
   return { name: "profile-filter-save-export", passed: anchors && reset && exported,
     details: { anchors, reset, exported } };
 }

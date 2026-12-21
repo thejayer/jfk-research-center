@@ -12,7 +12,8 @@ export function ProfileRecords({ documents }: { documents: DocumentCard[] }) {
   const [textOnly, setTextOnly] = useState(false);
   const term = query.trim().toLowerCase();
   const rows = documents.filter(doc => (!textOnly || doc.hasOcr) &&
-    (!term || [doc.title, doc.agency, doc.naid, doc.dateLabel, doc.documentType, ...doc.tags]
+    (!term || [doc.title, doc.agency, doc.id, doc.naid && recordIdentifier(doc.naid),
+      doc.dateLabel, doc.documentType, ...doc.tags]
       .some(value => value?.toLowerCase().includes(term))));
   return (
     <div className={styles.records}>
