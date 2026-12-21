@@ -1,0 +1,19 @@
+name: Phase 3N public reader checks
+on:
+  push:
+    branches: ['qa/jfk-phase-3n-live']
+permissions:
+  contents: read
+jobs:
+  reader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/check-phase3n-live.mjs
