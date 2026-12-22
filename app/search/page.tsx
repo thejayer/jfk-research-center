@@ -262,6 +262,7 @@ export default async function SearchPage({
                   mode={effectiveMode}
                   filters={filters}
                   searchFilters={response.filters}
+                  hasSearchCriteria={hasSearchCriteria}
                   mediaResults={mediaResults}
                   timelineResults={timelineResults}
                   timelineUnavailable={timelineUnavailable}
@@ -570,6 +571,7 @@ function SearchGroupedPanel({
   mode,
   filters,
   searchFilters,
+  hasSearchCriteria,
   mediaResults,
   timelineResults,
   timelineUnavailable,
@@ -582,6 +584,7 @@ function SearchGroupedPanel({
   mode: import("@/lib/search").SearchMode;
   filters: import("@/lib/search").ParsedSearch["filters"];
   searchFilters: import("@/lib/api-types").SearchFilters;
+  hasSearchCriteria: boolean;
   mediaResults: MediaAsset[];
   timelineResults: CaseTimelineEvent[];
   timelineUnavailable: boolean;
@@ -640,6 +643,7 @@ function SearchGroupedPanel({
         events={timelineResults}
         mode={mode}
         filters={filters}
+        hasSearchCriteria={hasSearchCriteria}
         unavailable={timelineUnavailable}
       />
     );
@@ -650,6 +654,7 @@ function SearchGroupedPanel({
       q={q}
       items={questionResults}
       filters={filters}
+      hasSearchCriteria={hasSearchCriteria}
       unavailable={questionsUnavailable}
       semanticDisabled={semanticDisabled}
     />
@@ -661,12 +666,14 @@ function TimelineGroupPanel({
   events,
   mode,
   filters,
+  hasSearchCriteria,
   unavailable,
 }: {
   q: string;
   events: CaseTimelineEvent[];
   mode: import("@/lib/search").SearchMode;
   filters: import("@/lib/search").ParsedSearch["filters"];
+  hasSearchCriteria: boolean;
   unavailable: boolean;
 }) {
   const query = q.trim();
@@ -691,11 +698,13 @@ function TimelineGroupPanel({
       </div>
       <div className={styles.mediaHeader}>
         <h2 className={styles.panelTitle} style={{ marginBottom: 0 }}>
-          {query
-            ? `Timeline events matching ${query}`
-            : hasChronologyFilters
-              ? "Timeline events matching chronology filters"
-              : "Curated case timeline events"}
+          {!hasSearchCriteria
+            ? "Search the case timeline"
+            : query
+              ? `Timeline events matching ${query}`
+              : hasChronologyFilters
+                ? "Timeline events matching chronology filters"
+                : "Timeline events"}
         </h2>
         <Link
           prefetch={false}
@@ -710,7 +719,11 @@ function TimelineGroupPanel({
           Agency, release set, document type, and confidence filters apply to archival records only and do not filter timeline events.
         </p>
       )}
-      {unavailable ? (
+      {!hasSearchCriteria ? (
+        <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+          Enter a search query or apply entity, topic, or year filters to filter timeline events, or open the full timeline.
+        </p>
+      ) : unavailable ? (
         <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
           Timeline events are temporarily unavailable.
         </p>
@@ -780,12 +793,14 @@ function QuestionsGroupPanel({
   q,
   items,
   filters,
+  hasSearchCriteria,
   unavailable,
   semanticDisabled,
 }: {
   q: string;
   items: OpenQuestionsTopicCard[];
   filters: import("@/lib/search").ParsedSearch["filters"];
+  hasSearchCriteria: boolean;
   unavailable: boolean;
   semanticDisabled: boolean;
 }) {
@@ -809,11 +824,13 @@ function QuestionsGroupPanel({
       </div>
       <div className={styles.mediaHeader}>
         <h2 className={styles.panelTitle} style={{ marginBottom: 0 }}>
-          {query
-            ? `Open-question dossiers matching ${query}`
-            : hasDossierFilters
-              ? "Open-question dossiers matching topic and entity filters"
-              : "Curated open-question dossiers"}
+          {!hasSearchCriteria
+            ? "Search open-question dossiers"
+            : query
+              ? `Open-question dossiers matching ${query}`
+              : hasDossierFilters
+                ? "Open-question dossiers matching topic and entity filters"
+                : "Open-question dossiers"}
         </h2>
         <Link
           prefetch={false}
@@ -828,7 +845,11 @@ function QuestionsGroupPanel({
           Agency, year, release set, document type, and confidence filters apply to archival records only and do not filter open-question dossiers.
         </p>
       )}
-      {unavailable ? (
+      {!hasSearchCriteria ? (
+        <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+          Enter a search query or apply topic or entity filters to filter open-question dossiers, or browse all open questions.
+        </p>
+      ) : unavailable ? (
         <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
           Open-question dossiers are temporarily unavailable.
         </p>

@@ -430,8 +430,8 @@ export function buildMentionPassagesSql(
              WHERE wanted NOT IN UNNEST(ARRAY_CONCAT(
                REGEXP_EXTRACT_ALL(LOWER(chunk_text), r'[a-z0-9]{3,}'),
                ARRAY(
-                 SELECT REGEXP_REPLACE(m, r'[\\s.-]+', '')
-                 FROM UNNEST(REGEXP_EXTRACT_ALL(LOWER(chunk_text), r'\\b(?:ce|cd|wc|dp)[\\s.-]+[0-9]{1,5}\\b')) AS m
+                 SELECT REGEXP_REPLACE(m, r'[\\s\\v\\x{00a0}.-]+', '')
+                 FROM UNNEST(REGEXP_EXTRACT_ALL(LOWER(chunk_text), r'\\b(?:ce|cd|wc|dp)[\\s\\v\\x{00a0}.-]+[0-9]{1,5}\\b')) AS m
                )
              ))
            )

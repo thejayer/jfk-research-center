@@ -49,13 +49,32 @@ export function ChunkActions({
   const citeRafRef = useRef<number | null>(null);
   const lastLinkStatusRef = useRef("");
   const lastCiteStatusRef = useRef("");
+  const linkCopyGenRef = useRef(0);
   const citeCopyGenRef = useRef(0);
   const tabRefs = useRef<Partial<Record<Style, HTMLButtonElement | null>>>({});
   const idBase = useId();
 
-  useClickOutside(wrapperRef, open, () => setOpen(false));
+  const clearCiteStatus = () => {
+    citeCopyGenRef.current += 1;
+    if (citeTimerRef.current) clearTimeout(citeTimerRef.current);
+    if (citeRafRef.current !== null) {
+      cancelAnimationFrame(citeRafRef.current);
+      citeRafRef.current = null;
+    }
+    setCiteStatus("");
+  };
+
+  const closePopover = () => {
+    clearCiteStatus();
+    setManual("");
+    setOpen(false);
+  };
+
+  useClickOutside(wrapperRef, open, closePopover);
 
   useEffect(() => () => {
+    linkCopyGenRef.current += 1;
+    citeCopyGenRef.current += 1;
     if (linkTimerRef.current) clearTimeout(linkTimerRef.current);
     if (citeTimerRef.current) clearTimeout(citeTimerRef.current);
     if (linkRafRef.current !== null) cancelAnimationFrame(linkRafRef.current);
@@ -65,7 +84,7 @@ export function ChunkActions({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent | globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") closePopover();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -101,17 +120,8 @@ export function ChunkActions({
     timerRef.current = setTimeout(() => setter(""), 2000);
   };
 
-  const clearCiteStatus = () => {
-    citeCopyGenRef.current += 1;
-    if (citeTimerRef.current) clearTimeout(citeTimerRef.current);
-    if (citeRafRef.current !== null) {
-      cancelAnimationFrame(citeRafRef.current);
-      citeRafRef.current = null;
-    }
-    setCiteStatus("");
-  };
-
   const onCopyLink = async () => {
+    const gen = ++linkCopyGenRef.current;
     const href =
       typeof window !== "undefined"
         ? `${window.location.origin}${documentReaderHref(documentId, chunkOrder)}`
@@ -119,10 +129,14 @@ export function ChunkActions({
     try {
       setManual("");
       await navigator.clipboard.writeText(href);
-      announce(setLinkStatus, linkTimerRef, linkRafRef, lastLinkStatusRef, "Copied");
+      if (gen === linkCopyGenRef.current) {
+        announce(setLinkStatus, linkTimerRef, linkRafRef, lastLinkStatusRef, "Copied");
+      }
     } catch {
-      setManual(href);
-      announce(setLinkStatus, linkTimerRef, linkRafRef, lastLinkStatusRef, "Copy failed");
+      if (gen === linkCopyGenRef.current) {
+        setManual(href);
+        announce(setLinkStatus, linkTimerRef, linkRafRef, lastLinkStatusRef, "Copy failed");
+      }
     }
   };
 
@@ -193,7 +207,14 @@ export function ChunkActions({
         aria-label={`Cite chunk ${chunkOrder}`}
         aria-expanded={open}
         title="Cite this chunk"
-        onClick={() => { setManual(""); setOpen((v) => !v); }}
+        onClick={() => {
+          if (open) {
+            closePopover();
+          } else {
+            setManual("");
+            setOpen(true);
+          }
+        }}
         style={{ minWidth: 24, minHeight: 24 }}
       >
         Cite

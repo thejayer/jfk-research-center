@@ -88,7 +88,13 @@ export function filterOpenQuestionsForSearch(
   const selectedTopics = input.topics ?? [];
   const selectedEntities = input.entities ?? [];
   const entityTerms = selectedEntities
-    .flatMap((id) => [id, input.entityLabels?.[id] ?? ""])
+    .flatMap((id) => {
+      const label =
+        input.entityLabels && Object.hasOwn(input.entityLabels, id)
+          ? input.entityLabels[id]
+          : "";
+      return [id, label ?? ""];
+    })
     .map((v) => v.trim().toLowerCase())
     .filter(Boolean);
 

@@ -91,5 +91,12 @@ describe("search group filters", () => {
         entityLabels: { oswald: "Lee Harvey Oswald" },
       }).map((c) => c.slug),
     ).toEqual(["mexico-city"]);
+    expect(
+      filterOpenQuestionsForSearch(questions, {
+        q: "",
+        entities: ["toString", "__proto__"],
+        entityLabels: { oswald: "Lee Harvey Oswald" },
+      }),
+    ).toEqual([]);
   });
 });

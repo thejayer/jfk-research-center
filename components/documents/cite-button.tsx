@@ -24,6 +24,7 @@ export function CiteButton({ citations }: { citations: CitationFormats }) {
   const idBase = useId();
 
   useEffect(() => () => {
+    copyGenRef.current += 1;
     if (timerRef.current) clearTimeout(timerRef.current);
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
   }, []);

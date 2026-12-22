@@ -13,8 +13,10 @@ export function CopyCitationButton({
   const lastStatusRef = useRef("");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rafRef = useRef<number | null>(null);
+  const copyGenRef = useRef(0);
 
   useEffect(() => () => {
+    copyGenRef.current += 1;
     if (timerRef.current) clearTimeout(timerRef.current);
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
   }, []);
@@ -33,11 +35,12 @@ export function CopyCitationButton({
   };
 
   const onCopy = async () => {
+    const gen = ++copyGenRef.current;
     try {
       await navigator.clipboard.writeText(text);
-      announce("Copied");
+      if (gen === copyGenRef.current) announce("Copied");
     } catch {
-      announce("Copy failed");
+      if (gen === copyGenRef.current) announce("Copy failed");
     }
   };
 
