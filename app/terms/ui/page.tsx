@@ -66,14 +66,17 @@ export default async function TermsPage() {
           Sign-up is free. We offer an email sign-in link and Sign in with
           Google. There is no password stored here. You must be able to
           receive mail at the address you use, or complete Google sign-in
-          with a verified email. Disposable-email addresses may be refused.
+          with a verified email. You may use a dedicated inbox for an agent you authorize and supervise.
+          You are responsible for its use. Disposable-email addresses may be refused.
         </p>
       </LegalSection>
       <LegalSection title="Acceptable use">
         <p>
-          Use the site to read and cite public records. Do not scrape,
-          harvest, or automate access, including with free accounts created
-          for that purpose. Do not attempt to bypass rate limits, crawler
+          Use the site to read and cite public records. An authorized agent may
+          complete sign-in and download the designated metadata file for an
+          invited account. Search the downloaded copy locally and follow the
+          agent instructions. All other automated access, scraping and bulk
+          harvesting are prohibited. Do not attempt to bypass rate limits, crawler
           blocks, or the login gate. Do not use the service to harass, dox,
           or republish material that this archive withholds for privacy.
         </p>

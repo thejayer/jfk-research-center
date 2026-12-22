@@ -40,7 +40,9 @@ export default async function SignupPage({
           lineHeight: 1.5,
         }}
       >
-        Sign-up is free. Use an email link or Google. No password to store.
+        Sign-up is free. Verify your personal email or a dedicated agent inbox
+        you control. You can also use Google. An account does not grant
+        permission to crawl the site. Offline downloads require an invitation.
         Appearance in a public record is not an accusation.
       </p>
       <AuthForm mode="signup" nextPath={next} errorCode={error} />

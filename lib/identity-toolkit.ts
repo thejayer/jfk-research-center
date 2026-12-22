@@ -162,7 +162,7 @@ export async function sendEmailSignInLink(
     requestType: "EMAIL_SIGNIN",
     email,
     continueUrl,
-    canHandleCodeInApp: false,
+    canHandleCodeInApp: true,
   });
 }
 
@@ -175,7 +175,9 @@ export async function signInWithEmailLinkCode(
     oobCode,
   });
   const signedIn = asSignIn(json);
-  if (!signedIn.emailVerified) {
+  // This REST method omits emailVerified. mintSessionCookie verifies
+  // the signed ID token and requires email_verified before issuing a cookie.
+  if ("emailVerified" in json && !signedIn.emailVerified) {
     throw new AuthConfigError("email is not verified");
   }
   return signedIn;

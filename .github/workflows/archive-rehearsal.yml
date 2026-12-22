@@ -1,0 +1,30 @@
+name: Isolated archive rehearsal
+on:
+  push:
+    branches: [research/agent-downloads]
+    paths: ["tools/archive/**", ".github/workflows/archive-rehearsal.yml"]
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Prepare local Python dependencies
+        run: |
+          python3 -m venv /tmp/offline-env
+          /tmp/offline-env/bin/pip install --quiet --only-binary=:all: mcp==1.30.0 openpyxl==3.1.5 defusedxml==0.7.1
+      - name: Fetch the public National Archives metadata spreadsheet
+        run: |
+          for batch in 2017-2018 2021 2022 2023; do
+            curl --fail --silent --show-error --max-time 60 --retry 2 --max-filesize 12000000 --proto '=https' -o "/tmp/nara-$batch.xlsx" "https://www.archives.gov/files/research/jfk/national-archives-jfk-assassination-records-$batch-release.xlsx"
+          done
+      - name: Run the private metadata service and client without external networking
+        run: |
+          sudo unshare --net -- bash -ec '
+            ip link set lo up
+            exec runuser -u runner -- env -i HOME=/tmp PATH=/usr/bin:/bin /tmp/offline-env/bin/python -B tools/archive/rehearse.py
+          '

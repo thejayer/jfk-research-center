@@ -78,6 +78,13 @@ export default async function PrivacyPage() {
           uploaded and they do not follow you to another device.
         </p>
       </LegalSection>
+      <LegalSection title="Private metadata downloads">
+        <p>Whether you use a personal or agent inbox, we count reserved download
+          bytes against a hashed account identifier and a shared daily total.
+          Reservations may include interrupted transfers. Counters expire under
+          the archive storage lifecycle policy. Local queries are not sent to
+          the archive. Your chosen AI provider may receive data you give it.</p>
+      </LegalSection>
       <LegalSection title="Why we use an account">
         <p>
           A free account is meant to raise the cost of automated scraping of

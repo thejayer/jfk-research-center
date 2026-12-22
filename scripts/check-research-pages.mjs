@@ -110,3 +110,15 @@ await check("Media scope", async () => {
   }
   console.log("Media scope verified.");
 });
+
+await check("Agent instructions", async () => {
+  const guide = await page("/llms.txt");
+  if (!guide.includes("Do not crawl") || !guide.includes("Offline archive access is closed.")) {
+    throw new Error("Expected disabled private archive instructions");
+  }
+  const response = await fetch("https://researchjfk.ai/api/auth/archive", {
+    method: "GET", redirect: "error", signal: AbortSignal.timeout(15000),
+  });
+  if (response.status !== 404) throw new Error("Unexpected archive gate status " + response.status);
+  console.log("Verified agent guide and disabled download route");
+});

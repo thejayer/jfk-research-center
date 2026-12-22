@@ -27,8 +27,19 @@ describe("identity toolkit REST client", () => {
     expect(init.method).toBe("POST");
     expect(JSON.parse(String(init.body))).toMatchObject({
       requestType: "EMAIL_SIGNIN",
+      canHandleCodeInApp: true,
       email: "a@example.com",
     });
+  });
+
+  it("passes the documented email-link response to token verification", async () => {
+    vi.stubEnv("JFK_FIREBASE_WEB_API_KEY", "test-web-key");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
+      email: "a@example.com", idToken: "token", localId: "uid", isNewUser: true,
+    })));
+    const { signInWithEmailLinkCode } = await import("../identity-toolkit");
+    await expect(signInWithEmailLinkCode("a@example.com", "oob")).resolves
+      .toMatchObject({ idToken: "token", localId: "uid", isNewUser: true });
   });
 
   it("throws AuthConfigError when the web API key is missing", async () => {

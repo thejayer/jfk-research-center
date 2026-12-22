@@ -1,3 +1,4 @@
+# For permitted research assistants, see https://researchjfk.ai/llms.txt before requesting data.
 User-agent: GPTBot
 Disallow: /
 
