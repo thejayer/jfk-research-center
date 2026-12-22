@@ -16,7 +16,9 @@ def validate(data):
         raise ValueError("unexpected compressed size")
     seen = set()
     pins = []
-    with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
+    canonical = io.BytesIO()
+    with (gzip.GzipFile(fileobj=io.BytesIO(data)) as stream,
+          gzip.GzipFile(filename="", fileobj=canonical, mode="wb", mtime=0) as output):
         for record in rows(stream):
             doc = record["id"]
             expected = project(dict(document_id=doc, title=record["title"],
@@ -24,7 +26,15 @@ def validate(data):
             if record != expected or doc in seen or len(seen) >= 12530:
                 raise ValueError("unexpected content or duplicate")
             seen.add(doc)
-            pins.append(digest(encode(expected)))
+            if pins and doc <= previous:
+                raise ValueError("unexpected record order")
+            previous = doc
+            line = encode(expected)
+            output.write(line)
+            pins.append(digest(line))
+    # Reject extra fields hidden by JSON decoding and unreviewed gzip metadata.
+    if canonical.getvalue() != data:
+        raise ValueError("noncanonical archive, rebuild with the staging runtime")
     pins.sort()
     seals = [line.split()[1] for line in Path(__file__).with_name("selectors.txt").read_text().splitlines()]
     if len(pins) != 12530 or seals != [digest("".join(pins[i:i+100]).encode())

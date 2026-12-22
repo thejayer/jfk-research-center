@@ -1,0 +1,43 @@
+name: Private archive storage
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/agent-storage.yml"]
+permissions:
+  contents: read
+jobs:
+  provision:
+    if: github.repository == 'thejayer/jfk-research-center' && contains(github.event.head_commit.message, '[create-private-archive]')
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: jfk-vault
+          workload_identity_provider: projects/690906762945/locations/global/workloadIdentityPools/github/providers/thejayer-jfk-research-center
+          service_account: jfk-deployer@jfk-vault.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: jfk-vault
+      - name: Create one private empty bucket with automatic counter expiry
+        shell: bash
+        run: |
+          set -euo pipefail
+          bucket=gs://jfk-private-archive-690906762945-pilot
+          echo '{"rule":[{"action":{"type":"Delete"},"condition":{"age":2,"matchesPrefix":["usage/"]}}]}' > "$RUNNER_TEMP/expiry.json"
+          gcloud storage buckets create "$bucket" --project=jfk-vault --location=us-central1 \
+            --uniform-bucket-level-access --public-access-prevention \
+            --lifecycle-file="$RUNNER_TEMP/expiry.json"
+          gcloud storage buckets describe "$bucket" --project=jfk-vault --raw --format=json | jq -e '
+            (.projectNumber | tostring) == "690906762945" and
+            .iamConfiguration.publicAccessPrevention == "enforced" and
+            .iamConfiguration.uniformBucketLevelAccess.enabled == true and
+            .versioning.enabled != true and
+            (.lifecycle.rule | length) == 1 and
+            .lifecycle.rule[0].action.type == "Delete" and
+            .lifecycle.rule[0].condition.age == 2 and
+            .lifecycle.rule[0].condition.matchesPrefix == ["usage/"]'
+          echo "Verified private storage. No files uploaded or IAM grants made."

@@ -1,6 +1,6 @@
 # Private agent downloads
 
-The normal site and its anti-scraping rules remain in force. No public archive or new model service is configured here. Login and archive activation are independent and default to off. Follow [login approvals](login-auth.md) for Firebase, public sign-in, terms and privacy before enabling. No workflow in this change has cloud write credentials.
+The normal site and its anti-scraping rules remain in force. No public archive or new model service is configured here. Login and archive activation are independent and default to off. Follow [login approvals](login-auth.md) for Firebase, public sign-in, terms and privacy before enabling. Only the one-time private storage workflow uses the existing deployment identity. It runs on a main push changing that workflow with the explicit [create-private-archive] commit marker. It creates an empty bucket with public access prevention, uniform access and two-day usage expiry. It never updates an existing bucket, changes grants or uploads data. Verify the run result and inherited access before staging.
 
 ## Data and review
 
@@ -17,7 +17,7 @@ python tools/archive/snapshot.py /private/input /private/version
 python tools/archive/stage_private.py /private/version/archive.jsonl.gz
 ```
 
-For a separately approved private upload, provision a dedicated jfk-private-archive- bucket with a unique lowercase suffix in jfk-vault. Enforce public access prevention and uniform access. No website, public grants, anonymous listing or signed URLs. Give the uploader create-only access to releases/ and permission to inspect the bucket. Limit the runtime to read on releases/ and read, create and replace on usage/ only. Keep object versioning off, configure usage/ expiry after two days, and review soft delete and retention separately. Never delete today's counter to change releases. After review, pass --bucket NAME --approved-sha256 DIGEST to the staging command. The uploader verifies project and privacy settings, validates the projections again and refuses to overwrite.
+For a separately approved private upload, provision a dedicated jfk-private-archive- bucket with a unique lowercase suffix in jfk-vault. Enforce public access prevention and uniform access. No website, public grants, anonymous listing or signed URLs. Give the uploader create-only access to releases/ and permission to inspect the bucket. Limit the runtime to read on releases/ and read, create and replace on usage/ only. Keep object versioning off, configure usage/ expiry after two days, and review soft delete and retention separately. Never delete today's counter to change releases. After review, pass --bucket NAME --approved-sha256 DIGEST to the staging command. Build and validate on the same Python and zlib versions because staging compares the complete canonical gzip bytes. The uploader verifies project and privacy settings, validates the projections again and refuses to overwrite.
 
 ## Access
 

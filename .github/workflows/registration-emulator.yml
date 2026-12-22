@@ -1,0 +1,31 @@
+name: Private registration test
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/registration-emulator.yml"
+      - "lib/__tests__/registration-emulator.test.ts"
+      - "lib/identity-toolkit.ts"
+      - "lib/user-session.ts"
+      - "app/api/auth/email-link/**"
+permissions:
+  contents: read
+jobs:
+  email-link:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Exercise both registrations with a disposable local Firebase project
+        env:
+          JFK_FIREBASE_PROJECT_ID: demo-jfk-archive
+          FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+        run: |
+          echo '{"emulators":{"auth":{"host":"127.0.0.1","port":9099},"ui":{"enabled":false}}}' > "$RUNNER_TEMP/firebase.json"
+          npx --yes firebase-tools@14.22.0 emulators:exec --project demo-jfk-archive --config "$RUNNER_TEMP/firebase.json" --only auth 'node_modules/.bin/vitest run lib/__tests__/registration-emulator.test.ts --reporter=verbose'

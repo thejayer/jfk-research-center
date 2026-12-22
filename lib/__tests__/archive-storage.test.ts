@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { reserve, sha } from "../agent-archive";
 import { archiveStorage } from "../archive-storage";
 
 vi.mock("google-auth-library", () => ({
@@ -47,7 +48,7 @@ it("rejects a stale generation and truncated content", async () => {
     .mockResolvedValueOnce(new Response(null, { status: 412 }))
     .mockResolvedValueOnce(Response.json(meta))
     .mockResolvedValueOnce(new Response("{"));
-  await expect(store.read(key, 2)).rejects.toThrow("object unavailable");
+  await expect(store.read("releases/pinned", 2)).rejects.toThrow("object unavailable");
   await expect(store.read(key, 2)).rejects.toThrow("size mismatch");
 });
 
@@ -60,4 +61,19 @@ it("restricts writes to counters and retries only precondition conflicts", async
   expect(http).toHaveBeenCalledWith(expect.stringContaining("ifGenerationMatch=0"),
     expect.objectContaining({ method: "POST", body: "{}" }));
   await expect(store.replace(key, "1", "{}")).rejects.toThrow("reservation unavailable");
+});
+
+it("reserves once against refreshed usage after a concurrent update", async () => {
+  const earlier = sha("first");
+  const later = sha("second");
+  const ledger = JSON.stringify({ [earlier]: 512 });
+  http.mockResolvedValueOnce(Response.json({ generation: "1", size: "2" }))
+    .mockResolvedValueOnce(new Response(null, { status: 412 }))
+    .mockResolvedValueOnce(Response.json({ generation: "2", size: String(ledger.length) }))
+    .mockResolvedValueOnce(new Response(ledger))
+    .mockResolvedValueOnce(new Response(null));
+  expect(await reserve(store, later, 128, new Date("2026-12-21"))).toBe(true);
+  expect(http).toHaveBeenCalledTimes(5);
+  expect(http).toHaveBeenLastCalledWith(expect.stringContaining("ifGenerationMatch=2"),
+    expect.objectContaining({ method: "POST", body: JSON.stringify({ [earlier]: 512, [later]: 128 }) }));
 });
