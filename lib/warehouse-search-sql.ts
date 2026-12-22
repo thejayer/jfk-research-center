@@ -427,7 +427,13 @@ export function buildMentionPassagesSql(
            AND ${sqlDocumentIdInList("document_id", documentIds)}
            AND NOT EXISTS (
              SELECT 1 FROM UNNEST(@tokens) AS wanted
-             WHERE wanted NOT IN UNNEST(REGEXP_EXTRACT_ALL(LOWER(chunk_text), r'[a-z0-9]{3,}|\\b(?:ce|cd|wc|dp)\\b'))
+             WHERE wanted NOT IN UNNEST(ARRAY_CONCAT(
+               REGEXP_EXTRACT_ALL(LOWER(chunk_text), r'[a-z0-9]{3,}'),
+               ARRAY(
+                 SELECT REGEXP_REPLACE(m, r'[\\s.-]+', '')
+                 FROM UNNEST(REGEXP_EXTRACT_ALL(LOWER(chunk_text), r'\\b(?:ce|cd|wc|dp)[\\s.-]+[0-9]{1,5}\\b')) AS m
+               )
+             ))
            )
        QUALIFY ROW_NUMBER() OVER (
          PARTITION BY document_id ORDER BY chunk_order, chunk_id
@@ -653,6 +659,7 @@ export function buildTitleSearchSql(
   limit: number,
   offset: number,
   selection: TitleSearchSelection = {},
+  sort: SearchSort = "relevance",
 ): string {
   // Same key as normalizeTitleQuery: no whitespace before a colon, other
   // whitespace runs collapsed, lowercase.
@@ -663,6 +670,12 @@ export function buildTitleSearchSql(
                   WHEN STARTS_WITH(${normalizedTitle}, @titleNorm) THEN 1
                   ELSE 2
                 END`;
+  const orderBy =
+    sort === "oldest"
+      ? `${cleanStartDate} ASC NULLS LAST, ${titleRank} ASC, r.document_id ASC`
+      : sort === "newest"
+        ? `${cleanStartDate} DESC NULLS LAST, ${titleRank} ASC, r.document_id ASC`
+        : `${titleRank} ASC, ${cleanStartDate} DESC NULLS LAST, r.document_id ASC`;
   const agencySelected = selection.agencies ? "r.agency IN UNNEST(@agencies)" : "TRUE";
   const yearParts = [
     selection.yearFrom ? `EXTRACT(YEAR FROM ${cleanStartDate}) >= @yearFrom` : "",
@@ -685,7 +698,7 @@ export function buildTitleSearchSql(
               ARRAY_AGG(
                 IF(${bothSelected}, STRUCT(${fields.join(", ")}, ${titleRank} AS title_rank), NULL)
                 IGNORE NULLS
-                ORDER BY ${titleRank} ASC, ${cleanStartDate} DESC NULLS LAST, r.document_id ASC
+                ORDER BY ${orderBy}
                 LIMIT ${rowCap}
               ) AS page_rows
          FROM ${recordsTable(tables)} r

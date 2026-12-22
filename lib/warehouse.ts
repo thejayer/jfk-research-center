@@ -77,6 +77,7 @@ import type {
   SearchResponse,
   SearchResult,
   SearchFilterInput,
+  SearchSort,
   SearchFilters as SearchFacetData,
   TopicCard,
   TopicDetail,
@@ -2344,8 +2345,7 @@ type WarehouseSearchInput = {
 export async function fetchSearch(
   input: WarehouseSearchInput,
 ): Promise<SearchResponse> {
-  const effectiveSort = input.filters?.sort ?? input.filters?.phrase?.sort ?? "relevance";
-  const route = effectiveSort === "relevance" ? searchRoute(input) : "default";
+  const route = searchRoute(input);
   return withSearchCache(
     searchCacheKey({ ...input, route }),
     () => fetchSearchUncached(input),
@@ -2402,13 +2402,9 @@ async function fetchSearchUncached({
       offset,
     });
     if (identifierResult.total > 0) return identifierResult;
-  } else if (
-    !phrase &&
-    effectiveSort === "relevance" &&
-    searchRoute({ query: qNorm, mode }) === "title"
-  ) {
+  } else if (!phrase && searchRoute({ query: qNorm, mode }) === "title") {
     // Title-shaped queries are mostly crawlers copying exact titles, so a miss
-    // stays on this path.
+    // and chronological sorts stay on this single bounded path.
     return fetchTitleSearch({ query: qNorm, filters, limit, offset });
   }
   const params: Record<string, unknown> = { qNorm };
@@ -2800,6 +2796,7 @@ async function fetchTitleSearch({
     where.push(unionSql ? `r.document_id IN (${unionSql})` : "FALSE");
   }
 
+  const sort = filters.sort ?? "relevance";
   const groups = await query<TitleSearchGroup>(
     buildTitleSearchSql(
       WAREHOUSE_TABLES,
@@ -2811,6 +2808,7 @@ async function fetchTitleSearch({
         yearFrom: "yearFrom" in params,
         yearTo: "yearTo" in params,
       },
+      sort,
     ),
     params,
   );
@@ -2851,7 +2849,7 @@ async function fetchTitleSearch({
     ? []
     : groups
       .flatMap((group) => group.page_rows ?? [])
-      .sort(compareTitleSearchRows)
+      .sort((a, b) => compareTitleSearchRows(a, b, sort))
       .slice(offset, Math.min(offset + limit, total));
   const results: SearchResult[] = page.map((row) => ({
     kind: "document",
@@ -2900,12 +2898,25 @@ async function fetchTitleSearch({
   };
 }
 
-function compareTitleSearchRows(a: TitleSearchRow, b: TitleSearchRow): number {
+function compareTitleSearchRows(
+  a: TitleSearchRow,
+  b: TitleSearchRow,
+  sort: SearchSort = "relevance",
+): number {
   const rankA = Number(a.title_rank), rankB = Number(b.title_rank);
-  if (rankA !== rankB) return rankA - rankB;
   const dateA = readDate(a.start_date) ?? "";
   const dateB = readDate(b.start_date) ?? "";
-  if (dateA !== dateB) return dateA > dateB ? -1 : 1;
+  if (sort === "oldest" || sort === "newest") {
+    if (dateA !== dateB) {
+      if (!dateA) return 1;
+      if (!dateB) return -1;
+      return sort === "oldest" ? (dateA < dateB ? -1 : 1) : (dateA > dateB ? -1 : 1);
+    }
+    if (rankA !== rankB) return rankA - rankB;
+  } else {
+    if (rankA !== rankB) return rankA - rankB;
+    if (dateA !== dateB) return dateA > dateB ? -1 : 1;
+  }
   if (a.document_id === b.document_id) return 0;
   return a.document_id < b.document_id ? -1 : 1;
 }

@@ -77,5 +77,19 @@ describe("search group filters", () => {
         entityLabels: { lho: "Lee Harvey Oswald" },
       }).map((c) => c.slug),
     ).toEqual(["mexico-city"]);
+    expect(
+      filterOpenQuestionsForSearch(questions, {
+        q: "dictabelt",
+        entities: ["oswald"],
+        entityLabels: { oswald: "Lee Harvey Oswald" },
+      }),
+    ).toEqual([]);
+    expect(
+      filterOpenQuestionsForSearch(questions, {
+        q: "embassy",
+        entities: ["oswald"],
+        entityLabels: { oswald: "Lee Harvey Oswald" },
+      }).map((c) => c.slug),
+    ).toEqual(["mexico-city"]);
   });
 });

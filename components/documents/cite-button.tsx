@@ -18,35 +18,58 @@ export function CiteButton({ citations }: { citations: CitationFormats }) {
   const [copyStatus, setCopyStatus] = useState("");
   const lastStatusRef = useRef("");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const copyGenRef = useRef(0);
   const tabRefs = useRef<Partial<Record<Style, HTMLButtonElement | null>>>({});
   const idBase = useId();
 
   useEffect(() => () => {
     if (timerRef.current) clearTimeout(timerRef.current);
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
   }, []);
 
   const current = citations[style];
   const activeTabId = `${idBase}-tab-${style}`;
   const panelId = `${idBase}-panel`;
 
+  const clearStatus = () => {
+    copyGenRef.current += 1;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    setCopyStatus("");
+  };
+
   const announce = (message: string) => {
     if (timerRef.current) clearTimeout(timerRef.current);
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     const next = message === lastStatusRef.current ? `${message}\u00A0` : message;
     lastStatusRef.current = next;
     setCopyStatus("");
-    requestAnimationFrame(() => setCopyStatus(next));
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      setCopyStatus(next);
+    });
     timerRef.current = setTimeout(() => {
       setCopyStatus("");
     }, 2000);
   };
 
   const onCopy = async () => {
+    const gen = ++copyGenRef.current;
     try {
       await navigator.clipboard.writeText(current);
-      announce("Copied");
+      if (gen === copyGenRef.current) announce("Copied");
     } catch {
-      announce("Copy failed");
+      if (gen === copyGenRef.current) announce("Copy failed");
     }
+  };
+
+  const selectStyle = (nextStyle: Style) => {
+    clearStatus();
+    setStyle(nextStyle);
   };
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -57,8 +80,9 @@ export function CiteButton({ citations }: { citations: CitationFormats }) {
     else if (event.key === "End") nextIndex = STYLES.length - 1;
     if (nextIndex === -1) return;
     event.preventDefault();
+    event.stopPropagation();
     const nextStyle = STYLES[nextIndex]!.key;
-    setStyle(nextStyle);
+    selectStyle(nextStyle);
     tabRefs.current[nextStyle]?.focus();
   };
 
@@ -122,8 +146,9 @@ export function CiteButton({ citations }: { citations: CitationFormats }) {
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  aria-controls={panelId}
                   tabIndex={active ? 0 : -1}
-                  onClick={() => setStyle(s.key)}
+                  onClick={() => selectStyle(s.key)}
                   onKeyDown={(event) => onTabKeyDown(event, index)}
                   style={{
                     flex: "none",
@@ -148,7 +173,6 @@ export function CiteButton({ citations }: { citations: CitationFormats }) {
             id={panelId}
             role="tabpanel"
             aria-labelledby={activeTabId}
-            tabIndex={style === "bibtex" ? 0 : undefined}
           >
             {style === "bibtex" ? (
               <pre

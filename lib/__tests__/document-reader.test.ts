@@ -449,5 +449,7 @@ describe("normalizeWithholdingStatus", () => {
     expect(normalizeWithholdingStatus("   ")).toBeNull();
     expect(normalizeWithholdingStatus(null)).toBeNull();
     expect(normalizeWithholdingStatus("Pending review")).toBe("Pending review");
+    expect(normalizeWithholdingStatus("constructor")).toBe("constructor");
+    expect(normalizeWithholdingStatus("__proto__")).toBe("__proto__");
   });
 });

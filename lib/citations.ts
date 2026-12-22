@@ -1,4 +1,5 @@
 import { identifierLabel, recordIdentifier } from "./record-identifier";
+import { normalizeHttpUrl } from "./safe-url";
 /**
  * Citation formatter for archival records. Generates Bluebook, Chicago, and
  * APA formats from document metadata. Used by the Cite button on document
@@ -176,7 +177,10 @@ function escapeBibtex(value: string): string {
 }
 
 function sanitizeBibtexUrl(url: string): string {
-  return url.replace(/[{}\r\n]+/g, "").trim();
+  const normalized = normalizeHttpUrl(url);
+  if (!normalized) return "";
+  // Preserve `%` for standard percent-encoded URLs inside \url{...}/biblatex.
+  return normalized.replace(/[\\{}\r\n]+/g, "").trim();
 }
 
 function stripTrailingSlash(s: string): string {

@@ -62,6 +62,11 @@ describe("search facet count contract", () => {
       "FBI",
       "Missing",
     ]);
+    expect(rankedFacetValues({ CIA: 4 }, ["toString", "__proto__"])).toEqual([
+      "CIA",
+      "__proto__",
+      "toString",
+    ]);
   });
 
   it("uses one stable inclusive event-date range", () => {

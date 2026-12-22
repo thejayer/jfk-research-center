@@ -95,10 +95,11 @@ export function rankedFacetValues(
         .map(([value]) => value),
       ...selected,
     ]),
-  ).sort(
-    (a, b) =>
-      (counts[b] ?? 0) - (counts[a] ?? 0) || a.localeCompare(b),
-  );
+  ).sort((a, b) => {
+    const countA = Object.hasOwn(counts, a) ? counts[a]! : 0;
+    const countB = Object.hasOwn(counts, b) ? counts[b]! : 0;
+    return countB - countA || a.localeCompare(b);
+  });
 }
 
 export function denseSearchFacetYears(): string[] {

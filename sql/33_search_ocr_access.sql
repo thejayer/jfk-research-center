@@ -23,10 +23,13 @@
 --   - CREATE OR REPLACE so a warehouse rebuild refreshes tokens after
 --     new OCR lands. Cheap relative to a LIKE scan on every search.
 --   - Token regex must stay in lockstep with lib/search-tokens.ts:
---     lowercase [a-z0-9]{3,}. Short archival prefixes (ce/cd/wc/dp) use
---     compound-token fallback (e.g. "CD 1" -> "cd1") and passage-level
---     verification in lib/search-tokens.ts / buildMentionPassagesSql so
---     live INTERSECT DISTINCT never returns zero rows on 3+-char tables.
+--     lowercase [a-z0-9]{3,} only. Because this table has no bare 2-char
+--     or separated compound tokens, fallback compound lookups (e.g.
+--     "CD 1" -> "cd1") match contiguous OCR strings ("CD1") only, while
+--     separated archival references ("CE 399", "CD 1 Oswald") are verified
+--     on passages after candidate retrieval (so CE 399 mention totals and
+--     facets reflect the "399" candidate set, degrading non-matching rows
+--     to documentOnly).
 
 create or replace table `jfk-vault.jfk_curated.search_ocr_document_tokens`
 cluster by token

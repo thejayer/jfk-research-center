@@ -77,12 +77,6 @@ export default async function SearchPage({
     Boolean(trimmedQuery) || hasSelectedFilters(filters);
   const mediaIndexPromise = fetchMediaIndex().catch(() => ({ assets: [] }));
   const manifestPromise = fetchCorpusManifest();
-  const timelinePromise = hasSearchCriteria
-    ? fetchCaseTimeline().catch(() => null)
-    : Promise.resolve(null);
-  const openQuestionsPromise = hasSearchCriteria
-    ? fetchOpenQuestionsIndex().catch(() => null)
-    : Promise.resolve(null);
   let response: SearchResponse | null = null;
   try {
     response = await fetchSearch(q, effectiveMode, filters, offset);
@@ -106,6 +100,14 @@ export default async function SearchPage({
       </div>
     );
   }
+  const timelinePromise =
+    hasSearchCriteria && group === "timeline"
+      ? fetchCaseTimeline().catch(() => null)
+      : Promise.resolve(null);
+  const openQuestionsPromise =
+    hasSearchCriteria && group === "questions"
+      ? fetchOpenQuestionsIndex().catch(() => null)
+      : Promise.resolve(null);
   const [manifest, mediaIndex, timelineIndex, openQuestionsIndex] = await Promise.all([
     manifestPromise,
     mediaIndexPromise,
@@ -136,11 +138,15 @@ export default async function SearchPage({
         entityLabels: response.filters.entityLabels,
       })
     : [];
+  const timelineUnavailable =
+    hasSearchCriteria && group === "timeline" && timelineIndex === null;
+  const questionsUnavailable =
+    hasSearchCriteria && group === "questions" && openQuestionsIndex === null;
   const groupCounts = buildSearchGroupCounts(
     response,
     mediaResults.length,
-    timelineResults.length,
-    questionResults.length,
+    timelineIndex ? timelineResults.length : undefined,
+    openQuestionsIndex ? questionResults.length : undefined,
   );
 
   return (
@@ -258,7 +264,9 @@ export default async function SearchPage({
                   searchFilters={response.filters}
                   mediaResults={mediaResults}
                   timelineResults={timelineResults}
+                  timelineUnavailable={timelineUnavailable}
                   questionResults={questionResults}
+                  questionsUnavailable={questionsUnavailable}
                   semanticDisabled={semanticDisabled}
                 />
               ) : response.total === 0 ? (
@@ -358,8 +366,8 @@ function buildSearchTriage(
 function buildSearchGroupCounts(
   response: import("@/lib/api-types").SearchResponse,
   mediaCount: number,
-  timelineCount: number,
-  questionsCount: number,
+  timelineCount?: number,
+  questionsCount?: number,
 ) {
   return {
     results: response.total,
@@ -511,13 +519,13 @@ function SearchGroupTabs({
       value: "timeline",
       label: "Timeline",
       count: counts.timeline,
-      detail: "Chronology events matching this search",
+      detail: "Chronology filtered by query, entities, topics, and years",
     },
     {
       value: "questions",
       label: "Questions",
       count: counts.questions,
-      detail: "Open-question dossiers matching this search",
+      detail: "Open-question dossiers filtered by query, topics, and entities",
     },
   ];
 
@@ -564,7 +572,9 @@ function SearchGroupedPanel({
   searchFilters,
   mediaResults,
   timelineResults,
+  timelineUnavailable,
   questionResults,
+  questionsUnavailable,
   semanticDisabled,
 }: {
   q: string;
@@ -574,7 +584,9 @@ function SearchGroupedPanel({
   searchFilters: import("@/lib/api-types").SearchFilters;
   mediaResults: MediaAsset[];
   timelineResults: CaseTimelineEvent[];
+  timelineUnavailable: boolean;
   questionResults: OpenQuestionsTopicCard[];
+  questionsUnavailable: boolean;
   semanticDisabled: boolean;
 }) {
   if (group === "entities") {
@@ -628,6 +640,7 @@ function SearchGroupedPanel({
         events={timelineResults}
         mode={mode}
         filters={filters}
+        unavailable={timelineUnavailable}
       />
     );
   }
@@ -636,6 +649,8 @@ function SearchGroupedPanel({
     <QuestionsGroupPanel
       q={q}
       items={questionResults}
+      filters={filters}
+      unavailable={questionsUnavailable}
       semanticDisabled={semanticDisabled}
     />
   );
@@ -646,14 +661,26 @@ function TimelineGroupPanel({
   events,
   mode,
   filters,
+  unavailable,
 }: {
   q: string;
   events: CaseTimelineEvent[];
   mode: import("@/lib/search").SearchMode;
   filters: import("@/lib/search").ParsedSearch["filters"];
+  unavailable: boolean;
 }) {
   const query = q.trim();
   const visible = events.slice(0, 24);
+  const hasChronologyFilters =
+    filters.entity.length > 0 ||
+    filters.topic.length > 0 ||
+    filters.yearFrom !== null ||
+    filters.yearTo !== null;
+  const hasUnsupportedFilters =
+    filters.agency.length > 0 ||
+    filters.releaseSet.length > 0 ||
+    filters.documentType.length > 0 ||
+    filters.confidence.length > 0;
   return (
     <section
       aria-label="Timeline search results"
@@ -666,7 +693,9 @@ function TimelineGroupPanel({
         <h2 className={styles.panelTitle} style={{ marginBottom: 0 }}>
           {query
             ? `Timeline events matching ${query}`
-            : "Timeline events matching active filters"}
+            : hasChronologyFilters
+              ? "Timeline events matching chronology filters"
+              : "Curated case timeline events"}
         </h2>
         <Link
           prefetch={false}
@@ -676,10 +705,19 @@ function TimelineGroupPanel({
           Open full timeline
         </Link>
       </div>
-      {visible.length === 0 ? (
+      {hasUnsupportedFilters && (
+        <p className="muted" style={{ margin: "0 0 12px", fontSize: "0.86rem", lineHeight: 1.5 }}>
+          Agency, release set, document type, and confidence filters apply to archival records only and do not filter timeline events.
+        </p>
+      )}
+      {unavailable ? (
+        <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+          Timeline events are temporarily unavailable.
+        </p>
+      ) : visible.length === 0 ? (
         <div style={{ display: "grid", gap: 12 }}>
           <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
-            No timeline events matched this query and active filters.
+            No timeline events matched this query and chronology filters.
           </p>
           <div className={styles.routeGrid}>
             <Link prefetch={false} href="/timeline?view=list" className={styles.routeCard}>
@@ -741,13 +779,26 @@ function TimelineGroupPanel({
 function QuestionsGroupPanel({
   q,
   items,
+  filters,
+  unavailable,
   semanticDisabled,
 }: {
   q: string;
   items: OpenQuestionsTopicCard[];
+  filters: import("@/lib/search").ParsedSearch["filters"];
+  unavailable: boolean;
   semanticDisabled: boolean;
 }) {
   const query = q.trim();
+  const hasDossierFilters =
+    filters.topic.length > 0 || filters.entity.length > 0;
+  const hasUnsupportedFilters =
+    filters.agency.length > 0 ||
+    filters.releaseSet.length > 0 ||
+    filters.documentType.length > 0 ||
+    filters.confidence.length > 0 ||
+    filters.yearFrom !== null ||
+    filters.yearTo !== null;
   return (
     <section
       aria-label="Open questions search results"
@@ -760,7 +811,9 @@ function QuestionsGroupPanel({
         <h2 className={styles.panelTitle} style={{ marginBottom: 0 }}>
           {query
             ? `Open-question dossiers matching ${query}`
-            : "Open-question dossiers matching active filters"}
+            : hasDossierFilters
+              ? "Open-question dossiers matching topic and entity filters"
+              : "Curated open-question dossiers"}
         </h2>
         <Link
           prefetch={false}
@@ -770,7 +823,16 @@ function QuestionsGroupPanel({
           Browse all open questions
         </Link>
       </div>
-      {items.length === 0 ? (
+      {hasUnsupportedFilters && (
+        <p className="muted" style={{ margin: "0 0 12px", fontSize: "0.86rem", lineHeight: 1.5 }}>
+          Agency, year, release set, document type, and confidence filters apply to archival records only and do not filter open-question dossiers.
+        </p>
+      )}
+      {unavailable ? (
+        <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+          Open-question dossiers are temporarily unavailable.
+        </p>
+      ) : items.length === 0 ? (
         <div style={{ display: "grid", gap: 12 }}>
           <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
             No open-question dossiers matched this search.

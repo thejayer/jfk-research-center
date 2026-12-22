@@ -117,5 +117,18 @@ describe("formatCitation", () => {
     expect(report.bibtex).toContain("@techreport{jfk_ps-church-book-v_nd,");
     expect(report.bibtex).toContain("institution = {Senate}");
     expect(report.bibtex).not.toMatch(/NAID|National Archives/);
+
+    const unsafe = formatCitation({
+      ...baseDoc,
+      sourceUrl: "javascript:alert(1)",
+    });
+    expect(unsafe.bibtex).not.toContain("url =");
+
+    const encoded = formatCitation({
+      ...baseDoc,
+      sourceUrl: "https://example.org/file%20name\\test",
+    });
+    expect(encoded.bibtex).toContain("url = {https://example.org/file%20name");
+    expect(encoded.bibtex).not.toContain("\\test");
   });
 });

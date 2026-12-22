@@ -32,12 +32,13 @@ describe("search document types", () => {
     expect(normalizeDocumentType("MAGNETIC TAPE")).toBe("audio");
     expect(normalizeDocumentType("UNKNOWN DOCUMENT TYPE")).toBe("other");
     expect(normalizeDocumentType("   ")).toBeNull();
+    expect(normalizeDocumentType("\t\n\u00a0")).toBeNull();
     expect(normalizeDocumentType(null)).toBeNull();
   });
 
   it("generates lockstep SQL CASE expression covering every non-other bucket", () => {
     const sql = normalizedDocumentTypeSql("r.document_type");
-    expect(sql).toContain("STRPOS(LOWER(TRIM(r.document_type)),");
+    expect(sql).toContain("STRPOS(LOWER(TRIM(r.document_type, ' \\t\\r\\n\\v\\f\\u00a0')),");
     expect(sql).not.toMatch(/REGEXP_/i);
     for (const bucket of Object.keys(DOCUMENT_TYPE_LABELS)) {
       if (bucket === "other") expect(sql).toContain("ELSE 'other'");

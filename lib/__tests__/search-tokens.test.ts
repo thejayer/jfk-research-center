@@ -54,10 +54,18 @@ describe("OCR lookup tokens", () => {
     expect(ocrLookupTokens("DP 03")).toEqual(["dp03"]);
   });
 
-  it("enforces short archival prefixes during mention passage verification", () => {
-    expect(passageMatchTokens("CE 399")).toEqual(["ce", "399"]);
+  it("enforces normalized archival compounds during mention passage verification without dropping lookup tokens", () => {
+    expect(passageMatchTokens("CE 399")).toEqual(["ce399"]);
+    expect(passageMatchTokens("CE 399 Oswald")).toEqual(["oswald", "ce399"]);
+    expect(passageMatchTokens("CE 399 and 399 Elm")).toEqual(["399", "elm", "ce399"]);
+    expect(passageMatchTokens("CD 1 Oswald")).toEqual(["oswald", "cd1"]);
     expect(passageMatchTokens("Oswald Ruby")).toEqual(["oswald", "ruby"]);
     expect(passageMatchTokens("CD 1")).toEqual(["cd1"]);
+    const longQuery = "CD 1 alpha beta gamma delta epsilon zeta eta theta iota";
+    const lookup = ocrLookupTokens(longQuery);
+    const passage = passageMatchTokens(longQuery);
+    expect(lookup).toEqual(["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta"]);
+    expect(passage).toEqual([...lookup, "cd1"]);
   });
 
   it("caps the unique tokens after filtering", () => {

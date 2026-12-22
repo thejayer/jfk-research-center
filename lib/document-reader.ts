@@ -161,7 +161,10 @@ export function normalizeWithholdingStatus(raw: string | null | undefined): stri
   if (!trimmed) return null;
   if (/^\d+$/.test(trimmed)) return null;
   if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(trimmed)) return null;
-  return WITHHOLDING_STATUS_LABELS[trimmed.toLowerCase()] ?? trimmed;
+  const key = trimmed.toLowerCase();
+  return Object.hasOwn(WITHHOLDING_STATUS_LABELS, key)
+    ? WITHHOLDING_STATUS_LABELS[key]!
+    : trimmed;
 }
 
 export function formatOcrReaderStatus(input: {

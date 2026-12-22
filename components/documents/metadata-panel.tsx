@@ -26,7 +26,7 @@ export function MetadataPanel({ doc }: { doc: DocumentDetail }) {
     [
       "Pages released",
       doc.pagesReleased != null && doc.pagesReleased >= 0
-        ? doc.pageCount != null && doc.pageCount > 0 && doc.pagesReleased !== doc.pageCount
+        ? doc.pageCount != null && doc.pageCount > 0 && doc.pagesReleased < doc.pageCount
           ? `${formatNumber(doc.pagesReleased)} of ${formatNumber(doc.pageCount)}`
           : formatNumber(doc.pagesReleased)
         : null,

@@ -85,7 +85,9 @@ export function normalizeDocumentType(raw: string | null | undefined): string | 
 }
 
 export function normalizedDocumentTypeSql(column: string): string {
-  const lowered = `LOWER(TRIM(${column}))`;
+  const trimChars = "' \\t\\r\\n\\v\\f\\u00a0'";
+  const trimmed = `TRIM(${column}, ${trimChars})`;
+  const lowered = `LOWER(${trimmed})`;
   const clauses = DOCUMENT_TYPE_RULES.map((rule) => {
     const cond = rule.terms
       .map((term) => `STRPOS(${lowered}, '${term}') > 0`)
@@ -93,7 +95,7 @@ export function normalizedDocumentTypeSql(column: string): string {
     return `WHEN ${cond} THEN '${rule.bucket}'`;
   });
   return `CASE
-    WHEN ${column} IS NULL OR TRIM(${column}) = '' THEN CAST(NULL AS STRING)
+    WHEN ${column} IS NULL OR ${trimmed} = '' THEN CAST(NULL AS STRING)
     ${clauses.join("\n    ")}
     ELSE 'other'
   END`;

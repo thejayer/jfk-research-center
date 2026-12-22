@@ -12,17 +12,23 @@ export function CopyCitationButton({
   const [status, setStatus] = useState("");
   const lastStatusRef = useRef("");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   useEffect(() => () => {
     if (timerRef.current) clearTimeout(timerRef.current);
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
   }, []);
 
   const announce = (message: string) => {
     if (timerRef.current) clearTimeout(timerRef.current);
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     const next = message === lastStatusRef.current ? `${message}\u00A0` : message;
     lastStatusRef.current = next;
     setStatus("");
-    requestAnimationFrame(() => setStatus(next));
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      setStatus(next);
+    });
     timerRef.current = setTimeout(() => setStatus(""), 2000);
   };
 

@@ -99,12 +99,12 @@ export function filterOpenQuestionsForSearch(
     const haystack = [card.title, card.summary, card.slug, card.eyebrow ?? ""]
       .join(" ")
       .toLowerCase();
+    if (entityTerms.length > 0 && !entityTerms.some((term) => haystack.includes(term))) {
+      return false;
+    }
     if (qNorm) {
       if (haystack.includes(qNorm)) return true;
       return tokens.length > 0 && tokens.every((token) => haystack.includes(token));
-    }
-    if (entityTerms.length > 0) {
-      return entityTerms.some((term) => haystack.includes(term));
     }
     return true;
   });

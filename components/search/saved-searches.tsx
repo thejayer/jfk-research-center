@@ -46,6 +46,8 @@ export function SavedSearches() {
       "yearTo",
       "entity",
       "topic",
+      "releaseSet",
+      "documentType",
       "confidence",
       "field",
       "sort",
@@ -61,7 +63,7 @@ export function SavedSearches() {
     const q = params.get("q")?.trim();
     if (q) return q;
     const parts: string[] = [];
-    for (const key of ["entity", "topic", "agency", "year"] as const) {
+    for (const key of ["entity", "topic", "agency", "releaseSet", "documentType", "year"] as const) {
       const vs = params.getAll(key);
       if (vs.length) parts.push(vs.join(", "));
     }

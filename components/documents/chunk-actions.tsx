@@ -45,7 +45,11 @@ export function ChunkActions({
   const wrapperRef = useRef<HTMLSpanElement>(null);
   const linkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const citeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastStatusRef = useRef("");
+  const linkRafRef = useRef<number | null>(null);
+  const citeRafRef = useRef<number | null>(null);
+  const lastLinkStatusRef = useRef("");
+  const lastCiteStatusRef = useRef("");
+  const citeCopyGenRef = useRef(0);
   const tabRefs = useRef<Partial<Record<Style, HTMLButtonElement | null>>>({});
   const idBase = useId();
 
@@ -54,6 +58,8 @@ export function ChunkActions({
   useEffect(() => () => {
     if (linkTimerRef.current) clearTimeout(linkTimerRef.current);
     if (citeTimerRef.current) clearTimeout(citeTimerRef.current);
+    if (linkRafRef.current !== null) cancelAnimationFrame(linkRafRef.current);
+    if (citeRafRef.current !== null) cancelAnimationFrame(citeRafRef.current);
   }, []);
 
   useEffect(() => {
@@ -79,14 +85,30 @@ export function ChunkActions({
   const announce = (
     setter: (value: string) => void,
     timerRef: MutableRefObject<ReturnType<typeof setTimeout> | null>,
+    rafRef: MutableRefObject<number | null>,
+    lastRef: MutableRefObject<string>,
     message: string,
   ) => {
     if (timerRef.current) clearTimeout(timerRef.current);
-    const next = message === lastStatusRef.current ? `${message}\u00A0` : message;
-    lastStatusRef.current = next;
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    const next = message === lastRef.current ? `${message}\u00A0` : message;
+    lastRef.current = next;
     setter("");
-    requestAnimationFrame(() => setter(next));
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      setter(next);
+    });
     timerRef.current = setTimeout(() => setter(""), 2000);
+  };
+
+  const clearCiteStatus = () => {
+    citeCopyGenRef.current += 1;
+    if (citeTimerRef.current) clearTimeout(citeTimerRef.current);
+    if (citeRafRef.current !== null) {
+      cancelAnimationFrame(citeRafRef.current);
+      citeRafRef.current = null;
+    }
+    setCiteStatus("");
   };
 
   const onCopyLink = async () => {
@@ -97,22 +119,33 @@ export function ChunkActions({
     try {
       setManual("");
       await navigator.clipboard.writeText(href);
-      announce(setLinkStatus, linkTimerRef, "Copied");
+      announce(setLinkStatus, linkTimerRef, linkRafRef, lastLinkStatusRef, "Copied");
     } catch {
       setManual(href);
-      announce(setLinkStatus, linkTimerRef, "Copy failed");
+      announce(setLinkStatus, linkTimerRef, linkRafRef, lastLinkStatusRef, "Copy failed");
     }
   };
 
   const onCopyCite = async () => {
+    const gen = ++citeCopyGenRef.current;
     try {
       setManual("");
       await navigator.clipboard.writeText(citations[style]);
-      announce(setCiteStatus, citeTimerRef, "Copied");
+      if (gen === citeCopyGenRef.current) {
+        announce(setCiteStatus, citeTimerRef, citeRafRef, lastCiteStatusRef, "Copied");
+      }
     } catch {
-      setManual(citations[style]);
-      announce(setCiteStatus, citeTimerRef, "Copy failed");
+      if (gen === citeCopyGenRef.current) {
+        setManual(citations[style]);
+        announce(setCiteStatus, citeTimerRef, citeRafRef, lastCiteStatusRef, "Copy failed");
+      }
     }
+  };
+
+  const selectStyle = (nextStyle: Style) => {
+    setManual("");
+    clearCiteStatus();
+    setStyle(nextStyle);
   };
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -123,14 +156,14 @@ export function ChunkActions({
     else if (event.key === "End") nextIndex = STYLES.length - 1;
     if (nextIndex === -1) return;
     event.preventDefault();
+    event.stopPropagation();
     const nextStyle = STYLES[nextIndex]!.key;
-    setManual("");
-    setCiteStatus("");
-    setStyle(nextStyle);
+    selectStyle(nextStyle);
     tabRefs.current[nextStyle]?.focus();
   };
 
   const activeTabId = `${idBase}-tab-${style}`;
+  const panelId = `${idBase}-panel`;
 
   return (
     <span ref={wrapperRef} className="chunk-actions" style={{ opacity: 1, flexWrap: "wrap", maxWidth: "100%" }}>
@@ -201,8 +234,9 @@ export function ChunkActions({
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  aria-controls={panelId}
                   tabIndex={active ? 0 : -1}
-                  onClick={() => { setManual(""); setCiteStatus(""); setStyle(s.key); }}
+                  onClick={() => selectStyle(s.key)}
                   onKeyDown={(event) => onTabKeyDown(event, index)}
                   style={{
                     flex: "none",
@@ -224,9 +258,9 @@ export function ChunkActions({
             })}
           </span>
           <span
+            id={panelId}
             role="tabpanel"
             aria-labelledby={activeTabId}
-            tabIndex={style === "bibtex" ? 0 : undefined}
             style={{ display: "block", marginBottom: 8 }}
           >
             {style === "bibtex" ? (

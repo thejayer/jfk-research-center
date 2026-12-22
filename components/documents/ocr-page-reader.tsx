@@ -192,6 +192,8 @@ export function OcrPageReader({
       return el.isContentEditable;
     }
     function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented) return;
+      if (event.target instanceof Element && event.target.closest('[role="tablist"]')) return;
       if (isTyping(event.target) || event.shiftKey || !window.getSelection()?.isCollapsed) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;

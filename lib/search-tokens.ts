@@ -22,14 +22,6 @@ export const OCR_LOOKUP_STOPWORDS: ReadonlySet<string> = new Set([
   "can", "did", "does", "all", "any", "our", "out", "per", "via",
 ]);
 
-export const ARCHIVAL_PREFIX_TOKENS: ReadonlySet<string> = new Set([
-  "ce",
-  "cd",
-  "wc",
-  "dp",
-]);
-
-const ARCHIVAL_PREFIX_PATTERN = /\b(?:ce|cd|wc|dp)\b/gi;
 const ARCHIVAL_COMPOUND_PATTERN = /\b(ce|cd|wc|dp)[\s.-]+([0-9]{1,5})\b/gi;
 
 function searchTokenMatches(query: string): string[] {
@@ -44,7 +36,8 @@ export function extractSearchTokens(query: string): string[] {
 /**
  * Joins short archival prefixes with their exhibit/document numbers
  * ("CD 1" -> "cd1", "DP-03" -> "dp03") so live 3+-char token tables
- * can still match when no standard 3+ char token exists.
+ * can match contiguous OCR forms (e.g. "CD1") when no standard 3+ char
+ * token exists, and passage verification can enforce exact exhibit refs.
  */
 export function extractArchivalCompoundTokens(query: string): string[] {
   const out: string[] = [];
@@ -66,23 +59,22 @@ export function ocrLookupTokens(query: string): string[] {
 }
 
 /**
- * Tokens verified on individual mention passages. Includes standalone
- * 2-char archival prefixes alongside 3+ char terms ("CE 399" -> ["ce", "399"])
- * without breaking INTERSECT DISTINCT against the live 3+-char token table.
+ * Tokens verified on individual mention passages. Preserves non-compound
+ * tokens selected by ocrLookupTokens first, then appends normalized archival
+ * compound references ("CE 399" -> ["ce399"], "CE 399 and 399 Elm" ->
+ * ["399", "elm", "ce399"], "CD 1 Oswald" -> ["oswald", "cd1"]) without
+ * breaking live 3+-char INTERSECT DISTINCT or dropping trailing lookup tokens.
  */
 export function passageMatchTokens(query: string): string[] {
-  const standard = searchTokenMatches(query).filter(
-    (token) => !OCR_LOOKUP_STOPWORDS.has(token),
+  const lookup = ocrLookupTokens(query);
+  const compounds = extractArchivalCompoundTokens(query);
+  if (compounds.length === 0) return lookup;
+  const withoutCompounds = new Set(
+    searchTokenMatches(query.replace(ARCHIVAL_COMPOUND_PATTERN, " "))
+      .filter((token) => !OCR_LOOKUP_STOPWORDS.has(token)),
   );
-  if (standard.length > 0) {
-    const prefixes = (query.toLowerCase().match(ARCHIVAL_PREFIX_PATTERN) ?? [])
-      .filter((token) => ARCHIVAL_PREFIX_TOKENS.has(token));
-    return Array.from(new Set([...prefixes, ...standard])).slice(
-      0,
-      SEARCH_TOKEN_MAX_COUNT,
-    );
-  }
-  return extractArchivalCompoundTokens(query);
+  const retained = lookup.filter((token) => withoutCompounds.has(token));
+  return Array.from(new Set([...retained, ...compounds]));
 }
 
 export function ocrTokenParams(tokens: readonly string[]): Record<string, string> {

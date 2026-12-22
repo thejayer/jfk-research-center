@@ -196,7 +196,15 @@ describe("public /api/v1 route enforcement", () => {
     const spec = (await response.json()) as {
       info: { description: string };
       security: unknown;
-      paths: Record<string, { get: { responses: Record<string, unknown> } }>;
+      paths: Record<
+        string,
+        {
+          get: {
+            parameters?: Array<{ name: string }>;
+            responses: Record<string, unknown>;
+          };
+        }
+      >;
     };
 
     expect(spec.info.description).toMatch(/require an API key/i);
@@ -205,6 +213,10 @@ describe("public /api/v1 route enforcement", () => {
     expect(spec.paths["/documents"].get.responses["401"]).toBeDefined();
     expect(spec.paths["/entities"].get.responses["401"]).toBeDefined();
     expect(spec.paths["/timeline"].get.responses["401"]).toBeDefined();
+    const docParams = spec.paths["/documents"].get.parameters?.map((p) => p.name) ?? [];
+    expect(docParams).toContain("releaseSet");
+    expect(docParams).toContain("documentType");
+    expect(docParams).toContain("sort");
   });
 
   it("ignores hostile request origins in OpenAPI and /api/docs", async () => {
