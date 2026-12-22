@@ -4068,8 +4068,8 @@ async function loadCryptonymGlossary(): Promise<CryptonymGlossaryRow[]> {
        FROM \`${PROJECT}.${DATASET_CURATED}.cryptonym_glossary\`
       ORDER BY cryptonym`,
   ).catch((err) => {
-    cryptonymGlossaryCache = null;
     if (isBigQueryNotFound(err)) return [];
+    cryptonymGlossaryCache = null;
     throw err;
   });
   cryptonymGlossaryCache = {

@@ -24,11 +24,14 @@ export function TopicBody({ topic }: { topic: TopicDetail }) {
     );
   }
 
+  const panelId = `${baseId}-panel`;
+
   return (
     <div style={{ maxWidth: "68ch" }}>
       {summary && article && (
         <SplitPill
           baseId={baseId}
+          panelId={panelId}
           mode={mode}
           onChange={setMode}
           labels={{ summary: "Short summary", article: "Long-form analysis" }}
@@ -38,7 +41,7 @@ export function TopicBody({ topic }: { topic: TopicDetail }) {
       {summary && article ? (
         <div
           role="tabpanel"
-          id={`${baseId}-panel-${mode}`}
+          id={panelId}
           aria-labelledby={`${baseId}-tab-${mode}`}
           tabIndex={0}
         >
@@ -55,11 +58,13 @@ export function TopicBody({ topic }: { topic: TopicDetail }) {
 
 function SplitPill({
   baseId,
+  panelId,
   mode,
   onChange,
   labels,
 }: {
   baseId: string;
+  panelId: string;
   mode: "summary" | "article";
   onChange: (m: "summary" | "article") => void;
   labels: { summary: string; article: string };
@@ -108,7 +113,7 @@ function SplitPill({
             type="button"
             role="tab"
             aria-selected={active}
-            aria-controls={`${baseId}-panel-${o}`}
+            aria-controls={panelId}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(o)}
             onKeyDown={(event) => handleKeyDown(event, index)}

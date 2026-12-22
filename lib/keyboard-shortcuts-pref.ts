@@ -4,6 +4,8 @@ export const SHORTCUTS_OPEN_HELP_EVENT = "jfkrc:open-shortcuts-help";
 
 type StorageLike = Pick<Storage, "getItem" | "setItem">;
 
+let memoryDisabled: boolean | null = null;
+
 function getDefaultStorage(): StorageLike | null {
   if (typeof window === "undefined") return null;
   try {
@@ -14,12 +16,19 @@ function getDefaultStorage(): StorageLike | null {
 }
 
 export function readShortcutsDisabled(storage?: StorageLike | null): boolean {
-  const target = storage === undefined ? getDefaultStorage() : storage;
-  if (!target) return false;
+  const useDefault = storage === undefined;
+  const target = useDefault ? getDefaultStorage() : storage;
+  if (!target) return useDefault ? (memoryDisabled ?? false) : false;
   try {
-    return target.getItem(SHORTCUTS_DISABLED_STORAGE_KEY) === "1";
+    const raw = target.getItem(SHORTCUTS_DISABLED_STORAGE_KEY);
+    if (raw === "1" || raw === "0") {
+      const value = raw === "1";
+      if (useDefault) memoryDisabled = value;
+      return value;
+    }
+    return useDefault ? (memoryDisabled ?? false) : false;
   } catch {
-    return false;
+    return useDefault ? (memoryDisabled ?? false) : false;
   }
 }
 
@@ -27,12 +36,14 @@ export function writeShortcutsDisabled(
   disabled: boolean,
   storage?: StorageLike | null,
 ): void {
-  const target = storage === undefined ? getDefaultStorage() : storage;
+  const useDefault = storage === undefined;
+  if (useDefault) memoryDisabled = disabled;
+  const target = useDefault ? getDefaultStorage() : storage;
   if (target) {
     try {
       target.setItem(SHORTCUTS_DISABLED_STORAGE_KEY, disabled ? "1" : "0");
     } catch {
-      // Ignore storage quota or privacy-mode errors; still notify listeners.
+      // Ignore storage quota or privacy-mode errors; memory fallback + event keep listeners synced.
     }
   }
   if (typeof window !== "undefined") {

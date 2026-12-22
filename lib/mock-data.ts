@@ -216,6 +216,38 @@ const ENTITY_TABLE: Record<string, EntityDetail> = {
     documentCount: 84,
     mentionCount: 512,
   },
+  cubela: {
+    slug: "cubela",
+    name: "Rolando Cubela",
+    type: "person",
+    aliases: ["AMLASH", "AMLASH-1", "Rolando Cubela Secades"],
+    born: "1932-01-19",
+    died: "2022-08-23",
+    activeYears: "1959–1966",
+    summary:
+      "Cuban revolutionary figure and CIA contact designated AMLASH-1 in declassified Cuba operations files.",
+    description:
+      "Rolando Cubela was a Cuban official involved in CIA contacts documented under the AMLASH cryptonym series during 1963. Those files were later reviewed by the Church Committee, HSCA, and ARRB.",
+    href: "/entity/cubela",
+    documentCount: 28,
+    mentionCount: 94,
+  },
+  "win-scott": {
+    slug: "win-scott",
+    name: "Winston M. Scott",
+    type: "person",
+    aliases: ["Win Scott", "Winston Mackinley Scott"],
+    born: "1909-03-30",
+    died: "1971-04-26",
+    activeYears: "1956–1969",
+    summary:
+      "CIA Chief of Station in Mexico City from 1956 to 1969, overseeing LIENVOY and LIEMPTY station operations.",
+    description:
+      "Winston Scott directed the CIA's Mexico City station during Lee Harvey Oswald's autumn 1963 visit. His station traffic and later investigative reviews anchor the Mexico City record.",
+    href: "/entity/win-scott",
+    documentCount: 64,
+    mentionCount: 218,
+  },
 };
 
 // ----------------------------------------------------------------------------

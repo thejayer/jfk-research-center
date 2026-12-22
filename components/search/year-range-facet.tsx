@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { SearchFilters as FacetData } from "@/lib/api-types";
@@ -38,12 +38,14 @@ export function YearRangeFacet({
   const [to, setTo] = useState(urlTo);
   const [draftFrom, setDraftFrom] = useState(String(urlFrom));
   const [draftTo, setDraftTo] = useState(String(urlTo));
+  const lastCommittedRef = useRef({ from: urlFrom, to: urlTo });
 
   useEffect(() => {
     setFrom(urlFrom);
     setTo(urlTo);
     setDraftFrom(String(urlFrom));
     setDraftTo(String(urlTo));
+    lastCommittedRef.current = { from: urlFrom, to: urlTo };
   }, [urlFrom, urlTo]);
 
   const isActive = urlFrom !== min || urlTo !== max;
@@ -52,7 +54,13 @@ export function YearRangeFacet({
     (nextFrom: number, nextTo: number) => {
       const lo = clamp(Math.min(nextFrom, nextTo), min, max);
       const hi = clamp(Math.max(nextFrom, nextTo), min, max);
-      if (lo === urlFrom && hi === urlTo) return;
+      if (
+        lo === lastCommittedRef.current.from &&
+        hi === lastCommittedRef.current.to
+      ) {
+        return;
+      }
+      lastCommittedRef.current = { from: lo, to: hi };
       const sp = new URLSearchParams(Array.from(params?.entries() ?? []));
       sp.delete("page");
       if (lo !== min) sp.set("yearFrom", String(lo));
@@ -61,7 +69,7 @@ export function YearRangeFacet({
       else sp.delete("yearTo");
       router.replace(`/search?${sp.toString()}`);
     },
-    [params, router, min, max, urlFrom, urlTo],
+    [params, router, min, max],
   );
 
   const applyDraft = useCallback(
@@ -81,12 +89,13 @@ export function YearRangeFacet({
   );
 
   const clear = useCallback(() => {
+    lastCommittedRef.current = { from: min, to: max };
     const sp = new URLSearchParams(Array.from(params?.entries() ?? []));
     sp.delete("yearFrom");
     sp.delete("yearTo");
     sp.delete("page");
     router.replace(`/search?${sp.toString()}`);
-  }, [params, router]);
+  }, [params, router, min, max]);
 
   const maxCount = useMemo(
     () =>

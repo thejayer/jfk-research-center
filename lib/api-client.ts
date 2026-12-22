@@ -18,6 +18,7 @@ import {
 } from "./cost-request";
 import { ApiRequestError } from "./api-request-error";
 import {
+  warehouseRequestContextForDirectRoute,
   warehouseRequestContextFromHeaders,
   withWarehouseRequestContext,
 } from "./warehouse-request-context";
@@ -123,11 +124,15 @@ async function loadWarehouseDirect<T>(
   route: string,
   loader: () => Promise<T>,
   errorStatus = 500,
+  contextFromHeaders: (
+    incoming: Headers,
+    routeName: string,
+  ) => ReturnType<typeof warehouseRequestContextFromHeaders> = warehouseRequestContextFromHeaders,
 ): Promise<T> {
   try {
     const incomingHeaders = await headers();
     return await withWarehouseRequestContext(
-      warehouseRequestContextFromHeaders(incomingHeaders, route),
+      contextFromHeaders(incomingHeaders, route),
       loader,
     );
   } catch (error) {
@@ -167,8 +172,12 @@ export const fetchCorpusManifest = cache(async (): Promise<CorpusManifest> => {
 
 export const fetchCryptonymGlossary = cache(
   async (): Promise<CryptonymEntry[]> =>
-    loadWarehouseDirect("/api/glossary", "ssr_glossary", () =>
-      fetchWarehouseCryptonymGlossary(),
+    loadWarehouseDirect(
+      "/api/glossary",
+      "ssr_glossary",
+      () => fetchWarehouseCryptonymGlossary(),
+      500,
+      warehouseRequestContextForDirectRoute,
     ),
 );
 

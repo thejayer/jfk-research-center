@@ -85,7 +85,11 @@ const ROUTES = [
     viewports: ["desktop"],
   },
   { name: "research-paths", path: "/research-paths", viewports: ["desktop"] },
-  { name: "evidence-item", path: "/evidence/CE-399", viewports: ["desktop"] },
+  {
+    name: "evidence-item",
+    path: mode === "local-mock" ? "/evidence/ce-399" : "/evidence/CE-399",
+    viewports: ["desktop"],
+  },
 ];
 
 const report = {
@@ -159,14 +163,26 @@ try {
         };
 
         try {
-          await page.goto(scenario.url, {
+          const response = await page.goto(scenario.url, {
             waitUntil: "load",
             timeout: 45_000,
           });
+          const status = response?.status() ?? 0;
           await page
             .locator("main")
             .first()
             .waitFor({ state: "visible", timeout: 15_000 });
+          const headingText = (
+            (await page.locator("main h1").first().textContent()) ?? ""
+          ).trim();
+          const isNotFoundPage = headingText.includes(
+            "The page you requested is not in the archive.",
+          );
+          if (status >= 400 || status === 0 || isNotFoundPage) {
+            throw new Error(
+              `Route returned status=${status}, h1="${headingText.slice(0, 80)}"`,
+            );
+          }
 
           const axeResults = await new AxeBuilder({ page })
             .withTags([
@@ -828,15 +844,37 @@ async function cryptonymPopoverAssertion(page, viewport) {
   const inBounds = Boolean(
     box && box.x >= -1 && box.x + box.width <= viewport.width + 1,
   );
+  // Dismiss via Escape while focus is on an interactive link inside the popover.
+  const glossaryLink = popover.getByRole("link", { name: /View in glossary/i });
+  await glossaryLink.focus(options);
   await page.keyboard.press("Escape");
   await popover.waitFor({ state: "hidden", ...options });
-  const focusReturned = await trigger.evaluate(
+  const focusReturnedEscape = await trigger.evaluate(
+    (el) => document.activeElement === el,
+  );
+  // Reopen via click (wait briefly past auto-open guard if needed) and dismiss via × close button.
+  await trigger.click(options);
+  await popover.waitFor({ state: "visible", ...options });
+  await popover.locator("button.cryptonym-popover-close").click(options);
+  await popover.waitFor({ state: "hidden", ...options });
+  const focusReturnedClose = await trigger.evaluate(
     (el) => document.activeElement === el,
   );
   return {
     name: "cryptonym-popover-region-escape",
-    passed: role === "region" && inBounds && focusReturned,
-    details: { role, box, viewportWidth: viewport.width, inBounds, focusReturned },
+    passed:
+      role === "region" &&
+      inBounds &&
+      focusReturnedEscape &&
+      focusReturnedClose,
+    details: {
+      role,
+      box,
+      viewportWidth: viewport.width,
+      inBounds,
+      focusReturnedEscape,
+      focusReturnedClose,
+    },
   };
 }
 
@@ -845,6 +883,14 @@ async function topicTabsAssertion(page) {
   const tablist = page.getByRole("tablist", { name: "Content depth" });
   const summaryTab = tablist.getByRole("tab", { name: "Short summary" });
   const articleTab = tablist.getByRole("tab", { name: "Long-form analysis" });
+  const allAriaControlsValidBefore = await tablist
+    .getByRole("tab")
+    .evaluateAll((tabs) =>
+      tabs.every((t) => {
+        const id = t.getAttribute("aria-controls");
+        return Boolean(id && document.getElementById(id));
+      }),
+    );
   await summaryTab.focus(options);
   await page.keyboard.press("ArrowRight");
   const selected = (await articleTab.getAttribute("aria-selected")) === "true";
@@ -852,10 +898,28 @@ async function topicTabsAssertion(page) {
   const panelVisible = panelId
     ? await page.locator(`#${panelId}`).isVisible()
     : false;
+  const allAriaControlsValidAfter = await tablist
+    .getByRole("tab")
+    .evaluateAll((tabs) =>
+      tabs.every((t) => {
+        const id = t.getAttribute("aria-controls");
+        return Boolean(id && document.getElementById(id));
+      }),
+    );
   return {
     name: "topic-split-pill-tabs",
-    passed: selected && panelVisible,
-    details: { selected, panelId, panelVisible },
+    passed:
+      selected &&
+      panelVisible &&
+      allAriaControlsValidBefore &&
+      allAriaControlsValidAfter,
+    details: {
+      selected,
+      panelId,
+      panelVisible,
+      allAriaControlsValidBefore,
+      allAriaControlsValidAfter,
+    },
   };
 }
 

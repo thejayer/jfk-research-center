@@ -106,6 +106,7 @@ function CryptonymPopover({
   const closeTimerRef = useRef<number | null>(null);
   const openedAtRef = useRef(0);
   const openRef = useRef(false);
+  const suppressFocusOpenRef = useRef(false);
 
   useEffect(() => {
     openRef.current = open;
@@ -119,6 +120,7 @@ function CryptonymPopover({
   }, []);
 
   const openPopover = useCallback(() => {
+    if (suppressFocusOpenRef.current) return;
     clearCloseTimer();
     if (!openRef.current) {
       openedAtRef.current = Date.now();
@@ -132,6 +134,16 @@ function CryptonymPopover({
     openRef.current = false;
     setOpen(false);
   }, [clearCloseTimer]);
+
+  const closeAndRestoreFocus = useCallback(() => {
+    suppressFocusOpenRef.current = true;
+    closeNow();
+    try {
+      triggerRef.current?.focus();
+    } finally {
+      suppressFocusOpenRef.current = false;
+    }
+  }, [closeNow]);
 
   const scheduleClose = useCallback(() => {
     if (wrapperRef.current?.contains(document.activeElement)) return;
@@ -191,8 +203,7 @@ function CryptonymPopover({
         if (open && e.key === "Escape") {
           e.preventDefault();
           e.stopPropagation();
-          closeNow();
-          triggerRef.current?.focus();
+          closeAndRestoreFocus();
         }
       }}
     >
@@ -232,10 +243,7 @@ function CryptonymPopover({
               type="button"
               className="cryptonym-popover-close"
               aria-label={`Close ${entry.cryptonym} definition`}
-              onClick={() => {
-                closeNow();
-                triggerRef.current?.focus();
-              }}
+              onClick={closeAndRestoreFocus}
             >
               <span aria-hidden="true">×</span>
             </button>

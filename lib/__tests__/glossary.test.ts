@@ -5,7 +5,7 @@ import {
   filterArchivalTerms,
   filterCryptonyms,
 } from "../glossary";
-import { buildCryptonymGlossary } from "../mock-data";
+import { buildCryptonymGlossary, buildEntityResponse } from "../mock-data";
 
 describe("glossary helpers", () => {
   it("resolves known CIA digraph prefixes and ignores unknown ones", () => {
@@ -64,5 +64,14 @@ describe("glossary helpers", () => {
     first[0]!.relatedEntityIds.push("mutated");
     const second = buildCryptonymGlossary();
     expect(second[0]!.relatedEntityIds).not.toContain("mutated");
+  });
+
+  it("ensures every mock cryptonym related entity resolves in mock mode", () => {
+    const ids = new Set(
+      buildCryptonymGlossary().flatMap((entry) => entry.relatedEntityIds),
+    );
+    for (const id of ids) {
+      expect(buildEntityResponse(id), `missing mock entity: ${id}`).not.toBeNull();
+    }
   });
 });
