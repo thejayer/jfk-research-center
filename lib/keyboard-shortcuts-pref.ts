@@ -16,6 +16,10 @@ function getDefaultStorage(): StorageLike | null {
   }
 }
 
+export function resetDefaultStorageUnavailable(): void {
+  defaultStorageUnavailable = false;
+}
+
 export function readShortcutsDisabled(storage?: StorageLike | null): boolean {
   const useDefault = storage === undefined;
   if (useDefault && defaultStorageUnavailable) {

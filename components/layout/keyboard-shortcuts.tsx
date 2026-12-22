@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
   readShortcutsDisabled,
+  resetDefaultStorageUnavailable,
   SHORTCUTS_DISABLED_STORAGE_KEY,
   SHORTCUTS_OPEN_HELP_EVENT,
   SHORTCUTS_PREF_EVENT,
@@ -44,6 +45,7 @@ export function KeyboardShortcuts() {
     };
     const onStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === SHORTCUTS_DISABLED_STORAGE_KEY) {
+        resetDefaultStorageUnavailable();
         sync();
       }
     };

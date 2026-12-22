@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   readShortcutsDisabled,
+  resetDefaultStorageUnavailable,
   SHORTCUTS_DISABLED_STORAGE_KEY,
   writeShortcutsDisabled,
 } from "../keyboard-shortcuts-pref";
@@ -74,6 +75,43 @@ describe("keyboard shortcuts preference", () => {
       data.delete(SHORTCUTS_DISABLED_STORAGE_KEY);
       expect(readShortcutsDisabled()).toBe(false);
     } finally {
+      resetDefaultStorageUnavailable();
+      if (originalWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        (globalThis as { window?: unknown }).window = originalWindow;
+      }
+    }
+  });
+
+  it("re-reads default storage on cross-tab storage event reset after a failed setItem", () => {
+    const originalWindow = (globalThis as { window?: unknown }).window;
+    const data = new Map<string, string>([
+      [SHORTCUTS_DISABLED_STORAGE_KEY, "0"],
+    ]);
+    const fakeWindow = {
+      localStorage: {
+        getItem: (key: string) => data.get(key) ?? null,
+        setItem: () => {
+          throw new Error("quota exceeded");
+        },
+      },
+      dispatchEvent: () => true,
+    };
+    (globalThis as { window?: unknown }).window = fakeWindow;
+    try {
+      writeShortcutsDisabled(true);
+      expect(readShortcutsDisabled()).toBe(true);
+
+      data.clear();
+      // Without a storage event reset, the fallback keeps the in-memory state.
+      expect(readShortcutsDisabled()).toBe(true);
+
+      // A cross-tab storage event clears the unavailable flag and syncs from storage.
+      resetDefaultStorageUnavailable();
+      expect(readShortcutsDisabled()).toBe(false);
+    } finally {
+      resetDefaultStorageUnavailable();
       if (originalWindow === undefined) {
         delete (globalThis as { window?: unknown }).window;
       } else {

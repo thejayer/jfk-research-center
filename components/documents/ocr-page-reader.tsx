@@ -13,6 +13,7 @@ import {
 } from "@/lib/document-reader";
 import {
   readShortcutsDisabled,
+  resetDefaultStorageUnavailable,
   SHORTCUTS_DISABLED_STORAGE_KEY,
   SHORTCUTS_PREF_EVENT,
 } from "@/lib/keyboard-shortcuts-pref";
@@ -204,6 +205,7 @@ export function OcrPageReader({
     };
     const onStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === SHORTCUTS_DISABLED_STORAGE_KEY) {
+        resetDefaultStorageUnavailable();
         sync();
       }
     };
