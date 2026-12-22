@@ -143,7 +143,7 @@ export default async function TopicPage({
         <span aria-hidden="true" style={{ margin: "0 6px" }}>
           /
         </span>
-        <span style={{ color: "var(--text)" }}>{data.topic.title}</span>
+        <span aria-current="page" style={{ color: "var(--text)" }}>{data.topic.title}</span>
       </nav>
 
       <TopicHero

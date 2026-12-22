@@ -96,12 +96,12 @@ export default async function OpenQuestionsTopicPage({
         <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
-        <span aria-hidden>/</span>
+        <span aria-hidden="true">/</span>
         <Link prefetch={false} href="/open-questions" style={{ color: "var(--text-muted)" }}>
           Open Questions
         </Link>
-        <span aria-hidden>/</span>
-        <span style={{ color: "var(--text)" }}>{data.title}</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" style={{ color: "var(--text)" }}>{data.title}</span>
       </nav>
 
       <header
@@ -139,13 +139,28 @@ export default async function OpenQuestionsTopicPage({
               marginBottom: 18,
             }}
           >
-            Unresolved threads drawn from records the warehouse holds under
-            this topic. The analysis surfaces tensions; it does not adjudicate
-            them.
+            Unresolved questions drawn from indexed records under this topic.
+            The analysis surfaces tensions; it does not adjudicate them.
           </p>
           <LinkButton href={data.topicHref} variant="secondary">
             Back to topic overview
           </LinkButton>
+          {data.cryptonyms.length > 0 && (
+            <div style={{ marginTop: 10 }}>
+              <Link
+                prefetch={false}
+                href="/glossary"
+                style={{
+                  color: "var(--accent)",
+                  fontSize: "0.86rem",
+                  textDecoration: "underline",
+                  textUnderlineOffset: 3,
+                }}
+              >
+                Browse all CIA cryptonyms in the glossary
+              </Link>
+            </div>
+          )}
           <div style={{ marginTop: 12 }}>
             <SaveResearchButton item={researchItem} />
           </div>
@@ -279,7 +294,7 @@ export default async function OpenQuestionsTopicPage({
                 <SectionHeading
                   eyebrow="Evidence"
                   title="Underlying threads"
-                  description="Batch-level candidate questions synthesized by the article. Each links to the documents that grounded it."
+                  description="Individual questions surfaced from source records and linked to the documents behind them."
                 />
                 <OpenQuestionsThreadList
                   threads={data.threads}

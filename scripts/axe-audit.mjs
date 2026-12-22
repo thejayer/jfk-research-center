@@ -76,6 +76,16 @@ const ROUTES = [
     viewports: ["desktop"],
   },
   { name: "bibliography", path: "/bibliography", viewports: ["desktop"] },
+  { name: "glossary", path: "/glossary" },
+  { name: "releases", path: "/releases", viewports: ["desktop"] },
+  { name: "tensions", path: "/tensions", viewports: ["desktop"] },
+  {
+    name: "established-facts",
+    path: "/established-facts",
+    viewports: ["desktop"],
+  },
+  { name: "research-paths", path: "/research-paths", viewports: ["desktop"] },
+  { name: "evidence-item", path: "/evidence/CE-399", viewports: ["desktop"] },
 ];
 
 const report = {
@@ -111,6 +121,7 @@ try {
     "landmark-no-duplicate-main",
     "landmark-main-is-top-level",
     "landmark-unique",
+    "heading-order",
   ]);
   const DARK_CONTRAST_ROUTES = new Set([
     "home",
@@ -120,6 +131,7 @@ try {
     "open-question",
     "corrections",
     "entity",
+    "glossary",
   ]);
 
   for (const viewport of VIEWPORTS) {
@@ -256,6 +268,18 @@ try {
           if (route.trayFocus) {
             scenario.assertions.push(...(await trayFocusAssertions(page)));
             scenario.assertions.push(await navigationAssertion(page, viewport));
+            if (mode === "local-mock" && viewport.name === "desktop") {
+              scenario.assertions.push(await keyboardShortcutsToggleAssertion(page));
+            }
+          }
+          if (mode === "local-mock" && route.name === "glossary") {
+            scenario.assertions.push(await glossaryFilterAssertion(page));
+          }
+          if (mode === "local-mock" && route.name === "open-question" && viewport.name === "desktop") {
+            scenario.assertions.push(await cryptonymPopoverAssertion(page, viewport));
+          }
+          if (mode === "local-mock" && route.name === "topic" && viewport.name === "desktop") {
+            scenario.assertions.push(await topicTabsAssertion(page));
           }
         } catch (error) {
           scenario.error = messageOf(error);
@@ -513,9 +537,16 @@ async function passageAssertion(page) {
     const citation = await formats.textContent();
     if (!citation.includes(path) || !citation.includes("NAID 193887")) throw new Error(name + " citation lost document ID or catalog ID");
   }
+  const chicagoTab = formats.getByRole("tab", { name: "Chicago" });
+  await chicagoTab.click(options);
+  await chicagoTab.focus(options);
+  await page.keyboard.press("ArrowRight");
+  const arrowSwitched =
+    (await formats.getByRole("tab", { name: "APA" }).getAttribute("aria-selected")) === "true" &&
+    (await chunk.isVisible());
   await page.keyboard.press("Escape");
-  return { name: "find-select-export-and-cite", passed: moved && preserved && exported,
-    details: { moved, preserved, exported } };
+  return { name: "find-select-export-and-cite", passed: moved && preserved && exported && arrowSwitched,
+    details: { moved, preserved, exported, arrowSwitched } };
 }
 
 async function profileAssertion(page) {
@@ -732,6 +763,100 @@ async function trayFocusAssertions(page) {
   });
 
   return assertions;
+}
+
+async function keyboardShortcutsToggleAssertion(page) {
+  const options = { timeout: 5000 };
+  const footerBtn = page.getByRole("button", { name: "Keyboard shortcuts" });
+  await footerBtn.click(options);
+  const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await dialog.waitFor({ state: "visible", ...options });
+  const toggle = dialog.getByRole("switch", { name: "Single-key shortcuts" });
+  const initiallyOn = (await toggle.getAttribute("aria-checked")) === "true";
+  await toggle.click(options);
+  const turnedOff = (await toggle.getAttribute("aria-checked")) === "false";
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden", ...options });
+  await footerBtn.focus(options);
+  await page.keyboard.press("/");
+  const searchNotFocused = !(await page
+    .locator("[data-search-input]")
+    .first()
+    .evaluate((el) => document.activeElement === el));
+  await footerBtn.click(options);
+  await dialog.waitFor({ state: "visible", ...options });
+  await dialog.getByRole("switch", { name: "Single-key shortcuts" }).click(options);
+  const restoredOn =
+    (await dialog
+      .getByRole("switch", { name: "Single-key shortcuts" })
+      .getAttribute("aria-checked")) === "true";
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden", ...options });
+  return {
+    name: "keyboard-shortcuts-toggle",
+    passed: initiallyOn && turnedOff && searchNotFocused && restoredOn,
+    details: { initiallyOn, turnedOff, searchNotFocused, restoredOn },
+  };
+}
+
+async function glossaryFilterAssertion(page) {
+  const options = { timeout: 5000 };
+  const input = page.getByRole("searchbox", {
+    name: "Filter cryptonyms and archival terms",
+  });
+  await input.fill("AMLASH", options);
+  const found = await page.locator("article#AMLASH").isVisible();
+  const clearBtn = page.getByRole("button", { name: "Clear glossary filter" });
+  await clearBtn.click(options);
+  const cleared = (await input.inputValue()) === "";
+  const refocused = await input.evaluate((el) => document.activeElement === el);
+  return {
+    name: "glossary-filter-and-clear",
+    passed: found && cleared && refocused,
+    details: { found, cleared, refocused },
+  };
+}
+
+async function cryptonymPopoverAssertion(page, viewport) {
+  const options = { timeout: 5000 };
+  const trigger = page.locator("button.cryptonym-trigger").first();
+  await trigger.click(options);
+  const popover = page.locator(".cryptonym-popover").first();
+  await popover.waitFor({ state: "visible", ...options });
+  const role = await popover.getAttribute("role");
+  const box = await popover.boundingBox();
+  const inBounds = Boolean(
+    box && box.x >= -1 && box.x + box.width <= viewport.width + 1,
+  );
+  await page.keyboard.press("Escape");
+  await popover.waitFor({ state: "hidden", ...options });
+  const focusReturned = await trigger.evaluate(
+    (el) => document.activeElement === el,
+  );
+  return {
+    name: "cryptonym-popover-region-escape",
+    passed: role === "region" && inBounds && focusReturned,
+    details: { role, box, viewportWidth: viewport.width, inBounds, focusReturned },
+  };
+}
+
+async function topicTabsAssertion(page) {
+  const options = { timeout: 5000 };
+  const tablist = page.getByRole("tablist", { name: "Content depth" });
+  const summaryTab = tablist.getByRole("tab", { name: "Short summary" });
+  const articleTab = tablist.getByRole("tab", { name: "Long-form analysis" });
+  await summaryTab.focus(options);
+  await page.keyboard.press("ArrowRight");
+  const selected = (await articleTab.getAttribute("aria-selected")) === "true";
+  const panelId = await articleTab.getAttribute("aria-controls");
+  const panelVisible = panelId
+    ? await page.locator(`#${panelId}`).isVisible()
+    : false;
+  return {
+    name: "topic-split-pill-tabs",
+    passed: selected && panelVisible,
+    details: { selected, panelId, panelVisible },
+  };
 }
 
 function printScenario(scenario) {

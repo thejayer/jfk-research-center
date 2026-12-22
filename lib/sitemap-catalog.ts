@@ -27,6 +27,7 @@ export const SITEMAP_STATIC_PATHS = [
   "/dealey-plaza/trajectory",
   "/releases",
   "/bibliography",
+  "/glossary",
   "/established-facts",
   "/open-questions",
   "/graph",

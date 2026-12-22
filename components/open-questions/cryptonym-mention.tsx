@@ -1,13 +1,24 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import type { CryptonymEntry } from "@/lib/api-types";
 import { useClickOutside } from "@/lib/use-click-outside";
 
+const CLOSE_DELAY_MS = 150;
+const VIEWPORT_MARGIN_PX = 16;
+
 /**
  * Detects cryptonym tokens in `text` and wraps each one in a small
- * popover that, on hover or focus, surfaces the canonical meaning,
+ * popover that, on hover, focus, or click, surfaces the canonical meaning,
  * status, and first public source from jfk_curated.cryptonym_glossary.
  *
  * Tokens are detected with the prefix-anchored CIA cryptonym shape
@@ -44,7 +55,7 @@ export function CryptonymMention({
         seg.kind === "text" ? (
           <span key={i}>{seg.value}</span>
         ) : (
-          <Tooltip key={i} entry={seg.entry} token={seg.value} />
+          <CryptonymPopover key={i} entry={seg.entry} token={seg.value} />
         ),
       )}
     </>
@@ -80,7 +91,7 @@ function splitOnCryptonyms(
   return out;
 }
 
-function Tooltip({
+function CryptonymPopover({
   entry,
   token,
 }: {
@@ -90,7 +101,73 @@ function Tooltip({
   const [open, setOpen] = useState(false);
   const popoverId = useId();
   const wrapperRef = useRef<HTMLSpanElement>(null);
-  useClickOutside(wrapperRef, open, () => setOpen(false));
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLSpanElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const openedAtRef = useRef(0);
+  const openRef = useRef(false);
+
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const openPopover = useCallback(() => {
+    clearCloseTimer();
+    if (!openRef.current) {
+      openedAtRef.current = Date.now();
+      openRef.current = true;
+      setOpen(true);
+    }
+  }, [clearCloseTimer]);
+
+  const closeNow = useCallback(() => {
+    clearCloseTimer();
+    openRef.current = false;
+    setOpen(false);
+  }, [clearCloseTimer]);
+
+  const scheduleClose = useCallback(() => {
+    if (wrapperRef.current?.contains(document.activeElement)) return;
+    clearCloseTimer();
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      if (wrapperRef.current?.contains(document.activeElement)) return;
+      openRef.current = false;
+      setOpen(false);
+    }, CLOSE_DELAY_MS);
+  }, [clearCloseTimer]);
+
+  useEffect(() => clearCloseTimer, [clearCloseTimer]);
+
+  useClickOutside(wrapperRef, open, closeNow);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const clampToViewport = () => {
+      const el = popoverRef.current;
+      if (!el) return;
+      el.style.setProperty("--popover-shift-x", "0px");
+      const rect = el.getBoundingClientRect();
+      const maxRight = window.innerWidth - VIEWPORT_MARGIN_PX;
+      let shiftX = 0;
+      if (rect.right > maxRight) shiftX -= rect.right - maxRight;
+      if (rect.left + shiftX < VIEWPORT_MARGIN_PX) {
+        shiftX += VIEWPORT_MARGIN_PX - (rect.left + shiftX);
+      }
+      el.style.setProperty("--popover-shift-x", `${Math.round(shiftX)}px`);
+    };
+    clampToViewport();
+    window.addEventListener("resize", clampToViewport);
+    return () => window.removeEventListener("resize", clampToViewport);
+  }, [open]);
+
   const statusLabel =
     entry.status === "declassified"
       ? "Declassified"
@@ -102,31 +179,46 @@ function Tooltip({
     <span
       ref={wrapperRef}
       className="cryptonym"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
+      onMouseEnter={openPopover}
+      onMouseLeave={scheduleClose}
+      onFocus={openPopover}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setOpen(false);
+          closeNow();
+        }
+      }}
+      onKeyDown={(e) => {
+        if (open && e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          closeNow();
+          triggerRef.current?.focus();
         }
       }}
     >
       <button
+        ref={triggerRef}
         type="button"
         className="cryptonym-trigger"
-        aria-describedby={open ? popoverId : undefined}
+        aria-controls={open ? popoverId : undefined}
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") setOpen(false);
+        onClick={() => {
+          clearCloseTimer();
+          if (openRef.current && Date.now() - openedAtRef.current < 400) {
+            return;
+          }
+          if (openRef.current) closeNow();
+          else openPopover();
         }}
       >
         {token}
       </button>
       {open && (
         <span
+          ref={popoverRef}
           id={popoverId}
-          role="tooltip"
+          role="region"
+          aria-label={`${entry.cryptonym} definition`}
           className="cryptonym-popover"
         >
           <span className="cryptonym-popover-head">
@@ -136,6 +228,17 @@ function Tooltip({
             >
               {statusLabel}
             </span>
+            <button
+              type="button"
+              className="cryptonym-popover-close"
+              aria-label={`Close ${entry.cryptonym} definition`}
+              onClick={() => {
+                closeNow();
+                triggerRef.current?.focus();
+              }}
+            >
+              <span aria-hidden="true">×</span>
+            </button>
           </span>
           <span className="cryptonym-popover-body">{entry.meaning}</span>
           {entry.firstPublicSource && (
@@ -149,11 +252,20 @@ function Tooltip({
               {entry.relatedEntityIds.map((id, i) => (
                 <span key={id}>
                   {i > 0 && ", "}
-                  <Link prefetch={false} href={`/entity/${id}`}>{id}</Link>
+                  <Link prefetch={false} href={`/entity/${encodeURIComponent(id)}`}>
+                    {id}
+                  </Link>
                 </span>
               ))}
             </span>
           )}
+          <Link
+            prefetch={false}
+            href={`/glossary#${encodeURIComponent(entry.cryptonym)}`}
+            className="cryptonym-popover-glossary"
+          >
+            View in glossary →
+          </Link>
         </span>
       )}
     </span>

@@ -173,8 +173,8 @@ export default async function TopicsPage() {
         <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
-        <span aria-hidden>/</span>
-        <span style={{ color: "var(--text)" }}>Topics</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" style={{ color: "var(--text)" }}>Topics</span>
       </nav>
 
       <header

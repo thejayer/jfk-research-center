@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { EntityCard } from "@/lib/api-types";
 import { Badge } from "@/components/ui/badge";
 import { formatNumber } from "@/lib/format";
@@ -16,6 +16,7 @@ const TYPE_LABEL: Record<EntityCard["type"], string> = {
 const TYPE_ORDER: EntityCard["type"][] = ["person", "org", "place", "concept"];
 
 export function EntityExplorer({ entities }: { entities: EntityCard[] }) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [activeType, setActiveType] = useState<EntityCard["type"] | "all">("all");
 
@@ -81,6 +82,7 @@ export function EntityExplorer({ entities }: { entities: EntityCard[] }) {
         >
           <SearchIcon />
           <input
+            ref={inputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Filter by name, alias, agency, or summary"
@@ -98,20 +100,14 @@ export function EntityExplorer({ entities }: { entities: EntityCard[] }) {
           {query && (
             <button
               type="button"
-              className="entity-clear-button"
-              onClick={() => setQuery("")}
-              aria-label="Clear entity filter"
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: "50%",
-                background: "transparent",
-                color: "var(--text-muted)",
-                fontSize: "1rem",
-                lineHeight: 1,
+              className="input-clear-button"
+              onClick={() => {
+                setQuery("");
+                inputRef.current?.focus();
               }}
+              aria-label="Clear entity filter"
             >
-              <span aria-hidden="true">x</span>
+              <span aria-hidden="true">×</span>
             </button>
           )}
         </div>

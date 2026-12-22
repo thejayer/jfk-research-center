@@ -69,8 +69,8 @@ export default async function TensionMapPage() {
         <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
-        <span aria-hidden>/</span>
-        <span style={{ color: "var(--text)" }}>Tension Map</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" style={{ color: "var(--text)" }}>Tension Map</span>
       </nav>
 
       <header

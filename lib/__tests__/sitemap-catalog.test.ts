@@ -62,6 +62,7 @@ describe("public sitemap catalog", () => {
       "/evidence",
       "/timeline",
       "/dealey-plaza",
+      "/glossary",
       "/releases",
     ] as const) {
       expect(urls.has(publicSitemapUrl(path))).toBe(true);
@@ -157,6 +158,7 @@ describe("public sitemap catalog", () => {
     expect(withGateOff.has(publicSitemapUrl("/graph"))).toBe(true);
     expect(withGateOn.has(publicSitemapUrl("/graph"))).toBe(false);
     expect(withGateOn.has(publicSitemapUrl("/topics"))).toBe(true);
+    expect(withGateOn.has(publicSitemapUrl("/glossary"))).toBe(true);
   });
 
   it("caps combined sitemap entries at maxUrls while preserving catalog entries first", () => {

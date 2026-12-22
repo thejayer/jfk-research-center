@@ -91,7 +91,10 @@ export function CiteButton({ citations }: { citations: CitationFormats }) {
     <div>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (open) clearStatus();
+          setOpen((v) => !v);
+        }}
         aria-expanded={open}
         style={{
           display: "inline-flex",

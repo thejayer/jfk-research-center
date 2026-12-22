@@ -89,10 +89,10 @@ export default async function EvidenceItemPage({
 
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
         <Link prefetch={false} href="/">Home</Link>
-        <span aria-hidden>/</span>
+        <span aria-hidden="true">/</span>
         <Link prefetch={false} href="/evidence">Evidence</Link>
-        <span aria-hidden>/</span>
-        <span className={styles.breadcrumbCurrent}>{data.id}</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" className={styles.breadcrumbCurrent}>{data.id}</span>
       </nav>
 
       <header className={styles.itemHeader}>

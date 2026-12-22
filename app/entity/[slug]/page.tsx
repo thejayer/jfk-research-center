@@ -133,7 +133,7 @@ export default async function EntityPage({
         <span aria-hidden="true" style={{ margin: "0 6px" }}>
           /
         </span>
-        <span style={{ color: "var(--text)" }}>{data.entity.name}</span>
+        <span aria-current="page" style={{ color: "var(--text)" }}>{data.entity.name}</span>
       </nav>
 
       <EntityHero

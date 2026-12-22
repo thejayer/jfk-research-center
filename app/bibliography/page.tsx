@@ -126,8 +126,8 @@ export default async function BibliographyPage() {
         <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
-        <span aria-hidden>/</span>
-        <span style={{ color: "var(--text)" }}>Bibliography</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" style={{ color: "var(--text)" }}>Bibliography</span>
       </nav>
 
       <header

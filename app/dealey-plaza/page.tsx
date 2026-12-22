@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { fetchDealeyPlazaWitnesses } from "@/lib/api-client";
 import { DealeyPlazaMap } from "@/components/dealey-plaza/dealey-plaza-map";
 import { publicPageMetadata } from "@/lib/seo";
@@ -17,7 +18,11 @@ export default async function DealeyPlazaPage() {
   const data = await fetchDealeyPlazaWitnesses();
 
   return (
-    <div className="container" style={{ paddingTop: 32, paddingBottom: 96 }}>
+    <div className="container" style={{ paddingTop: 20, paddingBottom: 96 }}>
+      <Breadcrumb
+        items={[{ label: "Home", href: "/" }, { label: "Dealey Plaza" }]}
+        style={{ marginBottom: 22 }}
+      />
       <header
         style={{
           display: "grid",

@@ -29,6 +29,7 @@ import {
   fetchCaseTimeline as fetchWarehouseCaseTimeline,
   fetchCompare as fetchWarehouseCompare,
   fetchCorpusManifest as fetchWarehouseCorpusManifest,
+  fetchCryptonymGlossary as fetchWarehouseCryptonymGlossary,
   fetchDealeyPlazaWitnesses as fetchWarehouseDealeyPlazaWitnesses,
   fetchDocument as fetchWarehouseDocument,
   fetchDocumentOcrPage as fetchWarehouseDocumentOcrPage,
@@ -53,6 +54,7 @@ import type {
   CooccurrenceGraph,
   CompareResponse,
   CorpusManifest,
+  CryptonymEntry,
   DealeyPlazaResponse,
   DealeyPlazaWitness,
   DocumentOcrPageResponse,
@@ -162,6 +164,13 @@ export const fetchCorpusManifest = cache(async (): Promise<CorpusManifest> => {
   if (!data) throw new Error("Corpus manifest missing");
   return data;
 });
+
+export const fetchCryptonymGlossary = cache(
+  async (): Promise<CryptonymEntry[]> =>
+    loadWarehouseDirect("/api/glossary", "ssr_glossary", () =>
+      fetchWarehouseCryptonymGlossary(),
+    ),
+);
 
 export const fetchMediaIndex = cache(async (): Promise<MediaIndexResponse> => {
   const data = await loadWarehouseDirect(

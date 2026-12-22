@@ -11,6 +11,11 @@ import {
   requestedReaderChunk,
   shouldHideOcrForHashDeepLink,
 } from "@/lib/document-reader";
+import {
+  readShortcutsDisabled,
+  SHORTCUTS_DISABLED_STORAGE_KEY,
+  SHORTCUTS_PREF_EVENT,
+} from "@/lib/keyboard-shortcuts-pref";
 import { HighlightedText } from "@/components/ui/highlighted-text";
 import { PassageTools } from "./passage-tools";
 import { ChunkActions } from "./chunk-actions";
@@ -184,6 +189,33 @@ export function OcrPageReader({
     };
   }, [loadChunk, initialPage, setCurrentPage]);
 
+  const shortcutsDisabledRef = useRef(false);
+
+  useEffect(() => {
+    const sync = () => {
+      shortcutsDisabledRef.current = readShortcutsDisabled();
+    };
+    const onPrefChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ disabled?: boolean }>).detail;
+      shortcutsDisabledRef.current =
+        typeof detail?.disabled === "boolean"
+          ? detail.disabled
+          : readShortcutsDisabled();
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === SHORTCUTS_DISABLED_STORAGE_KEY) {
+        sync();
+      }
+    };
+    sync();
+    window.addEventListener(SHORTCUTS_PREF_EVENT, onPrefChange);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(SHORTCUTS_PREF_EVENT, onPrefChange);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
   useEffect(() => {
     function isTyping(el: EventTarget | null): boolean {
       if (!(el instanceof HTMLElement)) return false;
@@ -198,13 +230,17 @@ export function OcrPageReader({
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (hashPending || statusRef.current === "loading") return;
-      if (event.key === "ArrowLeft" || event.key === "k" || event.key === "K") {
+      const isSingleCharPrev =
+        !shortcutsDisabledRef.current && (event.key === "k" || event.key === "K");
+      const isSingleCharNext =
+        !shortcutsDisabledRef.current && (event.key === "j" || event.key === "J");
+      if (event.key === "ArrowLeft" || isSingleCharPrev) {
         if (nav.prevChunkOrder != null) {
           event.preventDefault();
           void loadChunk(nav.prevChunkOrder, true);
         }
       }
-      if (event.key === "ArrowRight" || event.key === "j" || event.key === "J") {
+      if (event.key === "ArrowRight" || isSingleCharNext) {
         if (nav.nextChunkOrder != null) {
           event.preventDefault();
           void loadChunk(nav.nextChunkOrder, true);

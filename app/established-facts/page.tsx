@@ -106,8 +106,8 @@ export default async function EstablishedFactsPage() {
         <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
-        <span aria-hidden>/</span>
-        <span style={{ color: "var(--text)" }}>Established Facts</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" style={{ color: "var(--text)" }}>Established Facts</span>
       </nav>
 
       <header

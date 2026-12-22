@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { TrajectorySandbox } from "@/components/dealey-plaza/trajectory-sandbox";
 import { fetchHistoricalDealeyPlazaWitnesses } from "@/lib/api-client";
 import { publicPageMetadata } from "@/lib/seo";
@@ -16,7 +17,15 @@ export default async function DealeyPlazaTrajectoryPage() {
 
   return (
     <div style={{ paddingBottom: 96 }}>
-      <div className="container" style={{ paddingTop: 32, marginBottom: 26 }}>
+      <div className="container" style={{ paddingTop: 20, marginBottom: 26 }}>
+        <Breadcrumb
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Dealey Plaza", href: "/dealey-plaza" },
+            { label: "Trajectory sandbox" },
+          ]}
+          style={{ marginBottom: 22 }}
+        />
         <div style={{ maxWidth: "76ch" }}>
           <div className="eyebrow" style={{ color: "var(--text-muted)" }}>
             Dealey Plaza / trajectory sandbox

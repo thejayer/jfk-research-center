@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { fetchMediaIndex } from "@/lib/api-client";
 import type { MediaAsset } from "@/lib/api-types";
 import {
@@ -52,7 +53,11 @@ export default async function MediaIndexPage({
   );
 
   return (
-    <div className="container" style={{ paddingTop: 40, paddingBottom: 96 }}>
+    <div className="container" style={{ paddingTop: 20, paddingBottom: 96 }}>
+      <Breadcrumb
+        items={[{ label: "Home", href: "/" }, { label: "Official media" }]}
+        style={{ marginBottom: 24 }}
+      />
       <header style={heroGridStyle}>
         <div style={{ maxWidth: "72ch" }}>
           <div className="eyebrow" style={{ color: "var(--text-muted)" }}>

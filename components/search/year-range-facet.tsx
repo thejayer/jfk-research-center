@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { SearchFilters as FacetData } from "@/lib/api-types";
 
@@ -26,6 +27,8 @@ export function YearRangeFacet({
 }) {
   const router = useRouter();
   const params = useSearchParams();
+  const fromInputId = useId();
+  const toInputId = useId();
   const { min, max } = filters.yearBounds;
 
   const urlFrom = clamp(parseIntOr(params?.get("yearFrom"), min), min, max);
@@ -33,18 +36,23 @@ export function YearRangeFacet({
 
   const [from, setFrom] = useState(urlFrom);
   const [to, setTo] = useState(urlTo);
+  const [draftFrom, setDraftFrom] = useState(String(urlFrom));
+  const [draftTo, setDraftTo] = useState(String(urlTo));
 
   useEffect(() => {
     setFrom(urlFrom);
     setTo(urlTo);
+    setDraftFrom(String(urlFrom));
+    setDraftTo(String(urlTo));
   }, [urlFrom, urlTo]);
 
   const isActive = urlFrom !== min || urlTo !== max;
 
   const commit = useCallback(
     (nextFrom: number, nextTo: number) => {
-      const lo = Math.min(nextFrom, nextTo);
-      const hi = Math.max(nextFrom, nextTo);
+      const lo = clamp(Math.min(nextFrom, nextTo), min, max);
+      const hi = clamp(Math.max(nextFrom, nextTo), min, max);
+      if (lo === urlFrom && hi === urlTo) return;
       const sp = new URLSearchParams(Array.from(params?.entries() ?? []));
       sp.delete("page");
       if (lo !== min) sp.set("yearFrom", String(lo));
@@ -53,7 +61,23 @@ export function YearRangeFacet({
       else sp.delete("yearTo");
       router.replace(`/search?${sp.toString()}`);
     },
-    [params, router, min, max],
+    [params, router, min, max, urlFrom, urlTo],
+  );
+
+  const applyDraft = useCallback(
+    (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      const nextFrom = clamp(parseIntOr(draftFrom, from), min, max);
+      const nextTo = clamp(parseIntOr(draftTo, to), min, max);
+      const lo = Math.min(nextFrom, nextTo);
+      const hi = Math.max(nextFrom, nextTo);
+      setFrom(lo);
+      setTo(hi);
+      setDraftFrom(String(lo));
+      setDraftTo(String(hi));
+      commit(lo, hi);
+    },
+    [draftFrom, draftTo, from, to, min, max, commit],
   );
 
   const clear = useCallback(() => {
@@ -115,7 +139,7 @@ export function YearRangeFacet({
           )}
         </span>
         <span
-          aria-hidden
+          aria-hidden="true"
           style={{
             color: "var(--text-muted)",
             transform: `rotate(${open ? 90 : 0}deg)`,
@@ -157,7 +181,7 @@ export function YearRangeFacet({
           </div>
 
           <div
-            aria-hidden
+            aria-hidden="true"
             style={{
               position: "relative",
               height: 36,
@@ -195,7 +219,7 @@ export function YearRangeFacet({
 
           <div className="year-range" style={{ position: "relative", height: 24 }}>
             <div
-              aria-hidden
+              aria-hidden="true"
               style={{
                 position: "absolute",
                 top: "50%",
@@ -207,7 +231,7 @@ export function YearRangeFacet({
               }}
             />
             <div
-              aria-hidden
+              aria-hidden="true"
               style={{
                 position: "absolute",
                 top: "50%",
@@ -221,29 +245,41 @@ export function YearRangeFacet({
             <input
               type="range"
               aria-label="Event date: from"
+              aria-valuetext={`Start year ${from}`}
               min={min}
               max={max}
               step={1}
               value={from}
-              onChange={(e) => setFrom(parseInt(e.target.value, 10))}
-              onMouseUp={() => commit(from, to)}
-              onTouchEnd={() => commit(from, to)}
+              onChange={(e) => {
+                const next = parseInt(e.target.value, 10);
+                setFrom(next);
+                setDraftFrom(String(next));
+              }}
+              onPointerUp={(e) => commit(parseInt(e.currentTarget.value, 10), to)}
               onKeyUp={(e) => {
-                if (YEAR_SLIDER_COMMIT_KEYS.has(e.key)) commit(from, to);
+                if (YEAR_SLIDER_COMMIT_KEYS.has(e.key)) {
+                  commit(parseInt(e.currentTarget.value, 10), to);
+                }
               }}
             />
             <input
               type="range"
               aria-label="Event date: to"
+              aria-valuetext={`End year ${to}`}
               min={min}
               max={max}
               step={1}
               value={to}
-              onChange={(e) => setTo(parseInt(e.target.value, 10))}
-              onMouseUp={() => commit(from, to)}
-              onTouchEnd={() => commit(from, to)}
+              onChange={(e) => {
+                const next = parseInt(e.target.value, 10);
+                setTo(next);
+                setDraftTo(String(next));
+              }}
+              onPointerUp={(e) => commit(from, parseInt(e.currentTarget.value, 10))}
               onKeyUp={(e) => {
-                if (YEAR_SLIDER_COMMIT_KEYS.has(e.key)) commit(from, to);
+                if (YEAR_SLIDER_COMMIT_KEYS.has(e.key)) {
+                  commit(from, parseInt(e.currentTarget.value, 10));
+                }
               }}
             />
           </div>
@@ -262,6 +298,66 @@ export function YearRangeFacet({
             <span>{min}</span>
             <span>{max}</span>
           </div>
+
+          <form
+            onSubmit={applyDraft}
+            aria-label="Filter by exact year range"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr auto",
+              gap: 6,
+              alignItems: "end",
+              marginTop: 10,
+            }}
+          >
+            <label
+              htmlFor={fromInputId}
+              style={{ display: "grid", gap: 3, fontSize: "0.74rem", color: "var(--text-muted)" }}
+            >
+              <span>From</span>
+              <input
+                id={fromInputId}
+                type="number"
+                inputMode="numeric"
+                min={min}
+                max={max}
+                value={draftFrom}
+                onChange={(e) => setDraftFrom(e.target.value)}
+                style={yearInputStyle}
+              />
+            </label>
+            <label
+              htmlFor={toInputId}
+              style={{ display: "grid", gap: 3, fontSize: "0.74rem", color: "var(--text-muted)" }}
+            >
+              <span>To</span>
+              <input
+                id={toInputId}
+                type="number"
+                inputMode="numeric"
+                min={min}
+                max={max}
+                value={draftTo}
+                onChange={(e) => setDraftTo(e.target.value)}
+                style={yearInputStyle}
+              />
+            </label>
+            <button
+              type="submit"
+              style={{
+                height: 32,
+                padding: "0 10px",
+                borderRadius: 6,
+                border: "1px solid var(--border-strong)",
+                background: "var(--surface)",
+                color: "var(--text)",
+                fontSize: "0.78rem",
+                cursor: "pointer",
+              }}
+            >
+              Apply
+            </button>
+          </form>
         </div>
       )}
 
@@ -277,6 +373,9 @@ export function YearRangeFacet({
           pointer-events: none;
           accent-color: var(--accent);
         }
+        .year-range input[type="range"]:focus-visible {
+          outline: none;
+        }
         .year-range input[type="range"]::-webkit-slider-thumb {
           -webkit-appearance: none;
           appearance: none;
@@ -288,6 +387,10 @@ export function YearRangeFacet({
           cursor: grab;
           pointer-events: auto;
           box-shadow: var(--shadow-sm);
+        }
+        .year-range input[type="range"]:focus-visible::-webkit-slider-thumb {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
         }
         .year-range input[type="range"]:active::-webkit-slider-thumb {
           cursor: grabbing;
@@ -301,6 +404,10 @@ export function YearRangeFacet({
           cursor: grab;
           pointer-events: auto;
         }
+        .year-range input[type="range"]:focus-visible::-moz-range-thumb {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+        }
         .year-range input[type="range"]::-webkit-slider-runnable-track {
           height: 24px;
           background: transparent;
@@ -313,6 +420,19 @@ export function YearRangeFacet({
     </div>
   );
 }
+
+const yearInputStyle = {
+  width: "100%",
+  minWidth: 0,
+  height: 32,
+  padding: "0 8px",
+  borderRadius: 6,
+  border: "1px solid var(--border-strong)",
+  background: "var(--bg)",
+  color: "var(--text)",
+  fontSize: "0.82rem",
+  fontVariantNumeric: "tabular-nums",
+} as const;
 
 function parseIntOr(s: string | null | undefined, fallback: number): number {
   if (!s) return fallback;

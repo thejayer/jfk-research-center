@@ -1,7 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import {
+  readShortcutsDisabled,
+  SHORTCUTS_DISABLED_STORAGE_KEY,
+  SHORTCUTS_OPEN_HELP_EVENT,
+  SHORTCUTS_PREF_EVENT,
+  writeShortcutsDisabled,
+} from "@/lib/keyboard-shortcuts-pref";
 
 const CHORD_TIMEOUT_MS = 1200;
 
@@ -9,13 +16,51 @@ export function KeyboardShortcuts() {
   const router = useRouter();
   const pathname = usePathname();
   const [helpOpen, setHelpOpen] = useState(false);
+  const [shortcutsDisabled, setShortcutsDisabled] = useState(false);
   const pendingChordRef = useRef<number | null>(null);
   const resultIndexRef = useRef(-1);
   const triggerElRef = useRef<HTMLElement | null>(null);
   const helpOpenRef = useRef(false);
+  const disabledRef = useRef(false);
+
   useEffect(() => {
     helpOpenRef.current = helpOpen;
   }, [helpOpen]);
+
+  useEffect(() => {
+    const sync = () => {
+      const next = readShortcutsDisabled();
+      disabledRef.current = next;
+      setShortcutsDisabled(next);
+    };
+    const onPrefChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ disabled?: boolean }>).detail;
+      const next =
+        typeof detail?.disabled === "boolean"
+          ? detail.disabled
+          : readShortcutsDisabled();
+      disabledRef.current = next;
+      setShortcutsDisabled(next);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === SHORTCUTS_DISABLED_STORAGE_KEY) {
+        sync();
+      }
+    };
+    const onOpenHelp = () => {
+      triggerElRef.current = (document.activeElement as HTMLElement) ?? null;
+      setHelpOpen(true);
+    };
+    sync();
+    window.addEventListener(SHORTCUTS_PREF_EVENT, onPrefChange);
+    window.addEventListener("storage", onStorage);
+    window.addEventListener(SHORTCUTS_OPEN_HELP_EVENT, onOpenHelp);
+    return () => {
+      window.removeEventListener(SHORTCUTS_PREF_EVENT, onPrefChange);
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(SHORTCUTS_OPEN_HELP_EVENT, onOpenHelp);
+    };
+  }, []);
 
   useEffect(() => {
     function isTypingContext(el: Element | null): boolean {
@@ -61,6 +106,10 @@ export function KeyboardShortcuts() {
         return;
       }
 
+      if (disabledRef.current) {
+        clearChord();
+        return;
+      }
       if (isTypingContext(target)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
@@ -137,6 +186,12 @@ export function KeyboardShortcuts() {
   if (!helpOpen) return null;
   return (
     <HelpModal
+      shortcutsDisabled={shortcutsDisabled}
+      onToggleDisabled={(disabled) => {
+        disabledRef.current = disabled;
+        setShortcutsDisabled(disabled);
+        writeShortcutsDisabled(disabled);
+      }}
       onClose={() => {
         setHelpOpen(false);
         triggerElRef.current?.focus();
@@ -145,7 +200,17 @@ export function KeyboardShortcuts() {
   );
 }
 
-function HelpModal({ onClose }: { onClose: () => void }) {
+function HelpModal({
+  shortcutsDisabled,
+  onToggleDisabled,
+  onClose,
+}: {
+  shortcutsDisabled: boolean;
+  onToggleDisabled: (disabled: boolean) => void;
+  onClose: () => void;
+}) {
+  const headingId = useId();
+  const switchDescId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -177,11 +242,13 @@ function HelpModal({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const enabled = !shortcutsDisabled;
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Keyboard shortcuts"
+      aria-labelledby={headingId}
       onClick={onClose}
       style={{
         position: "fixed",
@@ -223,6 +290,7 @@ function HelpModal({ onClose }: { onClose: () => void }) {
               Help
             </div>
             <h2
+              id={headingId}
               style={{
                 fontFamily: "var(--font-serif)",
                 fontSize: "1.25rem",
@@ -248,6 +316,56 @@ function HelpModal({ onClose }: { onClose: () => void }) {
             }}
           >
             Esc
+          </button>
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 14,
+            padding: "12px 14px",
+            marginBottom: 18,
+            border: "1px solid var(--border)",
+            borderRadius: 8,
+            background: "var(--bg)",
+          }}
+        >
+          <div>
+            <div style={{ fontSize: "0.9rem", fontWeight: 500 }}>
+              Single-key shortcuts
+            </div>
+            <p
+              id={switchDescId}
+              className="muted"
+              style={{ margin: "2px 0 0", fontSize: "0.78rem", lineHeight: 1.45 }}
+            >
+              Turn off single-character keys (/, ?, g, j, k) for voice input or
+              standard browsing. Escape and arrow keys remain active.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={enabled}
+            aria-label="Single-key shortcuts"
+            aria-describedby={switchDescId}
+            onClick={() => onToggleDisabled(enabled)}
+            style={{
+              flexShrink: 0,
+              minWidth: 52,
+              padding: "5px 10px",
+              borderRadius: 999,
+              border: `1px solid ${enabled ? "var(--accent)" : "var(--border-strong)"}`,
+              background: enabled ? "var(--accent)" : "var(--surface)",
+              color: enabled ? "var(--bg)" : "var(--text)",
+              fontSize: "0.78rem",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            {enabled ? "On" : "Off"}
           </button>
         </div>
 

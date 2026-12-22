@@ -1,5 +1,6 @@
 "use client";
 
+import { EntityShapeIcon } from "./entity-shape";
 import { RelatedEvents } from "./related-events";
 import Link from "next/link";
 import {
@@ -459,9 +460,10 @@ export function CaseLinkChart({
                 data-active={activeTypes.includes(option.type)}
                 onClick={() => toggleType(option.type)}
               >
-                <span
-                  className="case-link-type-dot"
-                  style={{ background: nodeTypeColor(option.type) }}
+                <EntityShapeIcon
+                  type={option.type}
+                  color={nodeTypeColor(option.type)}
+                  size={10}
                 />
                 {option.label}
                 <span className="case-link-type-count">
@@ -737,9 +739,10 @@ export function CaseLinkChart({
                   onBlur={() => setHoveredNodeId(null)}
                 >
                   <span className="case-link-node-topline">
-                    <span
-                      className="case-link-node-dot"
-                      style={{ background: nodeTypeColor(node.type) }}
+                    <EntityShapeIcon
+                      type={node.type}
+                      color={nodeTypeColor(node.type)}
+                      size={10}
                     />
                     {node.typeLabel}
                   </span>

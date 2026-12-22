@@ -80,7 +80,7 @@ export default async function MediaAssetPage({
         <span aria-hidden="true" style={{ margin: "0 6px" }}>
           /
         </span>
-        <span style={{ color: "var(--text)" }}>{asset.digitalIdentifier}</span>
+        <span aria-current="page" style={{ color: "var(--text)" }}>{asset.digitalIdentifier}</span>
       </nav>
 
       <header style={heroStyle}>
