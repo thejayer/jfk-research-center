@@ -33,16 +33,16 @@ P900_RATE_COUNT=20
 P900_RATE_INTERVAL_SEC=60
 P900_ENFORCE_ON_KEY="TLS_JA4_FINGERPRINT"
 P900_EXCEED_ACTION="deny-429"
-P900_DESCRIPTION="JA4 throttle 20/60s on search/document/evidence/entity/topic/timeline HTML+API. Exclude Cloud Run SSR JA4s. Path regex synced live 2026-12-01 10:06 CT."
+P900_DESCRIPTION="JA4 throttle 20/60s on search/document/evidence/entity/topic/timeline/graph/open-questions/tensions/compare HTML+API. Exclude Cloud Run SSR JA4s. Path regex synced live 2026-12-22."
 
 # Path regex is the only p900 matcher change in this sync. Rate stays 20/60s.
 # Two Cloud Run SSR JA4 exclusions are unchanged.
 read -r P900_PATH_REGEX <<'EOF'
-^/api/search|^/api/document|^/api/evidence|^/api/entity|^/search|^/document|^/evidence|^/entity|^/entities|^/topic|^/topics|^/timeline
+^/api/search|^/api/document|^/api/evidence|^/api/entity|^/api/graph|^/api/topics|^/api/open-questions|^/api/compare|^/search|^/document|^/evidence|^/entity|^/entities|^/topic|^/topics|^/timeline|^/graph|^/open-questions|^/tensions|^/compare
 EOF
 
 read -r P900_EXPR <<'EOF'
-request.path.matches('^/api/search|^/api/document|^/api/evidence|^/api/entity|^/search|^/document|^/evidence|^/entity|^/entities|^/topic|^/topics|^/timeline') && origin.tls_ja4_fingerprint != 't13d5912h1_a33745022dd6_dbd39dd1d406' && origin.tls_ja4_fingerprint != 't13d5911h1_a33745022dd6_1f22a2ca17c4'
+request.path.matches('^/api/search|^/api/document|^/api/evidence|^/api/entity|^/api/graph|^/api/topics|^/api/open-questions|^/api/compare|^/search|^/document|^/evidence|^/entity|^/entities|^/topic|^/topics|^/timeline|^/graph|^/open-questions|^/tensions|^/compare') && origin.tls_ja4_fingerprint != 't13d5912h1_a33745022dd6_dbd39dd1d406' && origin.tls_ja4_fingerprint != 't13d5911h1_a33745022dd6_1f22a2ca17c4'
 EOF
 
 refuse_foreign_project() {
@@ -62,7 +62,7 @@ parse_apply_args() {
         ;;
       --apply)
         echo "Refusing --apply. p803 and p900 are already live on jfk-search-armor" >&2
-        echo "(10:06 AM CT Dec 1 2026). This repo sync must not run gcloud." >&2
+        echo "(p803 2026-12-01, p900 2026-12-22). This repo sync must not run gcloud." >&2
         exit 1
         ;;
       -h|--help)
@@ -80,7 +80,7 @@ parse_apply_args() {
 print_context() {
   echo "Project: ${PROJECT}"
   echo "Policy:  ${POLICY}"
-  echo "Mode:    dry-run (live rules already applied 2026-12-01 10:06 CT)"
+  echo "Mode:    dry-run (live rules already applied: p803 2026-12-01 10:06 CT, p900 2026-12-22 08:42 CT)"
   echo
 }
 
@@ -96,7 +96,7 @@ print_throttle_rule() {
 gcloud compute security-policies rules update ${priority} \\
   --security-policy=${POLICY} \\
   --project=${PROJECT} \\
-  --global \\
+  --billing-project=${PROJECT} \\
   --description=${description@Q} \\
   --expression=${expression@Q} \\
   --action=throttle \\
@@ -105,6 +105,7 @@ gcloud compute security-policies rules update ${priority} \\
   --conform-action=allow \\
   --exceed-action=deny-429 \\
   --enforce-on-key-configs=tls-ja4-fingerprint \\
-  --no-preview
+  --no-preview \\
+  --quiet
 EOF
 }

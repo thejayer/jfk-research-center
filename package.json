@@ -34,16 +34,17 @@
     "d3-time-format": "^4.1.0",
     "d3-transition": "^3.0.1",
     "d3-zoom": "^3.0.0",
-    "firebase-admin": "^13.5.0",
+    "firebase-admin": "^13.10.0",
     "google-auth-library": "^10.6.2",
-    "next": "15.5.28",
+    "next": "15.5.31",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "three": "^0.184.0"
   },
   "overrides": {
     "postcss": ">=8.5.23",
-    "sharp": ">=0.35.5"
+    "sharp": ">=0.35.5",
+    "vite": ">=8.3.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.2",

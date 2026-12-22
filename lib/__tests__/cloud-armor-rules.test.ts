@@ -14,7 +14,7 @@ const P803_EXPR =
   "(request.headers['user-agent'].lower().contains('meta-webindexer') || origin.tls_ja4_fingerprint == 't13d3111h2_e8f1e7e78f70_5ac7197df9d2') && !request.headers['user-agent'].lower().contains('facebookexternalhit') && origin.tls_ja4_fingerprint != 't13d5912h1_a33745022dd6_dbd39dd1d406' && origin.tls_ja4_fingerprint != 't13d5911h1_a33745022dd6_1f22a2ca17c4' && !origin.tls_ja4_fingerprint.startsWith('q13d0312h3_')";
 
 const P900_PATH_REGEX =
-  "^/api/search|^/api/document|^/api/evidence|^/api/entity|^/search|^/document|^/evidence|^/entity|^/entities|^/topic|^/topics|^/timeline";
+  "^/api/search|^/api/document|^/api/evidence|^/api/entity|^/api/graph|^/api/topics|^/api/open-questions|^/api/compare|^/search|^/document|^/evidence|^/entity|^/entities|^/topic|^/topics|^/timeline|^/graph|^/open-questions|^/tensions|^/compare";
 
 const SSR_JA4_A = "t13d5912h1_a33745022dd6_dbd39dd1d406";
 const SSR_JA4_B = "t13d5911h1_a33745022dd6_1f22a2ca17c4";
