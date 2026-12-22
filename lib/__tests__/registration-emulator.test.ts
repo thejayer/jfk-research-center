@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { POST as send } from "@/app/api/auth/email-link/route";
 import { POST as complete } from "@/app/api/auth/email-link/complete/route";
 import { GET as me } from "@/app/api/auth/me/route";
@@ -44,6 +44,7 @@ it.runIf(enabled).each(["personal@example.com", "archive-helper@agentmail.to"])(
     const signed = await finish();
     expect(signed.status).toBe(200);
     expect(await signed.json()).toMatchObject({ ok: true, next });
+    if (!(signed instanceof NextResponse)) throw Error('missing sign-in response');
     const session = signed.cookies.get(USER_SESSION_COOKIE_NAME);
     expect(session?.httpOnly && session.secure).toBe(true);
     const req = new NextRequest(origin + "/api/auth/me");
@@ -55,5 +56,5 @@ it.runIf(enabled).each(["personal@example.com", "archive-helper@agentmail.to"])(
     expect((await getAuth().getUserByEmail(email)).uid).toBe(user.uid);
     const replay = await finish();
     expect(replay.status).toBe(401);
-    expect(replay.cookies.has(USER_SESSION_COOKIE_NAME)).toBe(false);
+    expect(replay.headers.get("set-cookie") ?? "").not.toContain(USER_SESSION_COOKIE_NAME);
   }, 20000);

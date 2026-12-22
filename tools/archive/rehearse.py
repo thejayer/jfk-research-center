@@ -139,9 +139,9 @@ def run(work):
         assert quotas[token] > len(bulk)
         get("archive.jsonl.gz", 429)
         assert validate(bulk) == digest(bulk)
-        raw = gzip.decompress(bulk)
-        duplicate = raw.replace(b'{', b'{"chunks":[{"text":"unreviewed"}],', 1)
-        assert json.loads(duplicate.splitlines()[0]) == json.loads(raw.splitlines()[0])
+        unpacked = gzip.decompress(bulk)
+        duplicate = unpacked.replace(b'{', b'{"chunks":[{"text":"unreviewed"}],', 1)
+        assert json.loads(duplicate.splitlines()[0]) == json.loads(unpacked.splitlines()[0])
         try:
             validate(gzip.compress(duplicate, mtime=0))
         except ValueError as error:
