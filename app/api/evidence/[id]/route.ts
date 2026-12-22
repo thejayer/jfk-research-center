@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { fetchPhysicalEvidenceItem } from "@/lib/warehouse";
 import {
-  warehouseRequestContextFromHeaders,
+  warehouseRequestContextForDirectRoute,
   withWarehouseRequestContext,
 } from "@/lib/warehouse-request-context";
 
@@ -14,7 +14,7 @@ export async function GET(
   const { id } = await params;
   try {
     const data = await withWarehouseRequestContext(
-      warehouseRequestContextFromHeaders(req.headers, "api_evidence"),
+      warehouseRequestContextForDirectRoute(req.headers, "api_evidence"),
       () => fetchPhysicalEvidenceItem(id),
     );
     if (!data) {

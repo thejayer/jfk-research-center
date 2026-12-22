@@ -12,7 +12,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Least privilege. upload-artifact@v4 uses ACTIONS_RUNTIME_TOKEN,
+# Least privilege. upload-artifact@v7 uses ACTIONS_RUNTIME_TOKEN,
 # not GITHUB_TOKEN, so actions: write is not required for the axe report.
 # id-token: write is granted only on the deploy job (WIF / OIDC).
 permissions:
@@ -70,7 +70,7 @@ jobs:
         run: node scripts/check-bundle-size.mjs bundle-size-build.txt
       - name: Upload build size log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bundle-size-build
           path: bundle-size-build.txt
@@ -178,7 +178,7 @@ jobs:
       - run: npm ci
       - name: Cache Playwright browsers
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -192,7 +192,7 @@ jobs:
         run: npm run audit:a11y
       - name: Upload accessibility regression report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: accessibility-regression-report
           path: |

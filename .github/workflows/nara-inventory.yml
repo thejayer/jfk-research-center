@@ -35,7 +35,7 @@ jobs:
           python3 scripts/nara_release_review.py --fetch --samples --out "$RUNNER_TEMP/nara"
       - name: Save the review metadata and query
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nara-release-review
           path: |
