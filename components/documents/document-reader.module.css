@@ -554,8 +554,13 @@
 }
 
 .ocrFullPageText :global(mark) {
-  background: color-mix(in srgb, #6d2f2f 22%, #f4efe6);
-  color: #1a1714;
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+:global([data-theme="dark"]) .ocrFullPageText :global(mark) {
+  background: color-mix(in srgb, var(--accent) 34%, var(--surface));
+  color: var(--text);
 }
 
 .chunkList {
@@ -597,6 +602,8 @@
     position: sticky;
     top: calc(var(--header-height) + 24px);
     align-self: start;
+    max-height: calc(100dvh - var(--header-height) - 36px);
+    overflow-y: auto;
   }
 }
 

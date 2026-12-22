@@ -259,6 +259,13 @@ describe("app route metadata wiring", () => {
     expect(searchPage).toContain("index: false");
     expect(searchPage).toContain("follow: false");
 
+    const comparePage = readFileSync(path.join(ROOT, "app/compare/page.tsx"), "utf8");
+    expect(comparePage).toMatch(
+      /publicPageMetadata\(\{[\s\S]*path:\s*"\/compare"[\s\S]*index:\s*false[\s\S]*follow:\s*true[\s\S]*\}\)/,
+    );
+    expect(comparePage).not.toMatch(/\.\.\.publicPageMetadata\(/);
+    expect(comparePage).not.toMatch(/robots:\s*\{/);
+
     const notFound = readFileSync(path.join(ROOT, "app/not-found.tsx"), "utf8");
     expect(notFound).toContain("notFoundMetadata");
     expect(notFound).toContain("ArchiveNotFound");

@@ -312,6 +312,15 @@
     font-size: 0.95rem;
   }
   .searchBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 6px;
+  }
+  .searchBtn span,
+  .kbd {
     display: none;
   }
   .actions :global(.research-tray-trigger) span {

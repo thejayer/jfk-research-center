@@ -34,15 +34,12 @@ export async function GET(req: NextRequest) {
       return true;
     });
     const appliedCategories = Array.from(categories) as CaseTimelineCategory[];
-    return jsonResponse(
-      {
-        events,
-        countsByCategory: data.countsByCategory,
-        countsByDecade: data.countsByDecade,
-        applied: { from, to, categories: appliedCategories },
-      },
-      { cacheSeconds: 600 },
-    );
+    return jsonResponse({
+      events,
+      countsByCategory: data.countsByCategory,
+      countsByDecade: data.countsByDecade,
+      applied: { from, to, categories: appliedCategories },
+    });
   } catch (err) {
     console.error("[api/v1/timeline] failed:", err);
     return errorResponse("timeline lookup failed");

@@ -16,6 +16,7 @@
  * Record jobs select only the card columns — never r.* / release_history.
  */
 
+import { cleanSqlDateExpr } from "./archival-date";
 import { RELATED_DOCUMENT_LIMIT } from "./document-read-hydrate";
 
 export type WarehouseTableRef = {
@@ -227,7 +228,7 @@ export function buildEntityDocumentsSql(tables: WarehouseTableRef): string {
          JOIN ${entityMapTable(tables)} m
            USING (document_id)
         WHERE m.entity_id = @slug
-        ORDER BY m.score DESC, r.start_date DESC
+        ORDER BY m.score DESC, ${cleanSqlDateExpr("r.start_date")} DESC NULLS LAST
         LIMIT 12`;
 }
 
@@ -324,7 +325,7 @@ export function buildDocumentSearchSql(
          FROM scored
         ${whereSql}
         ORDER BY ${phrase && phrase.sort !== "relevance"
-          ? `start_date ${phrase.sort === "oldest" ? "ASC" : "DESC"} NULLS LAST, document_id ASC`
+          ? `${cleanSqlDateExpr("start_date")} ${phrase.sort === "oldest" ? "ASC" : "DESC"} NULLS LAST, document_id ASC`
           : `
           CASE match_confidence
             WHEN 'high' THEN 0
@@ -332,7 +333,7 @@ export function buildDocumentSearchSql(
             WHEN 'low' THEN 2
             ELSE 3
           END,
-          start_date DESC NULLS LAST, document_id ASC`}
+          ${cleanSqlDateExpr("start_date")} DESC NULLS LAST, document_id ASC`}
         LIMIT ${Number(limit)} OFFSET ${Number(offset)}`;
 }
 
@@ -612,7 +613,7 @@ export function buildIdentifierSearchSql(
               COUNT(*) OVER() AS total_count
          FROM ${recordsTable(tables)} r
         WHERE ${whereSql}
-        ORDER BY r.start_date DESC NULLS LAST
+        ORDER BY ${cleanSqlDateExpr("r.start_date")} DESC NULLS LAST
         LIMIT ${Number(limit)} OFFSET ${Number(offset)}`;
 }
 
@@ -647,6 +648,7 @@ export function buildTitleSearchSql(
   // Same key as normalizeTitleQuery: no whitespace before a colon, other
   // whitespace runs collapsed, lowercase.
   const normalizedTitle = String.raw`LOWER(REGEXP_REPLACE(REGEXP_REPLACE(TRIM(r.title), r'\s*:', ':'), r'\s+', ' '))`;
+  const cleanStartDate = cleanSqlDateExpr("r.start_date");
   const titleRank = `CASE
                   WHEN ${normalizedTitle} = @titleNorm THEN 0
                   WHEN STARTS_WITH(${normalizedTitle}, @titleNorm) THEN 1
@@ -654,8 +656,8 @@ export function buildTitleSearchSql(
                 END`;
   const agencySelected = selection.agencies ? "r.agency IN UNNEST(@agencies)" : "TRUE";
   const yearParts = [
-    selection.yearFrom ? "EXTRACT(YEAR FROM r.start_date) >= @yearFrom" : "",
-    selection.yearTo ? "EXTRACT(YEAR FROM r.start_date) <= @yearTo" : "",
+    selection.yearFrom ? `EXTRACT(YEAR FROM ${cleanStartDate}) >= @yearFrom` : "",
+    selection.yearTo ? `EXTRACT(YEAR FROM ${cleanStartDate}) <= @yearTo` : "",
   ].filter(Boolean);
   const yearSelected = yearParts.length ? `(${yearParts.join(" AND ")})` : "TRUE";
   const bothSelected = `(${agencySelected}) AND ${yearSelected}`;
@@ -666,7 +668,7 @@ export function buildTitleSearchSql(
   const fields = SEARCH_DOCUMENT_COLUMNS.map((column) => `r.${column} AS ${column}`);
   const extraWhere = whereSql.trim() ? `AND ${whereSql}` : "";
   return `SELECT r.agency AS agency,
-              EXTRACT(YEAR FROM r.start_date) AS start_year,
+              EXTRACT(YEAR FROM ${cleanStartDate}) AS start_year,
               COUNT(*) AS match_count,
               COUNTIF(${agencySelected}) AS agency_selected_count,
               COUNTIF(${yearSelected}) AS year_selected_count,
@@ -674,7 +676,7 @@ export function buildTitleSearchSql(
               ARRAY_AGG(
                 IF(${bothSelected}, STRUCT(${fields.join(", ")}, ${titleRank} AS title_rank), NULL)
                 IGNORE NULLS
-                ORDER BY ${titleRank} ASC, r.start_date DESC, r.document_id ASC
+                ORDER BY ${titleRank} ASC, ${cleanStartDate} DESC NULLS LAST, r.document_id ASC
                 LIMIT ${rowCap}
               ) AS page_rows
          FROM ${recordsTable(tables)} r
@@ -684,11 +686,12 @@ export function buildTitleSearchSql(
 }
 
 export function buildCorpusYearFacetSql(tables: WarehouseTableRef): string {
-  return `SELECT CAST(EXTRACT(YEAR FROM start_date) AS STRING) AS y,
+  const cleanDate = cleanSqlDateExpr("start_date");
+  return `SELECT CAST(EXTRACT(YEAR FROM ${cleanDate}) AS STRING) AS y,
               COUNT(*) AS n
          FROM ${recordsTable(tables)}
-        WHERE start_date IS NOT NULL
-          AND EXTRACT(YEAR FROM start_date) BETWEEN 1950 AND 2005
+        WHERE ${cleanDate} IS NOT NULL
+          AND EXTRACT(YEAR FROM ${cleanDate}) BETWEEN 1950 AND 2005
         GROUP BY y`;
 }
 

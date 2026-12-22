@@ -105,6 +105,18 @@ export function ReleaseHistory({
               >
                 {e.releaseSet}
               </span>
+              {e.isOcrSource && (
+                <span
+                  style={{
+                    fontSize: "0.64rem",
+                    letterSpacing: "0.08em",
+                    textTransform: "uppercase",
+                    fontWeight: 600,
+                  }}
+                >
+                  Transcript source
+                </span>
+              )}
               {e.releaseDate && (
                 <span
                   style={{

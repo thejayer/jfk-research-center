@@ -63,7 +63,7 @@ export default async function CorrectionsPage({
           entity bio, timeline event, AI summary, or document metadata,
           send it through here. Submissions queue for editorial review;
           the editorial standards are described on the{" "}
-          <Link href="/about/editorial-policy">editorial policy page</Link>.
+          <Link prefetch={false} href="/about/editorial-policy">editorial policy page</Link>.
         </p>
       </div>
 

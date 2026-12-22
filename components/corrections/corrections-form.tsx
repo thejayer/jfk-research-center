@@ -201,17 +201,7 @@ export function CorrectionsForm({
       </div>
 
       {errMsg && (
-        <div
-          role="alert"
-          style={{
-            color: "#b91c1c",
-            fontSize: "0.9rem",
-            border: "1px solid color-mix(in srgb, #b91c1c 30%, transparent)",
-            background: "color-mix(in srgb, #b91c1c 10%, transparent)",
-            padding: "10px 14px",
-            borderRadius: 6,
-          }}
-        >
+        <div role="alert" className="form-error-alert">
           {errMsg}
         </div>
       )}

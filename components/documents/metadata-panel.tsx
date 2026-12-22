@@ -1,5 +1,6 @@
 import { identifierLabel } from "@/lib/record-identifier";
 import type { DocumentDetail } from "@/lib/api-types";
+import { ReportErrorLink } from "@/components/corrections/report-error-link";
 import { formatArchivalPageCount } from "@/lib/document-reader";
 import { formatDateRange, formatNumber } from "@/lib/format";
 import styles from "./document-reader.module.css";
@@ -11,6 +12,7 @@ export function MetadataPanel({ doc }: { doc: DocumentDetail }) {
   });
   const naraTitle =
     doc.sourceTitle && doc.sourceTitle !== doc.title ? doc.sourceTitle : null;
+  const dateRange = formatDateRange(doc.startDate, doc.endDate);
   const allRows: Array<[string, string | null | undefined]> = [
     [identifierLabel(doc.naid), doc.naid],
     ["NARA title", naraTitle],
@@ -19,7 +21,7 @@ export function MetadataPanel({ doc }: { doc: DocumentDetail }) {
     ["Agency", doc.agency],
     ["Document Type", doc.documentType],
     ["Date", doc.dateLabel],
-    ["Date Range", formatDateRange(doc.startDate, doc.endDate)],
+    ["Date Range", dateRange && dateRange !== doc.dateLabel ? dateRange : null],
     [pages?.label ?? "Pages", pages?.value ?? null],
     ["Text chunks", doc.chunkCount ? formatNumber(doc.chunkCount) : null],
     ["Has OCR", doc.hasOcr ? "Yes" : "No"],
@@ -52,6 +54,9 @@ export function MetadataPanel({ doc }: { doc: DocumentDetail }) {
           </div>
         ))}
       </dl>
+      <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
+        <ReportErrorLink surface="document_metadata" targetId={doc.id} />
+      </div>
     </aside>
   );
 }

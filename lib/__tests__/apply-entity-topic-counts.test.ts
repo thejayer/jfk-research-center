@@ -639,6 +639,9 @@ describe("warehouse rebuild boundaries", () => {
     expect(result.stdout).toContain("from candidate_pages");
     expect(result.stdout).toContain("full join actual_pages");
     expect(result.stdout.trim().split(";")).toHaveLength(2);
+    expect(result.stdout).not.toMatch(/\bmax\(\s*\(\s*\(?\s*select\b/i);
+    expect(result.stdout).not.toMatch(/\bmax\([\s\S]{0,600}\bfrom\s*\(/i);
+    expect(result.stdout).not.toMatch(/\btrim\(s\)/i);
   });
 
   it("prints an offline plan without starting bq", () => {

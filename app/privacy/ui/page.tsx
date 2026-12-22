@@ -24,7 +24,7 @@ export default async function PrivacyPage() {
   requireLoginGatePage();
 
   return (
-    <main style={LOGIN_LEGAL_SHELL_STYLE}>
+    <div style={LOGIN_LEGAL_SHELL_STYLE}>
       {/* Draft, pending approval. Austin approves this text before the flag flip. */}
       <p
         className="eyebrow"
@@ -96,7 +96,7 @@ export default async function PrivacyPage() {
         <p>
           The session cookie expires or is cleared on sign-out. You can delete
           the Firebase Auth user from the{" "}
-          <Link href="/account">account</Link> page. That removes the UID and
+          <Link prefetch={false} href="/account">account</Link> page. That removes the UID and
           email from Firebase Auth and clears the cookie. Local saved items
           remain in the browser until you clear site data.
         </p>
@@ -104,12 +104,12 @@ export default async function PrivacyPage() {
       <LegalSection title="Contact">
         <p>
           For a factual error in the public record, use the{" "}
-          <Link href="/corrections">corrections</Link> page. For this privacy
+          <Link prefetch={false} href="/corrections">corrections</Link> page. For this privacy
           draft, wait for operator approval before treating it as the live
           notice.
         </p>
       </LegalSection>
-    </main>
+    </div>
   );
 }
 

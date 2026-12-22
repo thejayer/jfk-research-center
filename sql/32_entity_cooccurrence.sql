@@ -45,5 +45,7 @@ from pairs p
 join `jfk-vault.jfk_curated.jfk_records` r
   using (document_id)
 where r.start_date is not null
+  and r.start_date > date '1900-01-01'
+  and r.start_date != date '2000-01-01'
   and extract(year from r.start_date) between 1950 and 2005
 group by entity_a, entity_b, year;

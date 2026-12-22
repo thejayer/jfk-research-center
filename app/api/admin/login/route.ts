@@ -4,24 +4,51 @@ import {
   clearedSessionCookie,
   tokenMatches,
 } from "@/lib/admin-auth";
+import {
+  ADMIN_NO_STORE_HEADERS,
+  checkAdminLoginRateLimit,
+} from "@/lib/admin-session-guard";
+import { isTrustedMutationRequest } from "@/lib/auth-csrf";
 
 export const dynamic = "force-dynamic";
 
 const secureCookie = process.env.NODE_ENV === "production";
 
 export async function POST(req: NextRequest) {
-  let body: Record<string, unknown>;
-  try {
-    body = (await req.json()) as Record<string, unknown>;
-  } catch {
-    return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
+  if (!isTrustedMutationRequest(req)) {
+    return NextResponse.json(
+      { error: "forbidden" },
+      { status: 403, headers: ADMIN_NO_STORE_HEADERS },
+    );
   }
+  const throttled = checkAdminLoginRateLimit(req);
+  if (throttled) return throttled;
+
+  let rawBody: unknown;
+  try {
+    rawBody = await req.json();
+  } catch {
+    return NextResponse.json(
+      { error: "invalid JSON" },
+      { status: 400, headers: ADMIN_NO_STORE_HEADERS },
+    );
+  }
+  if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+    return NextResponse.json(
+      { error: "invalid JSON" },
+      { status: 400, headers: ADMIN_NO_STORE_HEADERS },
+    );
+  }
+  const body = rawBody as Record<string, unknown>;
   const token = typeof body.token === "string" ? body.token : "";
   if (!tokenMatches(token)) {
-    return NextResponse.json({ error: "invalid token" }, { status: 401 });
+    return NextResponse.json(
+      { error: "invalid token" },
+      { status: 401, headers: ADMIN_NO_STORE_HEADERS },
+    );
   }
   const cookie = await issueSessionCookie();
-  const res = NextResponse.json({ ok: true });
+  const res = NextResponse.json({ ok: true }, { headers: ADMIN_NO_STORE_HEADERS });
   res.cookies.set(cookie.name, cookie.value, {
     httpOnly: true,
     sameSite: "lax",
@@ -32,9 +59,15 @@ export async function POST(req: NextRequest) {
   return res;
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  if (!isTrustedMutationRequest(req)) {
+    return NextResponse.json(
+      { error: "forbidden" },
+      { status: 403, headers: ADMIN_NO_STORE_HEADERS },
+    );
+  }
   const cookie = clearedSessionCookie();
-  const res = NextResponse.json({ ok: true });
+  const res = NextResponse.json({ ok: true }, { headers: ADMIN_NO_STORE_HEADERS });
   res.cookies.set(cookie.name, cookie.value, {
     httpOnly: true,
     sameSite: "lax",

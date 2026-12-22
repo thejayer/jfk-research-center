@@ -28,7 +28,7 @@ export default async function LoginPage({
   const { next, error } = loginSearchValues(await searchParams);
 
   return (
-    <main style={LOGIN_PAGE_SHELL_STYLE}>
+    <div style={LOGIN_PAGE_SHELL_STYLE}>
       <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 16 }}>
         Sign in
       </h1>
@@ -44,6 +44,6 @@ export default async function LoginPage({
         public record is not an accusation.
       </p>
       <AuthForm mode="login" nextPath={next} errorCode={error} />
-    </main>
+    </div>
   );
 }

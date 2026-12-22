@@ -70,9 +70,9 @@ export async function withDocumentCache(
 
   try {
     const result = await promise;
-    if (result == null) {
+    if (result == null || result.document?.ocrBodyUnavailable) {
       if (cache.get(key) === entry) cache.delete(key);
-      return null;
+      return result;
     }
     entry.expiresAt = now() + ttlSeconds * 1000;
     for (const alias of options.aliasKeys?.(result) ?? []) {

@@ -189,4 +189,27 @@ describe("document cache", () => {
     await withDocumentCache("disabled", load, options);
     expect(load).toHaveBeenCalledTimes(2);
   });
+
+  it("does not cache degraded ocrBodyUnavailable payloads", async () => {
+    const degraded = {
+      ...response,
+      document: { ...response.document, ocrBodyUnavailable: true },
+    } as unknown as DocumentResponse;
+    const load = vi.fn(async () => degraded);
+    const options = {
+      env: {
+        JFK_DOCUMENT_CACHE_TTL_SECONDS: "60",
+        JFK_DOCUMENT_CACHE_MAX_ENTRIES: "10",
+      },
+      now: () => 1_000,
+      aliasKeys: (result: DocumentResponse) => [
+        documentCacheKey(result.document.id),
+      ],
+    };
+    await withDocumentCache("degraded-doc", load, options);
+    await withDocumentCache("degraded-doc", load, options);
+    expect(load).toHaveBeenCalledTimes(2);
+    await withDocumentCache(documentCacheKey("124-10190-10075"), load, options);
+    expect(load).toHaveBeenCalledTimes(3);
+  });
 });

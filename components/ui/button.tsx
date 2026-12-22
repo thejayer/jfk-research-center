@@ -97,6 +97,7 @@ export function LinkButton({
   return (
     <Link
       href={href}
+      prefetch={false}
       aria-label={ariaLabel}
       style={{
         ...baseStyle(variant, size),

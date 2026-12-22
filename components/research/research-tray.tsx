@@ -192,6 +192,7 @@ export function ResearchTray() {
                 </div>
                 <div className="research-tray-actions">
                   <Link
+                    prefetch={false}
                     href="/research/brief"
                     className="research-tray-brief-link"
                     onClick={() => setOpen(false)}
@@ -214,7 +215,7 @@ export function ResearchTray() {
                   Save documents, evidence, entities, topics, timeline events,
                   and open questions while you move through the archive.
                 </p>
-                <Link href="/search" onClick={() => setOpen(false)}>
+                <Link prefetch={false} href="/search" onClick={() => setOpen(false)}>
                   Start with search
                 </Link>
               </div>

@@ -103,7 +103,7 @@ export default async function EvidenceIndexPage() {
               {data.items.slice(0, 8).map((item) => (
                 <tr key={item.id}>
                   <td>
-                    <Link href={item.href} className={styles.tableItem}>
+                    <Link prefetch={false} href={item.href} className={styles.tableItem}>
                       {item.shortName}
                     </Link>
                     <div className={styles.itemId}>{item.id}</div>
@@ -126,7 +126,7 @@ export default async function EvidenceIndexPage() {
                     </span>
                   </td>
                   <td>
-                    <Link href={item.href} className={styles.openLink}>
+                    <Link prefetch={false} href={item.href} className={styles.openLink}>
                       Open item
                       <ArrowRightIcon />
                     </Link>
@@ -157,6 +157,7 @@ export default async function EvidenceIndexPage() {
               {items.map((item) => (
                 <li key={item.id}>
                   <Link
+                    prefetch={false}
                     href={item.href}
                     className={`${styles.itemCard} ${categoryClass(item.category)}`}
                   >

@@ -19,6 +19,7 @@ import {
 } from "@/lib/research-brief";
 import {
   listSavedResearchItems,
+  removeSavedResearchItem,
   savedResearchTypeLabel,
   type SavedResearchItem,
 } from "@/lib/saved-research";
@@ -117,7 +118,7 @@ export function ResearchBriefBuilder() {
   return (
     <div className={`container ${styles.shell}`}>
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-        <Link href="/">Home</Link>
+        <Link prefetch={false} href="/">Home</Link>
         <span aria-hidden>/</span>
         <span>Research brief</span>
       </nav>
@@ -227,7 +228,7 @@ export function ResearchBriefBuilder() {
                           </span>
                           <span>{formatSavedAt(item.savedAt)}</span>
                         </div>
-                        <Link href={item.href} className={styles.sourceTitle}>
+                        <Link prefetch={false} href={item.href} className={styles.sourceTitle}>
                           {item.title}
                         </Link>
                         {item.context ? (
@@ -253,15 +254,10 @@ export function ResearchBriefBuilder() {
                           <button
                             type="button"
                             className={styles.dangerButton}
-                            onClick={() =>
-                              setSelectedIds((current) => {
-                                const next = new Set(current);
-                                next.delete(item.id);
-                                return next;
-                              })
-                            }
+                            aria-label={`Remove from tray: ${item.title}`}
+                            onClick={() => removeSavedResearchItem(item.id)}
                           >
-                            Remove
+                            Remove from tray
                           </button>
                         </div>
                       </div>
@@ -339,10 +335,10 @@ function EmptyState() {
         become source entries here.
       </p>
       <div className={styles.trayActions}>
-        <Link href="/search" className={styles.button}>
+        <Link prefetch={false} href="/search" className={styles.button}>
           Search records
         </Link>
-        <Link href="/research-paths" className={styles.secondaryButton}>
+        <Link prefetch={false} href="/research-paths" className={styles.secondaryButton}>
           Open research paths
         </Link>
       </div>

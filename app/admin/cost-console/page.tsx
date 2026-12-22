@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { requireAdminPageSession } from "@/lib/admin-session-guard";
 import {
   costSourceLabel,
   costStatusLabel,
@@ -35,6 +36,7 @@ export default async function CostConsolePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireAdminPageSession("/admin/cost-console");
   const sp = await searchParams;
   const view = parseView(sp.view);
   const windowKey = parseWindow(sp.window);
@@ -49,7 +51,7 @@ export default async function CostConsolePage({
   const generated = new Date(data.generatedAt);
 
   return (
-    <main style={pageStyle}>
+    <div style={pageStyle}>
       <header style={heroStyle}>
         <div style={{ minWidth: 0 }}>
           <p className="eyebrow" style={{ color: "var(--text-muted)" }}>
@@ -237,7 +239,7 @@ export default async function CostConsolePage({
         </div>
         <CostTable rows={rows} view={view} actualLabel={actualLabel} />
       </section>
-    </main>
+    </div>
   );
 }
 
@@ -252,6 +254,7 @@ function SegmentedLinks({
     <nav aria-label={label} style={segmentStyle}>
       {items.map((item) => (
         <Link
+          prefetch={false}
           key={item.value}
           href={item.href}
           aria-current={item.active ? "page" : undefined}
@@ -274,7 +277,7 @@ function AdminLinks() {
   return (
     <nav aria-label="Admin tools" style={adminNavStyle}>
       {links.map((link) => (
-        <Link key={link.href} href={link.href} style={adminLinkStyle}>
+        <Link prefetch={false} key={link.href} href={link.href} style={adminLinkStyle}>
           {link.label}
         </Link>
       ))}

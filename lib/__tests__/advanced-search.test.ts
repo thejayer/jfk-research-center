@@ -39,7 +39,9 @@ describe("advanced document search", () => {
 
   it("scores pages, counts and facets from literal metadata with stable date ordering", () => {
     const page = buildDocumentSearchSql(tables, "", 50, 50, phrase);
-    expect(page).toContain("start_date ASC NULLS LAST, document_id ASC");
+    expect(page).toContain(
+      "CASE WHEN start_date IS NULL OR start_date <= DATE '1900-01-01' OR start_date = DATE '2000-01-01' THEN CAST(NULL AS DATE) ELSE start_date END ASC NULLS LAST, document_id ASC",
+    );
     for (const sql of [page, buildDocumentSearchCountSql(tables, "", phrase), buildQueryMatchedDocumentsSql(tables, phrase)]) {
       expect(sql).toContain("STRPOS(LOWER(r.description), LOWER(@qNorm))");
       expect(sql).not.toMatch(/@qLike|@ocrHitIds|LOWER\(r.title\)|search_ocr/);

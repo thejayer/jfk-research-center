@@ -4,6 +4,17 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { SearchFilters as FacetData } from "@/lib/api-types";
 
+const YEAR_SLIDER_COMMIT_KEYS = new Set([
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+]);
+
 export function YearRangeFacet({
   filters,
   open,
@@ -214,7 +225,9 @@ export function YearRangeFacet({
               onChange={(e) => setFrom(parseInt(e.target.value, 10))}
               onMouseUp={() => commit(from, to)}
               onTouchEnd={() => commit(from, to)}
-              onKeyUp={() => commit(from, to)}
+              onKeyUp={(e) => {
+                if (YEAR_SLIDER_COMMIT_KEYS.has(e.key)) commit(from, to);
+              }}
             />
             <input
               type="range"
@@ -226,7 +239,9 @@ export function YearRangeFacet({
               onChange={(e) => setTo(parseInt(e.target.value, 10))}
               onMouseUp={() => commit(from, to)}
               onTouchEnd={() => commit(from, to)}
-              onKeyUp={() => commit(from, to)}
+              onKeyUp={(e) => {
+                if (YEAR_SLIDER_COMMIT_KEYS.has(e.key)) commit(from, to);
+              }}
             />
           </div>
 

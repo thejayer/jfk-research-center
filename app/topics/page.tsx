@@ -4,10 +4,11 @@ import {
   fetchEstablishedFactsIndex,
   fetchOpenQuestionsIndex,
   fetchPhysicalEvidenceIndex,
-  fetchTopic,
   fetchTopics,
+  fetchTopicsBrowsePreviews,
 } from "@/lib/api-client";
-import type { TopicCard, TopicResponse } from "@/lib/api-types";
+import type { TopicCard } from "@/lib/api-types";
+import type { TopicBrowsePreview } from "@/lib/warehouse";
 import { isRedirectOnlyTopicSlug } from "@/lib/topic-slugs";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
@@ -28,7 +29,7 @@ type TopicTheme = "Investigations" | "Agencies" | "Places & Events";
 
 type TopicBrowseItem = {
   topic: TopicCard;
-  detail: TopicResponse | null;
+  preview: TopicBrowsePreview | null;
   theme: TopicTheme;
   factCount: number;
   questionCount: number;
@@ -86,39 +87,18 @@ function normalizeTitle(value: string | null | undefined): string {
   return (value ?? "").trim().toLowerCase();
 }
 
-async function fetchTopicDetailsInBatches(
-  topics: TopicCard[],
-  batchSize = 6,
-): Promise<Array<TopicResponse | null>> {
-  const details: Array<TopicResponse | null> = [];
-  for (let index = 0; index < topics.length; index += batchSize) {
-    const batch = topics.slice(index, index + batchSize);
-    const batchDetails = await Promise.all(
-      batch.map((topic) =>
-        isRedirectOnlyTopicSlug(topic.slug)
-          ? Promise.resolve(null)
-          : fetchTopic(topic.slug).catch(() => null),
-      ),
-    );
-    details.push(...batchDetails);
-  }
-  return details;
-}
-
 export default async function TopicsPage() {
-  const [topics, openQuestions, establishedFacts, evidence] = await Promise.all([
-    fetchTopics(),
-    fetchOpenQuestionsIndex(),
-    fetchEstablishedFactsIndex(),
-    fetchPhysicalEvidenceIndex(),
-  ]);
+  const [topics, openQuestions, establishedFacts, evidence, previews] =
+    await Promise.all([
+      fetchTopics(),
+      fetchOpenQuestionsIndex(),
+      fetchEstablishedFactsIndex(),
+      fetchPhysicalEvidenceIndex(),
+      fetchTopicsBrowsePreviews().catch(
+        () => ({}) as Record<string, TopicBrowsePreview>,
+      ),
+    ]);
 
-  const details = await fetchTopicDetailsInBatches(topics);
-  const detailsBySlug = new Map(
-    details
-      .filter((detail): detail is TopicResponse => Boolean(detail))
-      .map((detail) => [detail.topic.slug, detail]),
-  );
   const questionsBySlug = new Map(
     openQuestions.topics.map((topic) => [topic.slug, topic]),
   );
@@ -139,9 +119,12 @@ export default async function TopicsPage() {
   const topicItems: TopicBrowseItem[] = topics
     .map((topic) => {
       const openQuestionTopic = questionsBySlug.get(topic.slug);
+      const preview = isRedirectOnlyTopicSlug(topic.slug)
+        ? null
+        : (previews[topic.slug] ?? null);
       return {
         topic,
-        detail: detailsBySlug.get(topic.slug) ?? null,
+        preview,
         theme: themeForTopic(topic),
         factCount: factsBySlug.get(topic.slug) ?? 0,
         questionCount: openQuestionTopic?.questionCount ?? 0,
@@ -155,8 +138,8 @@ export default async function TopicsPage() {
     0,
   );
   const entityCount = new Set(
-    details.flatMap((detail) =>
-      detail?.relatedEntities.map((entity) => entity.slug) ?? [],
+    topicItems.flatMap((item) =>
+      item.preview?.relatedEntities.map((entity) => entity.slug) ?? [],
     ),
   ).size;
   const openQuestionCount = topicItems.reduce(
@@ -187,7 +170,7 @@ export default async function TopicsPage() {
           flexWrap: "wrap",
         }}
       >
-        <Link href="/" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
         <span aria-hidden>/</span>
@@ -444,8 +427,8 @@ function ProfileStat({
 }
 
 function TopicBrowseCard({ item }: { item: TopicBrowseItem }) {
-  const entityPreview = item.detail?.relatedEntities.slice(0, 3) ?? [];
-  const documentPreview = item.detail?.topDocuments.slice(0, 2) ?? [];
+  const entityPreview = item.preview?.relatedEntities.slice(0, 3) ?? [];
+  const documentPreview = item.preview?.topDocuments.slice(0, 2) ?? [];
   const searchHref = `/search?topic=${encodeURIComponent(item.topic.slug)}`;
 
   return (
@@ -485,6 +468,7 @@ function TopicBrowseCard({ item }: { item: TopicBrowseItem }) {
 
       <div>
         <Link
+          prefetch={false}
           href={item.topic.href}
           style={{
             color: "var(--text)",
@@ -525,6 +509,7 @@ function TopicBrowseCard({ item }: { item: TopicBrowseItem }) {
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {entityPreview.map((entity) => (
               <Link
+                prefetch={false}
                 key={entity.slug}
                 href={entity.href}
                 style={{
@@ -551,6 +536,7 @@ function TopicBrowseCard({ item }: { item: TopicBrowseItem }) {
           <div style={{ display: "grid", gap: 7 }}>
             {documentPreview.map((document) => (
               <Link
+                prefetch={false}
                 key={document.id}
                 href={document.href}
                 style={{
@@ -590,6 +576,7 @@ function TopicBrowseCard({ item }: { item: TopicBrowseItem }) {
         </LinkButton>
         {item.openQuestionsHref && (
           <Link
+            prefetch={false}
             href={item.openQuestionsHref}
             style={{
               color: "var(--text-muted)",

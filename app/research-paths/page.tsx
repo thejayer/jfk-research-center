@@ -35,7 +35,7 @@ export default function ResearchPathsPage() {
           flexWrap: "wrap",
         }}
       >
-        <Link href="/" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
         <span aria-hidden>/</span>
@@ -138,6 +138,7 @@ export default function ResearchPathsPage() {
                 {path.summary}
               </p>
               <Link
+                prefetch={false}
                 href={path.startHref}
                 style={{
                   display: "inline-flex",
@@ -165,6 +166,7 @@ export default function ResearchPathsPage() {
               {path.steps.map((step, index) => (
                 <li key={step.href}>
                   <Link
+                    prefetch={false}
                     href={step.href}
                     className="surface-card"
                     style={{

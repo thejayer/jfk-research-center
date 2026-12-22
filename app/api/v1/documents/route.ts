@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
         limit,
       })
     );
-    return jsonResponse(data, { cacheSeconds: 300 });
+    return jsonResponse(data);
   } catch (err) {
     console.error("[api/v1/documents] failed:", err);
     return errorResponse("document search failed", 503);

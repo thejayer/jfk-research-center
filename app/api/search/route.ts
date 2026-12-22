@@ -3,6 +3,8 @@ import { parsePhrase } from "@/lib/search";
 import { fetchSearch } from "@/lib/warehouse";
 import type { ConfidenceLevel } from "@/lib/api-types";
 import { isSemanticSearchDisabled } from "@/lib/cost-controls";
+import { isLoginGateEnabled } from "@/lib/login-flag";
+import { applyLoginPrivateCacheHeaders } from "@/lib/login-gate";
 import {
   warehouseRequestContextFromHeaders,
   withWarehouseRequestContext,
@@ -67,11 +69,16 @@ export async function GET(req: NextRequest) {
     const data = await withWarehouseRequestContext(requestContext, () =>
       fetchSearch({ query: q, mode, filters, limit, offset })
     );
-    return NextResponse.json(data, {
-      headers: {
-        "cache-control": "public, s-maxage=300, stale-while-revalidate=300",
-      },
-    });
+    const headers = new Headers();
+    if (isLoginGateEnabled()) {
+      applyLoginPrivateCacheHeaders(headers);
+    } else {
+      headers.set(
+        "cache-control",
+        "public, s-maxage=300, stale-while-revalidate=300",
+      );
+    }
+    return NextResponse.json(data, { headers });
   } catch (err) {
     console.error("[api/search] failed:", err);
     return NextResponse.json(

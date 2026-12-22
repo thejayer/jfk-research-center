@@ -7,6 +7,7 @@ import { RelatedDocumentsRail } from "@/components/research/related-documents-ra
 import { ResearchContextPanel } from "@/components/research/research-context-panel";
 import { SaveResearchButton } from "@/components/research/save-research-button";
 import { formatDate, formatNumber } from "@/lib/format";
+import { recordIdentifier } from "@/lib/record-identifier";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
 import { notFoundMetadata, publicPageMetadata } from "@/lib/seo";
 import styles from "@/components/evidence/evidence-workspace.module.css";
@@ -65,23 +66,29 @@ export default async function EvidenceItemPage({
     href: data.href,
     context: categoryLabel,
   };
-  const referencedRecords = data.referencedNaids.map((naid) => ({
-    id: naid,
-    label: `NAID ${naid}`,
-    href: `https://catalog.archives.gov/id/${encodeURIComponent(naid)}`,
-    meta: "National Archives Catalog record",
-    reliability: "primary_source" as const,
-    external: true,
-  }));
+  const isRifId = (id: string) => /^\d{3}-\d{5}-\d{5}$/.test(id);
+  const referencedRecords = data.referencedNaids.map((naid) => {
+    const rif = isRifId(naid);
+    return {
+      id: naid,
+      label: recordIdentifier(naid),
+      href: rif
+        ? `/document/${encodeURIComponent(naid)}`
+        : `https://catalog.archives.gov/id/${encodeURIComponent(naid)}`,
+      meta: rif ? "Indexed archive record" : "National Archives Catalog record",
+      reliability: "primary_source" as const,
+      external: !rif,
+    };
+  });
 
   return (
     <div className={`container ${styles.detailPage}`}>
       <ResearchHistoryTracker item={researchItem} />
 
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-        <Link href="/">Home</Link>
+        <Link prefetch={false} href="/">Home</Link>
         <span aria-hidden>/</span>
-        <Link href="/evidence">Evidence</Link>
+        <Link prefetch={false} href="/evidence">Evidence</Link>
         <span aria-hidden>/</span>
         <span className={styles.breadcrumbCurrent}>{data.id}</span>
       </nav>
@@ -98,6 +105,7 @@ export default async function EvidenceItemPage({
           <div className={styles.itemActions}>
             <SaveResearchButton item={researchItem} />
             <Link
+              prefetch={false}
               href={`/search?q=${encodeURIComponent(data.shortName)}&mode=document`}
               className={styles.actionLink}
             >
@@ -169,12 +177,12 @@ export default async function EvidenceItemPage({
           {
             title: "Archival records",
             emptyText: "No NARA record references are attached yet.",
-            links: data.referencedNaids.slice(0, 4).map((naid) => ({
-              href: `https://catalog.archives.gov/id/${encodeURIComponent(naid)}`,
-              label: `NAID ${naid}`,
-              meta: "National Archives Catalog",
+            links: referencedRecords.slice(0, 4).map((record) => ({
+              href: record.href,
+              label: record.label,
+              meta: record.meta,
               reliability: "primary_source",
-              external: true,
+              external: record.external,
             })),
           },
           {
@@ -239,7 +247,7 @@ export default async function EvidenceItemPage({
       />
 
       <div className={styles.bodyGrid}>
-        <main className={styles.bodyMain}>
+        <div className={styles.bodyMain}>
           <section aria-label="Description">
             <DetailHeading eyebrow="Description" title="What this item anchors" />
             <p className={styles.longform}>{data.longDescription}</p>
@@ -279,7 +287,7 @@ export default async function EvidenceItemPage({
               </ol>
             </section>
           )}
-        </main>
+        </div>
 
         <aside className={styles.itemSide}>
           {data.referencedWcTestimony.length > 0 && (
@@ -305,16 +313,22 @@ export default async function EvidenceItemPage({
             <section aria-label="NARA record references">
               <DetailHeading eyebrow="Records" title="NARA references" compact />
               <ul className={styles.refList}>
-                {data.referencedNaids.map((naid) => (
-                  <li key={naid}>
-                    <a
-                      href={`https://catalog.archives.gov/id/${encodeURIComponent(naid)}`}
-                      className={styles.refLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      NAID {naid}
-                    </a>
+                {referencedRecords.map((record) => (
+                  <li key={record.id}>
+                    {record.external ? (
+                      <a
+                        href={record.href}
+                        className={styles.refLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {record.label}
+                      </a>
+                    ) : (
+                      <Link prefetch={false} href={record.href} className={styles.refLink}>
+                        {record.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -331,6 +345,7 @@ export default async function EvidenceItemPage({
               <div className={styles.entityMini}>
                 {data.relatedEntities.map((entity) => (
                   <Link
+                    prefetch={false}
                     key={entity.slug}
                     href={entity.href}
                     className={styles.entityMiniLink}

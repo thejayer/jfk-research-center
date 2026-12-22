@@ -31,9 +31,12 @@ export function CryptonymMention({
     return m;
   }, [glossary]);
 
-  if (lookup.size === 0) return <>{text}</>;
+  const segments = useMemo(
+    () => (lookup.size === 0 ? [] : splitOnCryptonyms(text, lookup)),
+    [text, lookup],
+  );
 
-  const segments = useMemo(() => splitOnCryptonyms(text, lookup), [text, lookup]);
+  if (lookup.size === 0) return <>{text}</>;
 
   return (
     <>
@@ -102,7 +105,11 @@ function Tooltip({
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setOpen(false);
+        }
+      }}
     >
       <button
         type="button"
@@ -142,7 +149,7 @@ function Tooltip({
               {entry.relatedEntityIds.map((id, i) => (
                 <span key={id}>
                   {i > 0 && ", "}
-                  <Link href={`/entity/${id}`}>{id}</Link>
+                  <Link prefetch={false} href={`/entity/${id}`}>{id}</Link>
                 </span>
               ))}
             </span>

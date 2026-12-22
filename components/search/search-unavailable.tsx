@@ -71,6 +71,7 @@ export function SearchUnavailable({
           {SEARCH_UNAVAILABLE_HOME_LABEL}
         </LinkButton>
         <Link
+          prefetch={false}
           href="/entities"
           style={{
             alignSelf: "center",

@@ -134,6 +134,7 @@ export function ContinueResearchPanel() {
                     {researchHistoryTypeLabel(item.type)}
                   </div>
                   <Link
+                    prefetch={false}
                     href={item.href}
                     style={{
                       color: "var(--text)",

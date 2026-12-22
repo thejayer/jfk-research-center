@@ -170,6 +170,7 @@ import {
   type RelatedDocumentId,
   type TtlPromiseCache,
 } from "./document-read-hydrate";
+import { cleanSqlDateExpr, normalizeArchivalDate } from "./archival-date";
 import {
   buildCorpusAgencyFacetSql,
   buildCorpusEntityFacetSql,
@@ -206,6 +207,7 @@ import {
   buildTitleSearchSql,
   buildTopicMembershipSql,
   recordsTable,
+  SEARCH_DOCUMENT_COLUMNS,
   TITLE_SEARCH_MAX_ROWS,
   type TopicTableRef,
   type WarehouseTableRef,
@@ -239,6 +241,16 @@ function bq(): BigQuery {
   return _bq;
 }
 
+const DEFAULT_BQ_JOB_TIMEOUT_MS = 25_000;
+
+function readBigQueryJobTimeoutMs(): number {
+  const raw = process.env.JFK_BQ_JOB_TIMEOUT_MS;
+  if (!raw || raw.trim() === "") return DEFAULT_BQ_JOB_TIMEOUT_MS;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_BQ_JOB_TIMEOUT_MS;
+  return Math.max(1_000, Math.min(120_000, Math.floor(parsed)));
+}
+
 async function query<T = Record<string, unknown>>(
   sql: string,
   params: Record<string, unknown> = {},
@@ -249,6 +261,7 @@ async function query<T = Record<string, unknown>>(
     query: sql,
     params,
     location: "US",
+    jobTimeoutMs: readBigQueryJobTimeoutMs(),
     labels: warehouseJobLabels(),
     ...(types ? { types } : {}),
     ...(maximumBytesBilled ? { maximumBytesBilled } : {}),
@@ -292,23 +305,24 @@ export type CorrectionInsert = {
 };
 
 export async function insertCorrection(input: CorrectionInsert): Promise<void> {
-  await bq()
-    .dataset(DATASET_CURATED)
-    .table("corrections_submissions")
-    .insert([
-      {
-        submission_id: input.submissionId,
-        submitted_at: new Date().toISOString(),
-        surface: input.surface,
-        target_id: input.targetId || null,
-        issue: input.issue,
-        suggested_fix: input.suggestedFix || null,
-        submitter_email: input.submitterEmail || null,
-        status: "new",
-        user_agent: input.userAgent || null,
-        notes: null,
-      },
-    ]);
+  if (useMockData()) return;
+  await query(
+    `INSERT INTO \`${PROJECT}.${DATASET_CURATED}.corrections_submissions\`
+       (submission_id, submitted_at, surface, target_id, issue,
+        suggested_fix, submitter_email, status, user_agent, notes)
+     VALUES
+       (@submissionId, CURRENT_TIMESTAMP(), @surface, NULLIF(@targetId, ''), @issue,
+        NULLIF(@suggestedFix, ''), NULLIF(@submitterEmail, ''), 'new', NULLIF(@userAgent, ''), CAST(NULL AS STRING))`,
+    {
+      submissionId: input.submissionId,
+      surface: input.surface,
+      targetId: input.targetId,
+      issue: input.issue,
+      suggestedFix: input.suggestedFix,
+      submitterEmail: input.submitterEmail,
+      userAgent: input.userAgent,
+    },
+  );
 }
 
 export type CorrectionStatus = "new" | "reviewing" | "resolved" | "rejected";
@@ -465,8 +479,8 @@ function readReleaseHistory(
 
 function readDate(d: RecordRow["start_date"]): string | null {
   if (!d) return null;
-  if (typeof d === "string") return d;
-  return d.value ?? null;
+  const raw = typeof d === "string" ? d : (d.value ?? null);
+  return normalizeArchivalDate(raw);
 }
 
 function rowToCard(r: RecordRow, snippet?: string | null): DocumentCard {
@@ -839,6 +853,7 @@ export async function fetchHome(): Promise<HomeResponse> {
 }
 
 async function fetchHomeUncached(): Promise<HomeResponse> {
+  const cleanDate = cleanSqlDateExpr("r.start_date");
   const [stats, entities, topicCounts, recent, manifest] = await Promise.all([
     query<{ records: number; entities: number; mapped: number }>(
       `SELECT
@@ -847,16 +862,16 @@ async function fetchHomeUncached(): Promise<HomeResponse> {
         (SELECT COUNT(*) FROM \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\`) AS mapped`,
     ),
     loadEntities(),
-    topicCountsMap(),
+    getTopicCountsCached(),
     query<RecordRow>(
-      `SELECT r.* FROM \`${PROJECT}.${DATASET_CURATED}.jfk_records\` r
-        WHERE r.start_date IS NOT NULL
+      `SELECT ${SEARCH_DOCUMENT_COLUMNS.map((c) => `r.${c}`).join(", ")} FROM \`${PROJECT}.${DATASET_CURATED}.jfk_records\` r
+        WHERE ${cleanDate} IS NOT NULL
           AND r.title IS NOT NULL
           AND NOT STARTS_WITH(LOWER(r.title), 'untitled')
           AND LENGTH(r.title) >= 20
           AND r.agency IS NOT NULL
-          AND r.start_date BETWEEN DATE '1960-01-01' AND DATE '1980-01-01'
-        ORDER BY r.release_date DESC, r.start_date DESC
+          AND ${cleanDate} BETWEEN DATE '1960-01-01' AND DATE '1980-01-01'
+        ORDER BY r.release_date DESC, ${cleanDate} DESC
         LIMIT 8`,
     ),
     fetchCorpusManifest(),
@@ -1015,17 +1030,22 @@ async function topicCountsMap(): Promise<Map<string, number>> {
   return out;
 }
 
-let cachedTopicCounts: { expiresAt: number; counts: Map<string, number> } | null = null;
+const TOPIC_COUNTS_TTL_MS = 15 * 60_000;
+let cachedTopicCounts: TtlPromiseCache<Map<string, number>> | null = null;
 
 async function getTopicCountsCached(): Promise<Map<string, number>> {
-  const now = Date.now();
-  if (cachedTopicCounts && cachedTopicCounts.expiresAt > now) {
-    return cachedTopicCounts.counts;
-  }
+  const cached = readTtlPromiseCache(cachedTopicCounts);
+  if (cached) return cached;
 
-  const counts = await topicCountsMap();
-  cachedTopicCounts = { counts, expiresAt: now + 5 * 60_000 };
-  return counts;
+  const promise = topicCountsMap();
+  cachedTopicCounts = {
+    promise,
+    expiresAt: Date.now() + TOPIC_COUNTS_TTL_MS,
+  };
+  promise.catch(() => {
+    cachedTopicCounts = null;
+  });
+  return promise;
 }
 
 function topicToCard(slug: string, count: number): TopicCard {
@@ -1043,7 +1063,7 @@ function topicToCard(slug: string, count: number): TopicCard {
 export async function fetchAllTopics(): Promise<TopicCard[]> {
   if (useMockData()) return listMockTopics().map(mockTopicToCard);
 
-  const counts = await topicCountsMap();
+  const counts = await getTopicCountsCached();
   return TOPIC_DISPLAY_ORDER.map((slug) =>
     topicToCard(slug, counts.get(slug) ?? 0),
   );
@@ -1112,9 +1132,61 @@ async function fetchEntityMentionSnippets(
   }
 }
 
+const ENTITY_CACHE_TTL_MS = 5 * 60_000;
+const ENTITY_CACHE_MAX_ENTRIES = 200;
+const entityResponseCache = new Map<string, TtlPromiseCache<EntityResponse | null>>();
+
+function setBoundedTtlCache<V>(
+  cache: Map<string, TtlPromiseCache<V>>,
+  key: string,
+  promise: Promise<V>,
+  ttlMs: number,
+  maxEntries: number,
+): void {
+  const now = Date.now();
+  if (cache.size >= maxEntries) {
+    for (const [k, entry] of cache) {
+      if (entry.expiresAt <= now) cache.delete(k);
+    }
+    while (cache.size >= maxEntries) {
+      const oldest = cache.keys().next().value;
+      if (oldest === undefined) break;
+      cache.delete(oldest);
+    }
+  }
+  cache.set(key, { expiresAt: now + ttlMs, promise });
+}
+
 export async function fetchEntity(slug: string): Promise<EntityResponse | null> {
   if (useMockData()) return buildEntityResponse(slug);
 
+  const cached = readTtlPromiseCache(entityResponseCache.get(slug) ?? null);
+  if (cached) return cached;
+
+  const promise = loadWarehouseEntity(slug).then((result) => {
+    if (
+      !result ||
+      result.topicCountsUnavailable ||
+      result.mentionExcerptsFellBack
+    ) {
+      entityResponseCache.delete(slug);
+    }
+    return result;
+  });
+  setBoundedTtlCache(
+    entityResponseCache,
+    slug,
+    promise,
+    ENTITY_CACHE_TTL_MS,
+    ENTITY_CACHE_MAX_ENTRIES,
+  );
+  promise.catch(() => {
+    entityResponseCache.delete(slug);
+  });
+  return promise;
+}
+
+async function loadWarehouseEntity(slug: string): Promise<EntityResponse | null> {
   const entities = await loadEntities();
   const entity = entities.find((e) => e.entity_id === slug);
   if (!entity) return null;
@@ -1303,6 +1375,10 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
 // TOPIC
 // ---------------------------------------------------------------------------
 
+const TOPIC_CACHE_TTL_MS = 10 * 60_000;
+const TOPIC_CACHE_MAX_ENTRIES = 16;
+const topicResponseCache = new Map<string, TtlPromiseCache<TopicResponse | null>>();
+
 export async function fetchTopic(slug: string): Promise<TopicResponse | null> {
   if (useMockData()) return buildTopicResponse(slug);
 
@@ -1312,12 +1388,44 @@ export async function fetchTopic(slug: string): Promise<TopicResponse | null> {
   // BigQuery entirely so the API returns 404 instead of a failed-query 500.
   if (!isMvpQueryableTopicSlug(slug)) return null;
 
+  const cached = readTtlPromiseCache(topicResponseCache.get(slug) ?? null);
+  if (cached) return cached;
+
+  const promise = loadWarehouseTopic(slug, t);
+  setBoundedTtlCache(
+    topicResponseCache,
+    slug,
+    promise,
+    TOPIC_CACHE_TTL_MS,
+    TOPIC_CACHE_MAX_ENTRIES,
+  );
+  promise.then(
+    (result) => {
+      if (!result || result.editorialDegraded) topicResponseCache.delete(slug);
+    },
+    () => {
+      topicResponseCache.delete(slug);
+    },
+  );
+  return promise;
+}
+
+async function loadWarehouseTopic(
+  slug: string,
+  t: NonNullable<(typeof TOPIC_CATALOG)[string]>,
+): Promise<TopicResponse> {
+  const cleanDate = cleanSqlDateExpr("r.start_date");
+  let editorialDegraded = false;
+  const catchOptionalEditorial = (err: unknown): never[] => {
+    if (!isBigQueryNotFound(err)) editorialDegraded = true;
+    return [];
+  };
   const [docs, count, entityCoOcc, aiRows, articleRows, addendaRows] = await Promise.all([
     query<RecordRow>(
       `SELECT r.*
          FROM \`${PROJECT}.${DATASET_MVP}.${t.mvpTable}\` r
         WHERE r.title IS NOT NULL
-        ORDER BY r.start_date DESC NULLS LAST, r.pages_released DESC NULLS LAST
+        ORDER BY ${cleanDate} DESC NULLS LAST, r.pages_released DESC NULLS LAST
         LIMIT 10`,
     ),
     query<{ n: number }>(
@@ -1342,7 +1450,7 @@ export async function fetchTopic(slug: string): Promise<TopicResponse | null> {
          FROM \`${PROJECT}.${DATASET_CURATED}.jfk_topic_summaries\`
         WHERE slug = @slug`,
       { slug },
-    ).catch(() => []),
+    ).catch(catchOptionalEditorial),
     query<{
       article: string;
       model: string;
@@ -1353,7 +1461,7 @@ export async function fetchTopic(slug: string): Promise<TopicResponse | null> {
          FROM \`${PROJECT}.${DATASET_CURATED}.jfk_topic_articles\`
         WHERE slug = @slug`,
       { slug },
-    ).catch(() => []),
+    ).catch(catchOptionalEditorial),
     query<{
       release_set: string;
       article: string;
@@ -1366,7 +1474,7 @@ export async function fetchTopic(slug: string): Promise<TopicResponse | null> {
         WHERE slug = @slug
         ORDER BY release_set DESC`,
       { slug },
-    ).catch(() => []),
+    ).catch(catchOptionalEditorial),
   ]);
 
   const entities = await loadEntities();
@@ -1441,7 +1549,127 @@ export async function fetchTopic(slug: string): Promise<TopicResponse | null> {
     topDocuments: docs.map((r) => rowToCard(r)),
     mentionExcerpts,
     releaseAddenda,
+    ...(editorialDegraded ? { editorialDegraded: true } : {}),
   };
+}
+
+export type TopicBrowsePreview = {
+  slug: string;
+  relatedEntities: EntityCard[];
+  topDocuments: DocumentCard[];
+};
+
+const TOPICS_BROWSE_PREVIEWS_TTL_MS = 15 * 60_000;
+let topicsBrowsePreviewsCache: TtlPromiseCache<Record<string, TopicBrowsePreview>> | null = null;
+
+export async function fetchTopicsBrowsePreviews(): Promise<
+  Record<string, TopicBrowsePreview>
+> {
+  if (useMockData()) {
+    const out: Record<string, TopicBrowsePreview> = {};
+    for (const slug of MVP_QUERYABLE_TOPIC_SLUGS) {
+      const detail = buildTopicResponse(slug);
+      if (!detail) continue;
+      out[slug] = {
+        slug,
+        relatedEntities: detail.relatedEntities,
+        topDocuments: detail.topDocuments.slice(0, 2),
+      };
+    }
+    return out;
+  }
+
+  const cached = readTtlPromiseCache(topicsBrowsePreviewsCache);
+  if (cached) return cached;
+
+  const promise = loadWarehouseTopicsBrowsePreviews();
+  topicsBrowsePreviewsCache = {
+    promise,
+    expiresAt: Date.now() + TOPICS_BROWSE_PREVIEWS_TTL_MS,
+  };
+  promise.catch(() => {
+    topicsBrowsePreviewsCache = null;
+  });
+  return promise;
+}
+
+async function loadWarehouseTopicsBrowsePreviews(): Promise<
+  Record<string, TopicBrowsePreview>
+> {
+  const cleanDate = cleanSqlDateExpr("r.start_date");
+  const selectCols = SEARCH_DOCUMENT_COLUMNS.map((c) => `r.${c}`).join(", ");
+  const topDocsFromMapSql = `
+    SELECT m.topic_slug, ${selectCols}
+      FROM \`${PROJECT}.${DATASET_CURATED}.document_topic_map\` m
+      JOIN \`${PROJECT}.${DATASET_CURATED}.jfk_records\` r
+        ON r.document_id = m.document_id
+     WHERE r.title IS NOT NULL
+    QUALIFY ROW_NUMBER() OVER (
+      PARTITION BY m.topic_slug
+      ORDER BY ${cleanDate} DESC NULLS LAST, r.pages_released DESC NULLS LAST, r.document_id ASC
+    ) <= 2
+    ORDER BY m.topic_slug ASC, ${cleanDate} DESC NULLS LAST, r.pages_released DESC NULLS LAST, r.document_id ASC`;
+
+  const [entities, entityRows, docRows] = await Promise.all([
+    loadEntities(),
+    query<{ topic_slug: string; entity_id: string; document_count: number }>(
+      `SELECT topic_slug, entity_id, document_count
+         FROM \`${PROJECT}.${DATASET_CURATED}.entity_topic_counts\`
+       QUALIFY ROW_NUMBER() OVER (
+         PARTITION BY topic_slug
+         ORDER BY document_count DESC, entity_id ASC
+       ) <= 6
+       ORDER BY topic_slug ASC, document_count DESC, entity_id ASC`,
+    ).catch((error) => {
+      if (isBigQueryNotFound(error) || isBigQueryBytesBilledExceeded(error)) {
+        return [];
+      }
+      throw error;
+    }),
+    query<RecordRow & { topic_slug: string }>(topDocsFromMapSql).catch(
+      async (error) => {
+        if (isBigQueryBytesBilledExceeded(error)) return [];
+        if (!isBigQueryNotFound(error)) throw error;
+        const unionSql = MVP_QUERYABLE_TOPIC_SLUGS.map(
+          (slug) =>
+            `(SELECT '${slug}' AS topic_slug, ${selectCols}, r.pages_released
+                FROM \`${PROJECT}.${DATASET_MVP}.${TOPIC_CATALOG[slug]!.mvpTable}\` r
+               WHERE r.title IS NOT NULL
+               ORDER BY ${cleanDate} DESC NULLS LAST, r.pages_released DESC NULLS LAST, r.document_id ASC
+               LIMIT 2)`,
+        ).join(" UNION ALL ");
+        return query<RecordRow & { topic_slug: string }>(
+          `SELECT * FROM (${unionSql})
+            ORDER BY topic_slug ASC, ${cleanSqlDateExpr("start_date")} DESC NULLS LAST, pages_released DESC NULLS LAST, document_id ASC`,
+        );
+      },
+    ),
+  ]);
+
+  const entityById = new Map(entities.map((e) => [e.entity_id, e]));
+  const out: Record<string, TopicBrowsePreview> = {};
+  for (const slug of MVP_QUERYABLE_TOPIC_SLUGS) {
+    out[slug] = { slug, relatedEntities: [], topDocuments: [] };
+  }
+  for (const row of entityRows) {
+    const preview = out[row.topic_slug];
+    const entity = entityById.get(row.entity_id);
+    if (!preview || !entity) continue;
+    preview.relatedEntities.push(
+      entityRowToCard(entity, { mentions: Number(row.document_count ?? 0) }),
+    );
+  }
+  for (const preview of Object.values(out)) {
+    preview.relatedEntities.sort(
+      (a, b) => (b.mentionCount ?? 0) - (a.mentionCount ?? 0) || a.slug.localeCompare(b.slug),
+    );
+  }
+  for (const row of docRows) {
+    const preview = out[row.topic_slug];
+    if (!preview) continue;
+    preview.topDocuments.push(rowToCard(row));
+  }
+  return out;
 }
 
 function releaseLabelFor(releaseSet: string): string {
@@ -2139,11 +2367,11 @@ async function fetchSearchUncached({
     params.agencies = filters.agencies;
   }
   if (typeof filters.yearFrom === "number") {
-    where.push("EXTRACT(YEAR FROM start_date) >= @yearFrom");
+    where.push(`EXTRACT(YEAR FROM ${cleanSqlDateExpr("start_date")}) >= @yearFrom`);
     params.yearFrom = filters.yearFrom;
   }
   if (typeof filters.yearTo === "number") {
-    where.push("EXTRACT(YEAR FROM start_date) <= @yearTo");
+    where.push(`EXTRACT(YEAR FROM ${cleanSqlDateExpr("start_date")}) <= @yearTo`);
     params.yearTo = filters.yearTo;
   }
   if (filters.entities?.length) {
@@ -2255,11 +2483,11 @@ async function fetchMentionSearch({
     params.agencies = filters.agencies;
   }
   if (typeof filters.yearFrom === "number") {
-    mentionWhere.push("EXTRACT(YEAR FROM r.start_date) >= @yearFrom");
+    mentionWhere.push(`EXTRACT(YEAR FROM ${cleanSqlDateExpr("r.start_date")}) >= @yearFrom`);
     params.yearFrom = filters.yearFrom;
   }
   if (typeof filters.yearTo === "number") {
-    mentionWhere.push("EXTRACT(YEAR FROM r.start_date) <= @yearTo");
+    mentionWhere.push(`EXTRACT(YEAR FROM ${cleanSqlDateExpr("r.start_date")}) <= @yearTo`);
     params.yearTo = filters.yearTo;
   }
   if (filters.entities?.length) {
@@ -2333,11 +2561,11 @@ async function fetchIdentifierSearch({
     params.agencies = filters.agencies;
   }
   if (typeof filters.yearFrom === "number") {
-    where.push("EXTRACT(YEAR FROM r.start_date) >= @yearFrom");
+    where.push(`EXTRACT(YEAR FROM ${cleanSqlDateExpr("r.start_date")}) >= @yearFrom`);
     params.yearFrom = filters.yearFrom;
   }
   if (typeof filters.yearTo === "number") {
-    where.push("EXTRACT(YEAR FROM r.start_date) <= @yearTo");
+    where.push(`EXTRACT(YEAR FROM ${cleanSqlDateExpr("r.start_date")}) <= @yearTo`);
     params.yearTo = filters.yearTo;
   }
   if (filters.entities?.length) {
@@ -2605,11 +2833,11 @@ async function fetchSemanticSearch({
     params.agencies = filters.agencies;
   }
   if (typeof filters.yearFrom === "number") {
-    where.push("EXTRACT(YEAR FROM r.start_date) >= @yearFrom");
+    where.push(`EXTRACT(YEAR FROM ${cleanSqlDateExpr("r.start_date")}) >= @yearFrom`);
     params.yearFrom = filters.yearFrom;
   }
   if (typeof filters.yearTo === "number") {
-    where.push("EXTRACT(YEAR FROM r.start_date) <= @yearTo");
+    where.push(`EXTRACT(YEAR FROM ${cleanSqlDateExpr("r.start_date")}) <= @yearTo`);
     params.yearTo = filters.yearTo;
   }
   if (filters.entities?.length) {
@@ -2820,7 +3048,7 @@ export async function fetchEntityCooccurrence({
            r.withholding_status,
            ROW_NUMBER() OVER (
              PARTITION BY ep.entity_a, ep.entity_b
-             ORDER BY r.start_date DESC NULLS LAST, r.document_id
+             ORDER BY ${cleanSqlDateExpr("r.start_date")} DESC NULLS LAST, r.document_id
            ) AS rn
          FROM eligible_pairs ep
          JOIN \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\` a
@@ -2832,8 +3060,8 @@ export async function fetchEntityCooccurrence({
           AND b.confidence IN ('high', 'medium')
          JOIN \`${PROJECT}.${DATASET_CURATED}.jfk_records\` r
            ON r.document_id = a.document_id
-        WHERE r.start_date IS NOT NULL
-          AND EXTRACT(YEAR FROM r.start_date) BETWEEN @lo AND @hi
+        WHERE ${cleanSqlDateExpr("r.start_date")} IS NOT NULL
+          AND EXTRACT(YEAR FROM ${cleanSqlDateExpr("r.start_date")}) BETWEEN @lo AND @hi
        )
        SELECT *
          FROM pair_docs
@@ -2854,18 +3082,21 @@ export async function fetchEntityCooccurrence({
 
   const connectedIds = new Set<string>();
   const degreeById = new Map<string, number>();
-  const links: CooccurrenceLink[] = pairRows.map((r) => {
+  const links: CooccurrenceLink[] = [];
+  for (const r of pairRows) {
+    const docs = documentsByPair.get(cooccurrencePairKey(r.entity_a, r.entity_b)) ?? [];
+    if (docs.length === 0) continue;
     connectedIds.add(r.entity_a);
     connectedIds.add(r.entity_b);
     degreeById.set(r.entity_a, (degreeById.get(r.entity_a) ?? 0) + 1);
     degreeById.set(r.entity_b, (degreeById.get(r.entity_b) ?? 0) + 1);
-    return {
+    links.push({
       source: r.entity_a,
       target: r.entity_b,
       count: r.n,
-      documents: documentsByPair.get(cooccurrencePairKey(r.entity_a, r.entity_b)) ?? [],
-    };
-  });
+      documents: docs,
+    });
+  }
 
   const nodes: CooccurrenceNode[] = entities
     .filter((e) => connectedIds.has(e.entity_id))
@@ -3613,9 +3844,95 @@ function rowToOpenQuestionsTopicCard(
   };
 }
 
+const CRYPTONYM_GLOSSARY_TTL_MS = 15 * 60_000;
+const OPEN_QUESTIONS_TTL_MS = 10 * 60_000;
+const OPEN_QUESTIONS_TOPIC_MAX_ENTRIES = 16;
+
+type CryptonymGlossaryRow = {
+  cryptonym: string;
+  meaning: string;
+  status: string;
+  first_public_source: string | null;
+  source_citation_id: string | null;
+  related_entity_ids: string[] | null;
+  notes: string | null;
+};
+
+let cryptonymGlossaryCache: TtlPromiseCache<CryptonymGlossaryRow[]> | null = null;
+let openQuestionsIndexCache: TtlPromiseCache<OpenQuestionsIndexResponse> | null = null;
+const openQuestionsTopicCache = new Map<
+  string,
+  TtlPromiseCache<OpenQuestionsTopicResponse | null>
+>();
+let tensionMapTopicsCache: TtlPromiseCache<OpenQuestionsTopicResponse[]> | null = null;
+
+async function loadCryptonymGlossary(): Promise<CryptonymGlossaryRow[]> {
+  const cached = readTtlPromiseCache(cryptonymGlossaryCache);
+  if (cached) return cached;
+
+  const promise = query<CryptonymGlossaryRow>(
+    `SELECT cryptonym, meaning, status, first_public_source,
+            source_citation_id, related_entity_ids, notes
+       FROM \`${PROJECT}.${DATASET_CURATED}.cryptonym_glossary\`
+      ORDER BY cryptonym`,
+  ).catch((err) => {
+    cryptonymGlossaryCache = null;
+    if (isBigQueryNotFound(err)) return [];
+    throw err;
+  });
+  cryptonymGlossaryCache = {
+    promise,
+    expiresAt: Date.now() + CRYPTONYM_GLOSSARY_TTL_MS,
+  };
+  return promise;
+}
+
+function mapThreadRow(t: {
+  batch_num: number;
+  question_index: number;
+  question: string;
+  summary: string | null;
+  tension_type: string | null;
+  supporting_doc_ids: string[] | null;
+  status: string | null;
+  resolution_text: string | null;
+  resolution_citation_ids: string[] | null;
+}): OpenQuestionThread {
+  const rawStatus = t.status ?? "open";
+  const status =
+    rawStatus === "resolved" || rawStatus === "partially_resolved"
+      ? rawStatus
+      : "open";
+  return {
+    id: `q-${t.batch_num}-${t.question_index}`,
+    question: t.question,
+    summary: t.summary,
+    tensionType: t.tension_type,
+    supportingDocIds: t.supporting_doc_ids ?? [],
+    status,
+    resolutionText: t.resolution_text,
+    resolutionCitationIds: t.resolution_citation_ids ?? [],
+  };
+}
+
 export async function fetchOpenQuestionsIndex(): Promise<OpenQuestionsIndexResponse> {
   if (useMockData()) return buildOpenQuestionsIndex();
 
+  const cached = readTtlPromiseCache(openQuestionsIndexCache);
+  if (cached) return cached;
+
+  const promise = loadWarehouseOpenQuestionsIndex();
+  openQuestionsIndexCache = {
+    promise,
+    expiresAt: Date.now() + OPEN_QUESTIONS_TTL_MS,
+  };
+  promise.catch(() => {
+    openQuestionsIndexCache = null;
+  });
+  return promise;
+}
+
+async function loadWarehouseOpenQuestionsIndex(): Promise<OpenQuestionsIndexResponse> {
   const [globalRows, topicRows] = await Promise.all([
     query<{
       article: string | null;
@@ -3627,8 +3944,14 @@ export async function fetchOpenQuestionsIndex(): Promise<OpenQuestionsIndexRespo
          FROM \`${PROJECT}.${DATASET_CURATED}.jfk_global_open_questions\`
         WHERE slug = 'global'
         LIMIT 1`,
-    ).catch(() => []),
-    loadOpenQuestionsTopicRows().catch(() => []),
+    ).catch((err) => {
+      if (isBigQueryNotFound(err)) return [];
+      throw err;
+    }),
+    loadOpenQuestionsTopicRows().catch((err) => {
+      if (isBigQueryNotFound(err)) return [];
+      throw err;
+    }),
   ]);
 
   const g = globalRows[0];
@@ -3654,6 +3977,102 @@ export async function fetchOpenQuestionsIndex(): Promise<OpenQuestionsIndexRespo
   return { global, topics: topicCards };
 }
 
+export async function fetchTensionMapTopics(): Promise<OpenQuestionsTopicResponse[]> {
+  if (useMockData()) {
+    const index = buildOpenQuestionsIndex();
+    const out: OpenQuestionsTopicResponse[] = [];
+    for (const topic of index.topics) {
+      const detail = buildOpenQuestionsTopic(topic.slug);
+      if (detail) out.push(detail);
+    }
+    return out;
+  }
+
+  const cached = readTtlPromiseCache(tensionMapTopicsCache);
+  if (cached) return cached;
+
+  const promise = loadWarehouseTensionMapTopics();
+  tensionMapTopicsCache = {
+    promise,
+    expiresAt: Date.now() + OPEN_QUESTIONS_TTL_MS,
+  };
+  promise.catch(() => {
+    tensionMapTopicsCache = null;
+  });
+  return promise;
+}
+
+async function loadWarehouseTensionMapTopics(): Promise<OpenQuestionsTopicResponse[]> {
+  const rows = await query<{
+    slug: string;
+    batch_num: number;
+    question_index: number;
+    question: string;
+    summary: string | null;
+    tension_type: string | null;
+    supporting_doc_ids: string[] | null;
+    status: string | null;
+    resolution_text: string | null;
+    resolution_citation_ids: string[] | null;
+  }>(
+    `SELECT slug, batch_num, question_index, question, summary, tension_type,
+            supporting_doc_ids, status, resolution_text, resolution_citation_ids
+       FROM \`${PROJECT}.${DATASET_CURATED}.jfk_topic_batch_questions\`
+     QUALIFY ROW_NUMBER() OVER (
+       PARTITION BY slug
+       ORDER BY
+         CASE COALESCE(status, 'open')
+           WHEN 'open' THEN 0
+           WHEN 'partially_resolved' THEN 1
+           WHEN 'resolved' THEN 2
+           ELSE 3
+         END,
+         CASE tension_type
+           WHEN 'contradiction' THEN 0
+           WHEN 'timing' THEN 1
+           WHEN 'unexplained_reference' THEN 2
+           WHEN 'redaction' THEN 3
+           WHEN 'gap' THEN 4
+           WHEN 'pattern' THEN 5
+           ELSE 6
+         END,
+         batch_num, question_index
+     ) <= 200
+     ORDER BY slug, batch_num, question_index`,
+  ).catch((err) => {
+    if (isBigQueryNotFound(err)) return [];
+    throw err;
+  });
+
+  const bySlug = new Map<string, OpenQuestionThread[]>();
+  for (const row of rows) {
+    if (!TOPIC_CATALOG[row.slug]) continue;
+    const list = bySlug.get(row.slug) ?? [];
+    list.push(mapThreadRow(row));
+    bySlug.set(row.slug, list);
+  }
+
+  return Array.from(bySlug.entries())
+    .sort(
+      ([a], [b]) =>
+        TOPIC_DISPLAY_ORDER.indexOf(a) - TOPIC_DISPLAY_ORDER.indexOf(b),
+    )
+    .map(([slug, threads]) => {
+      const catalog = TOPIC_CATALOG[slug]!;
+      return {
+        slug,
+        title: catalog.title,
+        eyebrow: catalog.eyebrow,
+        topicHref: `/topic/${slug}`,
+        article: null,
+        questionCount: threads.length,
+        threads,
+        editorialFootnotes: [],
+        cryptonyms: [],
+      };
+    });
+}
+
 export async function fetchOpenQuestionsTopic(
   slug: string,
 ): Promise<OpenQuestionsTopicResponse | null> {
@@ -3662,6 +4081,36 @@ export async function fetchOpenQuestionsTopic(
   const catalog = TOPIC_CATALOG[slug];
   if (!catalog) return null;
 
+  const cached = readTtlPromiseCache(openQuestionsTopicCache.get(slug) ?? null);
+  if (cached) return cached;
+
+  let degraded = false;
+  const promise = loadWarehouseOpenQuestionsTopic(slug, catalog, () => {
+    degraded = true;
+  });
+  setBoundedTtlCache(
+    openQuestionsTopicCache,
+    slug,
+    promise,
+    OPEN_QUESTIONS_TTL_MS,
+    OPEN_QUESTIONS_TOPIC_MAX_ENTRIES,
+  );
+  promise.then(
+    (result) => {
+      if (!result || degraded) openQuestionsTopicCache.delete(slug);
+    },
+    () => {
+      openQuestionsTopicCache.delete(slug);
+    },
+  );
+  return promise;
+}
+
+async function loadWarehouseOpenQuestionsTopic(
+  slug: string,
+  catalog: NonNullable<(typeof TOPIC_CATALOG)[string]>,
+  markDegraded: () => void,
+): Promise<OpenQuestionsTopicResponse | null> {
   const [articleRows, threadRows, footnoteRows, cryptonymRows] = await Promise.all([
     query<{
       topic_title: string;
@@ -3677,7 +4126,10 @@ export async function fetchOpenQuestionsTopic(
         WHERE slug = @slug
         LIMIT 1`,
       { slug },
-    ).catch(() => []),
+    ).catch((err) => {
+      if (isBigQueryNotFound(err)) return [];
+      throw err;
+    }),
     query<{
       batch_num: number;
       question_index: number;
@@ -3713,7 +4165,10 @@ export async function fetchOpenQuestionsTopic(
           batch_num, question_index
         LIMIT 200`,
       { slug },
-    ).catch(() => []),
+    ).catch((err) => {
+      if (isBigQueryNotFound(err)) return [];
+      throw err;
+    }),
     query<{
       footnote_id: string;
       tag: string;
@@ -3727,21 +4182,14 @@ export async function fetchOpenQuestionsTopic(
         WHERE @slug IN UNNEST(applies_to_slugs)
         ORDER BY sort_order`,
       { slug },
-    ).catch(() => []),
-    query<{
-      cryptonym: string;
-      meaning: string;
-      status: string;
-      first_public_source: string | null;
-      source_citation_id: string | null;
-      related_entity_ids: string[] | null;
-      notes: string | null;
-    }>(
-      `SELECT cryptonym, meaning, status, first_public_source,
-              source_citation_id, related_entity_ids, notes
-         FROM \`${PROJECT}.${DATASET_CURATED}.cryptonym_glossary\`
-        ORDER BY cryptonym`,
-    ).catch(() => []),
+    ).catch((err) => {
+      if (!isBigQueryNotFound(err)) markDegraded();
+      return [];
+    }),
+    loadCryptonymGlossary().catch((err) => {
+      if (!isBigQueryNotFound(err)) markDegraded();
+      return [];
+    }),
   ]);
 
   const row = articleRows[0];
@@ -3755,23 +4203,7 @@ export async function fetchOpenQuestionsTopic(
         }
       : null;
 
-  const threads: OpenQuestionThread[] = threadRows.map((t) => {
-    const rawStatus = t.status ?? "open";
-    const status =
-      rawStatus === "resolved" || rawStatus === "partially_resolved"
-        ? rawStatus
-        : "open";
-    return {
-      id: `q-${t.batch_num}-${t.question_index}`,
-      question: t.question,
-      summary: t.summary,
-      tensionType: t.tension_type,
-      supportingDocIds: t.supporting_doc_ids ?? [],
-      status,
-      resolutionText: t.resolution_text,
-      resolutionCitationIds: t.resolution_citation_ids ?? [],
-    };
-  });
+  const threads: OpenQuestionThread[] = threadRows.map(mapThreadRow);
 
   // Match editorial footnotes to this topic's surface. A footnote with no
   // trigger_patterns attaches unconditionally; otherwise any pattern must
@@ -4028,9 +4460,27 @@ type EstablishedFactRow = {
   sort_order: number | null;
 };
 
+const ESTABLISHED_FACTS_TTL_MS = 10 * 60_000;
+let establishedFactsIndexCache: TtlPromiseCache<EstablishedFactsIndex> | null = null;
+
 export async function fetchEstablishedFactsIndex(): Promise<EstablishedFactsIndex> {
   if (useMockData()) return buildEstablishedFactsIndex();
 
+  const cached = readTtlPromiseCache(establishedFactsIndexCache);
+  if (cached) return cached;
+
+  const promise = loadWarehouseEstablishedFactsIndex();
+  establishedFactsIndexCache = {
+    promise,
+    expiresAt: Date.now() + ESTABLISHED_FACTS_TTL_MS,
+  };
+  promise.catch(() => {
+    establishedFactsIndexCache = null;
+  });
+  return promise;
+}
+
+async function loadWarehouseEstablishedFactsIndex(): Promise<EstablishedFactsIndex> {
   const rows = await query<EstablishedFactRow>(
     `SELECT *
        FROM \`${PROJECT}.${DATASET_CURATED}.established_facts\`
@@ -4126,9 +4576,27 @@ function evidenceRowToCard(r: EvidenceRow): PhysicalEvidenceCard {
   };
 }
 
+const PHYSICAL_EVIDENCE_TTL_MS = 10 * 60_000;
+let physicalEvidenceIndexCache: TtlPromiseCache<PhysicalEvidenceIndex> | null = null;
+
 export async function fetchPhysicalEvidenceIndex(): Promise<PhysicalEvidenceIndex> {
   if (useMockData()) return buildPhysicalEvidenceIndex();
 
+  const cached = readTtlPromiseCache(physicalEvidenceIndexCache);
+  if (cached) return cached;
+
+  const promise = loadWarehousePhysicalEvidenceIndex();
+  physicalEvidenceIndexCache = {
+    promise,
+    expiresAt: Date.now() + PHYSICAL_EVIDENCE_TTL_MS,
+  };
+  promise.catch(() => {
+    physicalEvidenceIndexCache = null;
+  });
+  return promise;
+}
+
+async function loadWarehousePhysicalEvidenceIndex(): Promise<PhysicalEvidenceIndex> {
   const rows = await query<EvidenceRow>(
     `SELECT *
        FROM \`${PROJECT}.${DATASET_CURATED}.physical_evidence\`

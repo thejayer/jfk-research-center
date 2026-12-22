@@ -137,6 +137,11 @@ describe("public /api/v1 route enforcement", () => {
         request(route.path, { authorization: `Bearer ${GOOD_KEY}` }),
       );
       expect(response.status, route.name).toBe(200);
+      expect(response.headers.get("cache-control"), route.name).toBe(
+        "private, no-store",
+      );
+      expect(response.headers.get("vary"), route.name).toMatch(/Authorization/i);
+      expect(response.headers.get("vary"), route.name).toMatch(/X-JFKRC-API-Key/i);
     }
 
     expect(warehouse.fetchSearch).toHaveBeenCalled();
@@ -184,6 +189,9 @@ describe("public /api/v1 route enforcement", () => {
   it("serves OpenAPI without a key and documents the key requirement", async () => {
     const response = await getOpenApi(request("/api/v1/openapi.json"));
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe(
+      "public, s-maxage=3600, stale-while-revalidate=18000",
+    );
     const spec = (await response.json()) as {
       info: { description: string };
       security: unknown;

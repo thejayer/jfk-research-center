@@ -403,7 +403,7 @@ export function CooccurrenceGraphViz({ initial }: { initial: CooccurrenceGraph }
         >
           The network graph needs JavaScript. An entity list with the same
           data is available at{" "}
-          <Link href="/entities">/entities</Link>.
+          <Link prefetch={false} href="/entities">/entities</Link>.
         </p>
       </noscript>
     </div>

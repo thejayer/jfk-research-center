@@ -2,7 +2,7 @@ import { resultMatches } from "@/lib/result-matches";
 import Link from "next/link";
 import type { DocumentCard, ConfidenceLevel } from "@/lib/api-types";
 import { Badge, ConfidenceBadge, OcrBadge } from "@/components/ui/badge";
-import { highlightHTML } from "@/lib/format";
+import { HighlightedText } from "@/components/ui/highlighted-text";
 import { SaveResearchButton } from "@/components/research/save-research-button";
 import { recordIdentifier } from "@/lib/record-identifier";
 import { resultAnchor, resultHref } from "@/lib/result-links";
@@ -49,22 +49,15 @@ export function SearchResultCard({
       <h2
         className={styles.resultCardTitle}
       >
-        <Link
-          href={href}
-          prefetch={false}
-          dangerouslySetInnerHTML={{
-            __html: highlightHTML(document.title, terms),
-          }}
-        />
+        <Link href={href} prefetch={false}>
+          <HighlightedText text={document.title} terms={terms} />
+        </Link>
       </h2>
 
       {document.snippet && (
-        <p
-          className={`muted search-result-snippet ${styles.resultSnippet}`}
-          dangerouslySetInnerHTML={{
-            __html: highlightHTML(document.snippet, terms),
-          }}
-        />
+        <p className={`muted search-result-snippet ${styles.resultSnippet}`}>
+          <HighlightedText text={document.snippet} terms={terms} />
+        </p>
       )}
 
       <div className={styles.resultActions}>

@@ -71,6 +71,7 @@ export function ScopeBanner({ manifest }: { manifest: CorpusManifest }) {
         </>
       )}{" "}
       <Link
+        prefetch={false}
         href="/about/methodology"
         style={{
           display: "inline-flex",

@@ -92,7 +92,7 @@ function GuideLink({ item }: { item: DocumentReadingGuideItem }) {
   }
 
   return (
-    <Link href={item.href} className={styles.guideLink}>
+    <Link prefetch={false} href={item.href} className={styles.guideLink}>
       {content}
     </Link>
   );

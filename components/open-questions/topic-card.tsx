@@ -17,6 +17,7 @@ export function OpenQuestionsTopicCardLink({
 
   return (
     <Link
+      prefetch={false}
       href={card.href}
       style={{
         padding: "22px 24px",

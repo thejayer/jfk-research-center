@@ -37,7 +37,7 @@ export default async function AccountPage() {
 
   const archive = archiveConfig();
   return (
-    <main style={LOGIN_PAGE_SHELL_STYLE}>
+    <div style={LOGIN_PAGE_SHELL_STYLE}>
       <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 16 }}>
         Account
       </h1>
@@ -55,6 +55,6 @@ export default async function AccountPage() {
         </section>
       )}
       <AccountPanel email={session.email} />
-    </main>
+    </div>
   );
 }

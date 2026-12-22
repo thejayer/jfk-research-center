@@ -53,6 +53,7 @@ export function TopicEvidenceTrail({
               </h2>
             </div>
             <Link
+              prefetch={false}
               href={documentsHref}
               style={{
                 color: "var(--text-muted)",
@@ -100,6 +101,7 @@ export function TopicEvidenceTrail({
                     {document.dateLabel ?? document.documentType ?? "Record"}
                   </div>
                   <Link
+                    prefetch={false}
                     href={document.href}
                     style={{
                       fontFamily: "var(--font-serif)",
@@ -130,6 +132,7 @@ export function TopicEvidenceTrail({
           </div>
           {leadMention ? (
             <Link
+              prefetch={false}
               href={leadMention.documentHref}
               style={{
                 color: "var(--text)",
@@ -158,6 +161,7 @@ export function TopicEvidenceTrail({
             </Link>
           ) : featuredDocuments[0] ? (
             <Link
+              prefetch={false}
               href={featuredDocuments[0].href}
               style={{
                 display: "flex",

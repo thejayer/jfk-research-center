@@ -78,7 +78,7 @@ export default async function EditorialPolicyPage() {
         ]}
       />
 
-      <main style={{ maxWidth: "78ch", marginTop: 10 }}>
+      <div style={{ maxWidth: "78ch", marginTop: 10 }}>
         <AboutSection id="neutrality" title="Neutrality">
           <p>
             This site does not endorse any theory of the assassination. It
@@ -91,10 +91,10 @@ export default async function EditorialPolicyPage() {
           </p>
           <p>
             To enforce that posture in practice, two surfaces are maintained
-            side-by-side: <Link href="/open-questions">Open Questions</Link>{" "}
+            side-by-side: <Link prefetch={false} href="/open-questions">Open Questions</Link>{" "}
             surfaces tensions, contradictions, redaction patterns, and
             unresolved threads;{" "}
-            <Link href="/established-facts">Established Facts</Link> catalogs
+            <Link prefetch={false} href="/established-facts">Established Facts</Link> catalogs
             findings that official investigations substantially agree on, plus a
             tagged Contested tier for claims where the official record is
             internally inconsistent. Neither surface is the final word.
@@ -104,7 +104,7 @@ export default async function EditorialPolicyPage() {
         <AboutSection id="sources" title="Source allowlist">
           <p>
             AI-generated content is grounded in a{" "}
-            <Link href="/bibliography">curated citation registry</Link> of
+            <Link prefetch={false} href="/bibliography">curated citation registry</Link> of
             primary sources and allowlisted reference works. The allowlist
             includes the Warren Commission Report and Hearings volumes, the HSCA
             Final Report and appendix volumes, the ARRB Final Report, Church
@@ -145,7 +145,7 @@ export default async function EditorialPolicyPage() {
           <p>
             Factual errors in entity bios, timeline entries, AI summaries, or
             document metadata can be reported via the{" "}
-            <Link href="/corrections">corrections form</Link>. Entity and topic
+            <Link prefetch={false} href="/corrections">corrections form</Link>. Entity and topic
             pages also carry a report link that pre-fills the form with the
             surface and target id. Submissions queue for editorial review;
             cross-checking against linked sources is the strongest correction
@@ -159,7 +159,7 @@ export default async function EditorialPolicyPage() {
             Collection; it is a curated subset of{" "}
             {formatNumber(manifest.totalRecords)} records.{" "}
             {ocrCoverageSentence(manifest)} The{" "}
-            <Link href="/about/methodology">methodology page</Link> details
+            <Link prefetch={false} href="/about/methodology">methodology page</Link> details
             scope, pipeline, and known limitations. It is not a conspiracy site,
             and it is not a defense of orthodoxy; generalizing from what this
             site does or does not contain to what is hidden or proven is beyond
@@ -168,7 +168,7 @@ export default async function EditorialPolicyPage() {
         </AboutSection>
 
         <BackLink href="/about" label="Back to About" />
-      </main>
+      </div>
     </div>
   );
 }

@@ -20,18 +20,24 @@ const CORS_HEADERS: Record<string, string> = {
 
 export function jsonResponse<T>(
   data: T,
-  opts: { cacheSeconds?: number; status?: number; headers?: Record<string, string> } = {},
+  opts: {
+    cacheSeconds?: number;
+    publicCache?: boolean;
+    status?: number;
+    headers?: Record<string, string>;
+  } = {},
 ): Response {
   const headers: Record<string, string> = {
     "content-type": "application/json; charset=utf-8",
     ...CORS_HEADERS,
     ...(opts.headers ?? {}),
   };
-  if (opts.cacheSeconds && opts.cacheSeconds > 0) {
+  if (opts.publicCache === true && opts.cacheSeconds && opts.cacheSeconds > 0) {
     headers["cache-control"] =
       `public, s-maxage=${opts.cacheSeconds}, stale-while-revalidate=${opts.cacheSeconds * 5}`;
   } else {
-    headers["cache-control"] = "no-store";
+    headers["cache-control"] = opts.status && opts.status >= 400 ? "no-store" : "private, no-store";
+    headers["vary"] = "Authorization, X-JFKRC-API-Key";
   }
   return new Response(JSON.stringify(data), {
     status: opts.status ?? 200,

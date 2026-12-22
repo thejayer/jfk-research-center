@@ -96,7 +96,7 @@ function PathNode({
   reason?: string;
 }) {
   return (
-    <Link href={node.href} style={nodeStyle}>
+    <Link prefetch={false} href={node.href} style={nodeStyle}>
       <span style={nodeHeaderStyle}>
         <span className="eyebrow" style={nodeTypeStyle}>
           {nodeTypeLabel[node.type]}

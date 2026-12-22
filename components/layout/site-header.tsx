@@ -90,11 +90,6 @@ const EXPLORE_GROUPS: NavGroup[] = [
         description: "Pin two events and trace their shared records.",
       },
       {
-        label: "Compare documents",
-        href: "/compare",
-        description: "Put evidence and documents side by side.",
-      },
-      {
         label: "Established facts",
         href: "/established-facts",
         description: "High-confidence record-backed facts.",
@@ -245,7 +240,7 @@ export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}
   return (
     <div className={styles.header} ref={headerRef}>
       <div className={`container ${styles.inner}`}>
-        <Link href="/" className={styles.brand}>
+        <Link prefetch={false} href="/" className={styles.brand}>
           <Logo />
           <span className={styles.brandText}>
             <span className={styles.brandLine}>JFK Research Center</span>
@@ -314,11 +309,11 @@ export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}
 
         <div className={styles.actions}>
           {displaySignIn && (
-            <Link href="/login" className={styles.signInLink}>
+            <Link prefetch={false} href="/login" className={styles.signInLink}>
               Sign in
             </Link>
           )}
-          <Link href="/search" className={styles.searchBtn} aria-label="Open search">
+          <Link prefetch={false} href="/search" className={styles.searchBtn} aria-label="Open search">
             <SearchIcon />
             <span>Search</span>
             <kbd className={styles.kbd}>/</kbd>
@@ -350,10 +345,10 @@ export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}
           {displaySignIn && (
             <div className={styles.mobileGroup}>
               <div className={styles.mobileGroupTitle}>Account</div>
-              <Link href="/login" className={styles.mobileLink}>
+              <Link prefetch={false} href="/login" className={styles.mobileLink}>
                 Sign in
               </Link>
-              <Link href="/account" className={styles.mobileLink}>
+              <Link prefetch={false} href="/account" className={styles.mobileLink}>
                 Account
               </Link>
             </div>
@@ -395,10 +390,10 @@ function DropdownMenu({
   onItemClick: () => void;
 }) {
   return (
-    <nav id={id} className={styles.dropdown} aria-label={label}>
+    <div id={id} role="region" className={styles.dropdown} aria-label={label}>
       {groups.map((group) => (
         <section key={group.title} className={styles.dropdownGroup}>
-          <h2 className={styles.dropdownTitle}>{group.title}</h2>
+          <div className={styles.dropdownTitle}>{group.title}</div>
           <div className={styles.dropdownLinks}>
             {group.items.map((item) => (
               <Link
@@ -420,7 +415,7 @@ function DropdownMenu({
           </div>
         </section>
       ))}
-    </nav>
+    </div>
   );
 }
 

@@ -11,7 +11,7 @@ import {
   requestedReaderChunk,
   shouldHideOcrForHashDeepLink,
 } from "@/lib/document-reader";
-import { highlightHTML } from "@/lib/format";
+import { HighlightedText } from "@/components/ui/highlighted-text";
 import { PassageTools } from "./passage-tools";
 import { ChunkActions } from "./chunk-actions";
 import { useDocumentReaderState } from "./document-reader-state";
@@ -369,7 +369,9 @@ export function OcrPageReader({
           <PassageTools key={currentOrder} id={doc.id} title={doc.title} order={currentOrder}
             label={page.pageLabel} text={page.text} terms={terms} />
         ) : (
-          <p className={styles.ocrFullPageText} dangerouslySetInnerHTML={{ __html: highlightHTML(page.text, terms) }} />
+          <p className={styles.ocrFullPageText}>
+            <HighlightedText text={page.text} terms={terms} />
+          </p>
         )}
         {currentOrder != null && (
           <div className={`muted ${styles.ocrChunkMeta}`}>

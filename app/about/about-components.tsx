@@ -77,6 +77,7 @@ export function AboutNav({ items }: { items: AboutNavItem[] }) {
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {items.map((item) => (
           <Link
+            prefetch={false}
             key={item.href}
             href={item.href}
             style={{
@@ -199,6 +200,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
   return (
     <div style={{ marginTop: 44 }}>
       <Link
+        prefetch={false}
         href={href}
         style={{
           display: "inline-flex",

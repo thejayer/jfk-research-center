@@ -95,13 +95,13 @@ export default async function TimelineEventPage({ params }: Props) {
     <div className="container" style={{ paddingTop: 24, paddingBottom: 96 }}>
       <ResearchHistoryTracker item={savedItem} />
       <nav aria-label="Breadcrumb" style={breadcrumbStyle}>
-        <Link href="/" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
         <span aria-hidden="true" style={{ margin: "0 6px" }}>
           /
         </span>
-        <Link href="/timeline" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/timeline" style={{ color: "var(--text-muted)" }}>
           Timeline
         </Link>
         <span aria-hidden="true" style={{ margin: "0 6px" }}>
@@ -124,7 +124,7 @@ export default async function TimelineEventPage({ params }: Props) {
             {event.importance >= 5 && <span>Headline event</span>}
           </div>
           <div style={actionRowStyle}>
-            <Link href={listHref} style={primaryActionStyle}>
+            <Link prefetch={false} href={listHref} style={primaryActionStyle}>
               Back to event in timeline
             </Link>
             <SaveResearchButton item={savedItem} />
@@ -153,7 +153,7 @@ export default async function TimelineEventPage({ params }: Props) {
       </header>
 
       <div style={contentGridStyle}>
-        <main style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0 }}>
           <section id="source-trail" aria-labelledby="source-trail-title">
             <SectionHeading
               eyebrow="Source trail"
@@ -214,7 +214,7 @@ export default async function TimelineEventPage({ params }: Props) {
             title="Official media near this event"
             description="JFK Library media records connected through the same event entity or topic tags."
           />
-        </main>
+        </div>
 
         <aside style={asideStyle}>
           <ChronologyCard packet={packet} />
@@ -279,6 +279,7 @@ function DocumentSourceLink({
 }) {
   return (
     <Link
+      prefetch={false}
       href={`/document/${encodeURIComponent(document.documentId)}`}
       style={sourceLinkStyle}
     >
@@ -340,7 +341,7 @@ function RelationshipList({
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           {items.map((item) => eventDate ? (
             <div key={item} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10, width: "100%" }}>
-              <Link href={hrefFor(item)} style={chipStyle}>{labelFromSlug(item)}</Link>
+              <Link prefetch={false} href={hrefFor(item)} style={chipStyle}>{labelFromSlug(item)}</Link>
               <Link prefetch={false} href={"/graph?" + serializeCaseLinkChartUrlState({ node: item })}
                 aria-label={"Explore " + labelFromSlug(item) + " in the graph"}>Graph</Link>
               <Link prefetch={false} href={eventRecordHref(item, eventDate)}
@@ -349,7 +350,7 @@ function RelationshipList({
               </Link>
             </div>
           ) : (
-            <Link key={item} href={hrefFor(item)} style={chipStyle}>
+            <Link prefetch={false} key={item} href={hrefFor(item)} style={chipStyle}>
               {prefix}
               {labelFromSlug(item)}
             </Link>
@@ -422,7 +423,7 @@ function NeighborEvent({
   }
 
   return (
-    <Link href={timelineEventPacketHref(event)} style={neighborLinkStyle}>
+    <Link prefetch={false} href={timelineEventPacketHref(event)} style={neighborLinkStyle}>
       {content}
     </Link>
   );

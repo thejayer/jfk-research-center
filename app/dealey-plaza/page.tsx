@@ -61,6 +61,7 @@ export default async function DealeyPlazaPage() {
           }}
         >
           <Link
+            prefetch={false}
             href="/topic/dealey-plaza"
             style={{
               padding: "9px 14px",
@@ -73,6 +74,7 @@ export default async function DealeyPlazaPage() {
             Open topic dossier
           </Link>
           <Link
+            prefetch={false}
             href="/dealey-plaza/trajectory"
             style={{
               padding: "9px 14px",
@@ -179,11 +181,11 @@ export default async function DealeyPlazaPage() {
         </p>
         <p style={{ fontSize: "0.95rem", lineHeight: 1.65, marginTop: 12 }}>
           For broader context, see the{" "}
-          <Link href="/topic/dealey-plaza">Dealey Plaza topic page</Link>{" "}
+          <Link prefetch={false} href="/topic/dealey-plaza">Dealey Plaza topic page</Link>{" "}
           for the underlying records, the{" "}
-          <Link href="/evidence">physical evidence catalog</Link> for
+          <Link prefetch={false} href="/evidence">physical evidence catalog</Link> for
           ballistic and photographic items, and{" "}
-          <Link href="/established-facts">Established Facts</Link> for
+          <Link prefetch={false} href="/established-facts">Established Facts</Link> for
           the agreed-on chronology.
         </p>
       </section>

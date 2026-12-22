@@ -38,8 +38,16 @@
 create temp function manifest_date(s string) as (
   case
     when regexp_contains(trim(s), r'^\d{4}-\d{2}-\d{2}( 00:00:00)?$')
+     and substr(trim(s), 1, 10) > '1900-01-01'
+     and substr(trim(s), 1, 10) != '2000-01-01'
       then safe.parse_date('%Y-%m-%d', substr(trim(s), 1, 10))
     when regexp_contains(trim(s), r'^\d{1,2}/\d{1,2}/\d{4}$')
+     and safe_cast(split(trim(s), '/')[safe_offset(2)] as int64) >= 1900
+     and not (
+       safe_cast(split(trim(s), '/')[safe_offset(2)] as int64) in (1900, 2000)
+       and greatest(1, safe_cast(split(trim(s), '/')[safe_offset(0)] as int64)) = 1
+       and greatest(1, safe_cast(split(trim(s), '/')[safe_offset(1)] as int64)) = 1
+     )
       then safe.date(
         safe_cast(split(trim(s), '/')[safe_offset(2)] as int64),
         greatest(1, safe_cast(split(trim(s), '/')[safe_offset(0)] as int64)),
@@ -52,6 +60,14 @@ assert manifest_date('2021-12-15 00:00:00') = date '2021-12-15'
    and manifest_date('1964-02-29') = date '1964-02-29'
    and manifest_date('12/00/1978') = date '1978-12-01'
    and manifest_date('00/00/0000') is null
+   and manifest_date('01/01/1900') is null
+   and manifest_date('00/00/1900') is null
+   and manifest_date('1900-01-01') is null
+   and manifest_date('1900-01-02') = date '1900-01-02'
+   and manifest_date('01/01/2000') is null
+   and manifest_date('00/00/2000') is null
+   and manifest_date('2000-01-01 00:00:00') is null
+   and manifest_date('2000-01-02') = date '2000-01-02'
    and manifest_date('12/00/63') is null
    and manifest_date('2021-02-29') is null
    and manifest_date('') is null

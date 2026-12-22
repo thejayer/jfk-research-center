@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { requireAdminPageSession } from "@/lib/admin-session-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -31,9 +32,10 @@ const adminTools = [
   },
 ];
 
-export default function AdminHubPage() {
+export default async function AdminHubPage() {
+  await requireAdminPageSession("/admin");
   return (
-    <main style={pageStyle}>
+    <div style={pageStyle}>
       <header style={{ marginBottom: 24 }}>
         <p className="eyebrow" style={{ color: "var(--text-muted)" }}>
           Admin
@@ -47,13 +49,13 @@ export default function AdminHubPage() {
 
       <section aria-label="Admin tools" style={gridStyle}>
         {adminTools.map((tool) => (
-          <Link key={tool.href} href={tool.href} style={cardStyle}>
+          <Link prefetch={false} key={tool.href} href={tool.href} style={cardStyle}>
             <strong>{tool.title}</strong>
             <span>{tool.description}</span>
           </Link>
         ))}
       </section>
-    </main>
+    </div>
   );
 }
 

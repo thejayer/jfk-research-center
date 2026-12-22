@@ -135,4 +135,27 @@ describe("highlightHTML", () => {
     // `.*` would otherwise match anything; verify it's treated as literal
     expect(highlightHTML("foo .* bar", [".*"])).toBe("foo <mark>.*</mark> bar");
   });
+
+  it("does not corrupt HTML entities and matches punctuation terms on raw text", () => {
+    expect(highlightHTML(`AT&T & "O'Donnell" <test>`, ["amp", "quot", "lt"])).toBe(
+      `AT&amp;T &amp; &quot;O&#39;Donnell&quot; &lt;test&gt;`,
+    );
+    expect(highlightHTML("Memo from AT&T about O'Donnell", ["AT&T", "O'Donnell"])).toBe(
+      "Memo from <mark>AT&amp;T</mark> about <mark>O&#39;Donnell</mark>",
+    );
+  });
+});
+
+describe("splitHighlightSegments", () => {
+  it("returns alternating raw text and highlighted segments longest-first", async () => {
+    const { splitHighlightSegments } = await import("../format");
+    expect(splitHighlightSegments("New York and New", ["New", "New York"])).toEqual([
+      { text: "New York", highlighted: true },
+      { text: " and ", highlighted: false },
+      { text: "New", highlighted: true },
+    ]);
+    expect(splitHighlightSegments("a <script>", ["<script>"])).toEqual([
+      { text: "a <script>", highlighted: false },
+    ]);
+  });
 });

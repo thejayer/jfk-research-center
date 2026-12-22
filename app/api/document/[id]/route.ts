@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { parseChunkParam } from "@/lib/document-reader";
-import { NO_STORE_CACHE_CONTROL } from "@/lib/html-cache-control";
+import {
+  NO_STORE_CACHE_CONTROL,
+  PRIVATE_NO_STORE_CACHE_CONTROL,
+} from "@/lib/html-cache-control";
 import { readLoginDocumentAccess } from "@/lib/login-access";
 import {
   applyLoginPrivateCacheHeaders,
@@ -45,7 +48,12 @@ export async function GET(
     const payload = access === "preview" ? toDocumentPreview(res) : res;
     const headers = new Headers();
     if (access === "off") {
-      headers.set("cache-control", DOCUMENT_PUBLIC_CACHE_CONTROL);
+      headers.set(
+        "cache-control",
+        res.document.ocrBodyUnavailable
+          ? PRIVATE_NO_STORE_CACHE_CONTROL
+          : DOCUMENT_PUBLIC_CACHE_CONTROL,
+      );
     } else {
       applyLoginPrivateCacheHeaders(headers);
     }

@@ -41,7 +41,7 @@ export default async function LoginCompletePage({
   const otherDevice = !prefill;
 
   return (
-    <main style={LOGIN_PAGE_SHELL_STYLE}>
+    <div style={LOGIN_PAGE_SHELL_STYLE}>
       <h1 style={{ fontSize: 22, fontWeight: 600, marginBottom: 16 }}>
         Finish signing in
       </h1>
@@ -59,7 +59,7 @@ export default async function LoginCompletePage({
             the sign-in page.
           </p>
           <p style={{ fontSize: 14 }}>
-            <Link href={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`}>
+            <Link prefetch={false} href={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`}>
               Back to sign in
             </Link>
           </p>
@@ -85,6 +85,6 @@ export default async function LoginCompletePage({
           />
         </>
       )}
-    </main>
+    </div>
   );
 }

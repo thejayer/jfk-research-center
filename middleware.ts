@@ -158,7 +158,11 @@ export async function middleware(req: NextRequest) {
     pathname === "/admin/login" ||
     pathname === "/api/admin/login";
 
-  if (isLogin) return NextResponse.next();
+  if (isLogin) {
+    const res = NextResponse.next();
+    res.headers.set("cache-control", "private, no-store");
+    return res;
+  }
 
   const cookie = req.cookies.get(SESSION_COOKIE_NAME);
   if (!(await verifySessionValue(cookie?.value))) {
@@ -166,7 +170,10 @@ export async function middleware(req: NextRequest) {
     if (pathname.startsWith("/api/admin/")) {
       return NextResponse.json(
         { error: "unauthorized" },
-        { status: 401 },
+        {
+          status: 401,
+          headers: { "cache-control": "private, no-store" },
+        },
       );
     }
     // For pages, bounce to login with a return-to hint.
@@ -405,7 +412,13 @@ export const config = {
     "/api/document/:path*",
     "/entity/:path*",
     "/api/entity/:path*",
+    "/topics/:path*",
     "/topic/:path*",
+    "/api/topics/:path*",
+    "/api/topic/:path*",
+    "/tensions/:path*",
+    "/api/open-questions/:path*",
+    "/api/corrections/:path*",
     "/compare/:path*",
     "/api/compare/:path*",
     "/graph/:path*",

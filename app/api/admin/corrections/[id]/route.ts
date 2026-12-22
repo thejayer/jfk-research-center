@@ -1,5 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  ADMIN_NO_STORE_HEADERS,
+  requireAdminApiSession,
+} from "@/lib/admin-session-guard";
+import {
   updateCorrectionStatus,
   type CorrectionStatus,
 } from "@/lib/warehouse";
@@ -12,21 +16,37 @@ export async function POST(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireAdminApiSession(req, { requireCsrf: true });
+  if (denied) return denied;
+
   const { id } = await ctx.params;
   if (!id || id.length < 8) {
-    return NextResponse.json({ error: "bad submission id" }, { status: 400 });
+    return NextResponse.json(
+      { error: "bad submission id" },
+      { status: 400, headers: ADMIN_NO_STORE_HEADERS },
+    );
   }
-  let body: { status?: string; notes?: string };
+  let rawBody: unknown;
   try {
-    body = (await req.json()) as { status?: string; notes?: string };
+    rawBody = await req.json();
   } catch {
-    return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
+    return NextResponse.json(
+      { error: "invalid JSON" },
+      { status: 400, headers: ADMIN_NO_STORE_HEADERS },
+    );
   }
+  if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+    return NextResponse.json(
+      { error: "invalid JSON" },
+      { status: 400, headers: ADMIN_NO_STORE_HEADERS },
+    );
+  }
+  const body = rawBody as { status?: string; notes?: string };
   const status = VALID.find((v) => v === body.status);
   if (!status) {
     return NextResponse.json(
       { error: "status must be one of: " + VALID.join(", ") },
-      { status: 400 },
+      { status: 400, headers: ADMIN_NO_STORE_HEADERS },
     );
   }
   const notes =
@@ -38,8 +58,11 @@ export async function POST(
     console.error("[api/admin/corrections/[id]] update failed", err);
     return NextResponse.json(
       { error: "update failed" },
-      { status: 500 },
+      { status: 500, headers: ADMIN_NO_STORE_HEADERS },
     );
   }
-  return NextResponse.json({ ok: true, status, notes: notes || null });
+  return NextResponse.json(
+    { ok: true, status, notes: notes || null },
+    { headers: ADMIN_NO_STORE_HEADERS },
+  );
 }

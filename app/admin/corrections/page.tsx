@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireAdminPageSession } from "@/lib/admin-session-guard";
 import {
   fetchCorrections,
   type CorrectionStatus,
@@ -21,6 +22,7 @@ export default async function AdminCorrectionsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireAdminPageSession("/admin/corrections");
   const sp = await searchParams;
   const statusRaw = Array.isArray(sp.status) ? sp.status[0] : sp.status;
   const activeStatus = STATUS_TABS.find(
@@ -37,7 +39,7 @@ export default async function AdminCorrectionsPage({
     data.counts.rejected;
 
   return (
-    <main
+    <div
       style={{ maxWidth: 1100, margin: "40px auto", padding: "0 20px" }}
     >
       <header style={{ marginBottom: 24 }}>
@@ -76,6 +78,7 @@ export default async function AdminCorrectionsPage({
             t.value === "all" ? totalAll : data.counts[t.value];
           return (
             <Link
+              prefetch={false}
               key={t.value}
               href={
                 t.value === "new"
@@ -118,7 +121,7 @@ export default async function AdminCorrectionsPage({
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }
 

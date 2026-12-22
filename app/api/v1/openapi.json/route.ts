@@ -17,7 +17,10 @@ export async function GET(req: NextRequest) {
   if (denied) return denied;
 
   const origin = req.nextUrl.origin;
-  return jsonResponse(buildSpec(`${origin}/api/v1`), { cacheSeconds: 3600 });
+  return jsonResponse(buildSpec(`${origin}/api/v1`), {
+    cacheSeconds: 3600,
+    publicCache: true,
+  });
 }
 
 function buildSpec(baseUrl: string) {

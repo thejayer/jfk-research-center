@@ -77,6 +77,7 @@ export function DocumentTimelineBridge({
           return (
             <li key={event.id}>
               <Link
+                prefetch={false}
                 href={timelineEventHref(event)}
                 style={{
                   display: "grid",

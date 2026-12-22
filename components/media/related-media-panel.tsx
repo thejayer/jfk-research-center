@@ -42,6 +42,7 @@ export function RelatedMediaPanel({
       </div>
       <div style={{ marginTop: 14 }}>
         <Link
+          prefetch={false}
           href="/media"
           style={{
             color: "var(--link)",

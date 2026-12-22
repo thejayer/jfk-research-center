@@ -2,13 +2,12 @@
 
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-
-export const dynamic = "force-dynamic";
+import { sanitizeAdminNextPath } from "@/lib/admin-auth";
 
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "/admin/redactions";
+  const next = sanitizeAdminNextPath(params.get("next"));
   const [token, setToken] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -33,7 +32,7 @@ function LoginForm() {
   }
 
   return (
-    <main
+    <div
       style={{
         maxWidth: 420,
         margin: "120px auto",
@@ -93,13 +92,13 @@ function LoginForm() {
           {submitting ? "…" : "Sign in"}
         </button>
       </form>
-    </main>
+    </div>
   );
 }
 
 export default function AdminLoginPage() {
   return (
-    <Suspense fallback={<main style={{ padding: 40 }}>Loading…</main>}>
+    <Suspense fallback={<div style={{ padding: 40 }}>Loading…</div>}>
       <LoginForm />
     </Suspense>
   );

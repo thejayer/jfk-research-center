@@ -13,11 +13,11 @@ export function LegalFooterLinks({
   return (
     <>
       {" "}
-      <Link href="/privacy" style={{ color: "inherit" }}>
+      <Link prefetch={false} href="/privacy" style={{ color: "inherit" }}>
         Privacy
       </Link>
       {" · "}
-      <Link href="/terms" style={{ color: "inherit" }}>
+      <Link prefetch={false} href="/terms" style={{ color: "inherit" }}>
         Terms
       </Link>
     </>

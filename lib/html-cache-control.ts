@@ -41,12 +41,20 @@ export type EntityHtmlCacheInput = {
 
 export type DocumentHtmlCacheInput = {
   fetchStatus: "fulfilled" | "rejected";
-  document: object | null;
+  document: {
+    id?: string;
+    document?: {
+      ocrBodyUnavailable?: boolean;
+    };
+  } | null;
 };
 
 export type TopicHtmlCacheInput = {
   fetchStatus: "fulfilled" | "rejected";
-  topic: object | null;
+  topic: {
+    slug?: string;
+    editorialDegraded?: boolean;
+  } | null;
 };
 
 /**
@@ -136,10 +144,13 @@ export function decideDocumentHtmlCache(input: DocumentHtmlCacheInput): {
       cacheControl: htmlCacheControlForPage("not-found"),
     };
   }
+  const kind = input.document.document?.ocrBodyUnavailable
+    ? "degraded"
+    : "complete";
   return {
     action: "render",
-    kind: "complete",
-    cacheControl: htmlCacheControlForPage("complete"),
+    kind,
+    cacheControl: htmlCacheControlForPage(kind),
   };
 }
 
@@ -162,10 +173,11 @@ export function decideTopicHtmlCache(input: TopicHtmlCacheInput): {
       cacheControl: htmlCacheControlForPage("not-found"),
     };
   }
+  const kind = input.topic.editorialDegraded ? "degraded" : "complete";
   return {
     action: "render",
-    kind: "complete",
-    cacheControl: htmlCacheControlForPage("complete"),
+    kind,
+    cacheControl: htmlCacheControlForPage(kind),
   };
 }
 

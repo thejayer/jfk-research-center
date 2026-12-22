@@ -177,6 +177,19 @@ describe("api-client in-process SSR reads", () => {
     );
     errorSpy.mockRestore();
   });
+
+  it("rethrows DYNAMIC_SERVER_USAGE from headers() without calling the warehouse or logging", async () => {
+    const dynamicErr = Object.assign(new Error("Dynamic server usage"), {
+      digest: "DYNAMIC_SERVER_USAGE",
+    });
+    nextHeaders.headers.mockRejectedValueOnce(dynamicErr);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(fetchCorpusManifest()).rejects.toBe(dynamicErr);
+    expect(warehouse.fetchCorpusManifest).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
 });
 
 describe("api-client remaining SSR reads", () => {

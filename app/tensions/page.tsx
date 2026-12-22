@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fetchOpenQuestionsIndex, fetchOpenQuestionsTopic } from "@/lib/api-client";
-import type { OpenQuestionsTopicResponse } from "@/lib/api-types";
-import { buildTensionMap } from "@/lib/tension-map";
+import { fetchTensionMapTopics } from "@/lib/api-client";
+import { buildTensionMap, tensionMapAnchor } from "@/lib/tension-map";
 import type { TensionMapGroup, TensionMapThread } from "@/lib/tension-map";
 import { formatNumber } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
@@ -32,16 +31,7 @@ const statusLabel = {
 } as const;
 
 export default async function TensionMapPage() {
-  const index = await fetchOpenQuestionsIndex();
-  const topicResults = await Promise.allSettled(
-    index.topics.map((topic) => fetchOpenQuestionsTopic(topic.slug)),
-  );
-  const topics: OpenQuestionsTopicResponse[] = [];
-  for (const result of topicResults) {
-    if (result.status === "fulfilled" && result.value !== null) {
-      topics.push(result.value);
-    }
-  }
+  const topics = await fetchTensionMapTopics();
   const groups = buildTensionMap(topics);
   const totalThreads = groups.reduce((sum, group) => sum + group.threadCount, 0);
   const totalDocuments = new Set(
@@ -76,7 +66,7 @@ export default async function TensionMapPage() {
           flexWrap: "wrap",
         }}
       >
-        <Link href="/" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
         <span aria-hidden>/</span>
@@ -234,8 +224,7 @@ export default async function TensionMapPage() {
             lineHeight: 1.6,
           }}
         >
-          No open-question threads are indexed yet. Rebuild the warehouse without
-          skipping open questions to populate the tension map.
+          No open-question threads are available in this index snapshot yet.
         </section>
       )}
     </div>
@@ -328,6 +317,7 @@ function TensionThreadCard({ thread }: { thread: TensionMapThread }) {
         }}
       >
         <Link
+          prefetch={false}
           href={`${thread.topicHref}#${tensionAnchorId(thread.tensionType)}`}
           style={{
             color: "var(--text-muted)",
@@ -366,6 +356,7 @@ function TensionThreadCard({ thread }: { thread: TensionMapThread }) {
         {thread.supportingDocIds.length > 0 ? (
           thread.supportingDocIds.map((id) => (
             <Link
+              prefetch={false}
               key={id}
               href={`/document/${encodeURIComponent(id)}`}
               style={{
@@ -431,17 +422,3 @@ function StatusBadge({ status }: { status: TensionMapThread["status"] }) {
   );
 }
 
-/**
- * Builds stable in-page fragment ids for tension groups.
- *
- * Lowercases the tension type, replaces runs of non-alphanumeric characters
- * with a single hyphen, trims leading/trailing hyphens, and falls back to
- * "other" when the resulting slug is empty. Keep this compatible with existing
- * hash links so saved URLs and in-page navigation continue to resolve.
- */
-function tensionMapAnchor(tensionType: string): string {
-  return `tension-map-${tensionType
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "other"}`;
-}

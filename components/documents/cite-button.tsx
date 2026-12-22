@@ -30,7 +30,7 @@ export function CiteButton({ citations }: { citations: CitationFormats }) {
   };
 
   return (
-    <div style={{ marginTop: 18 }}>
+    <div>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

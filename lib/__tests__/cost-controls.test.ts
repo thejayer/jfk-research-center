@@ -45,9 +45,18 @@ describe("cost controls", () => {
     expect(isPubliclyCacheableCostApi("/document/124-10190-10075")).toBe(true);
     expect(isPubliclyCacheableCostApi("/api/entity/oswald")).toBe(true);
     expect(isPubliclyCacheableCostApi("/entity/oswald")).toBe(true);
+    expect(isPubliclyCacheableCostApi("/api/topic/warren-commission")).toBe(true);
+    expect(isPubliclyCacheableCostApi("/topic/warren-commission")).toBe(true);
+    expect(isPubliclyCacheableCostApi("/api/graph")).toBe(true);
+    expect(isPubliclyCacheableCostApi("/api/topics")).toBe(true);
+    expect(isPubliclyCacheableCostApi("/api/open-questions")).toBe(true);
+    expect(isPubliclyCacheableCostApi("/api/open-questions/cia")).toBe(true);
+    expect(isPubliclyCacheableCostApi("/api/compare")).toBe(true);
+    expect(isPubliclyCacheableCostApi("/api/v1/documents")).toBe(false);
     expect(isPubliclyCacheableCostApi("/api/v1/documents/124-10190-10075")).toBe(
-      true,
+      false,
     );
+    expect(isPubliclyCacheableCostApi("/api/v1/search/semantic")).toBe(false);
     expect(isPubliclyCacheableCostApi("/api/admin/redactions")).toBe(false);
     expect(isPubliclyCacheableCostApi("/admin/redactions")).toBe(false);
   });

@@ -33,12 +33,13 @@ export function TopicBody({ topic }: { topic: TopicDetail }) {
         />
       )}
 
-      {mode === "summary" && summary && <SummaryBlock ai={summary} />}
-      {mode === "article" && article && <ArticleBlock ai={article} />}
-
-      {/* Fall back if only one is present */}
-      {!summary && article && <ArticleBlock ai={article} />}
-      {summary && !article && <SummaryBlock ai={summary} />}
+      {summary && article ? (
+        mode === "summary" ? <SummaryBlock ai={summary} /> : <ArticleBlock ai={article} />
+      ) : summary ? (
+        <SummaryBlock ai={summary} />
+      ) : article ? (
+        <ArticleBlock ai={article} />
+      ) : null}
     </div>
   );
 }
@@ -71,6 +72,7 @@ function SplitPill({
         return (
           <button
             key={o}
+            type="button"
             role="tab"
             aria-selected={active}
             onClick={() => onChange(o)}

@@ -97,6 +97,7 @@ export function EventCard({
         )}
         {showPermalink && <TimelinePermalink eventId={e.id} title={e.title} />}
         <Link
+          prefetch={false}
           href={timelineEventPacketHref(e)}
           style={{
             color: "var(--text)",
@@ -279,7 +280,7 @@ function SourceTrailLink({
   }
 
   return (
-    <Link href={href} style={style}>
+    <Link prefetch={false} href={href} style={style}>
       {content}
     </Link>
   );
@@ -338,7 +339,7 @@ function TimelineChip({
   }
 
   return (
-    <Link href={href} title={title} style={chipStyle}>
+    <Link prefetch={false} href={href} title={title} style={chipStyle}>
       {children}
     </Link>
   );

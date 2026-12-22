@@ -241,6 +241,7 @@ function ReadingListHeader({
               from the route filter.
             </span>
             <Link
+              prefetch={false}
               href="/timeline?view=list"
               style={{
                 color: "var(--text)",

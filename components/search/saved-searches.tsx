@@ -39,7 +39,18 @@ export function SavedSearches() {
     if (!params) return false;
     const q = params.get("q") ?? "";
     if (q.trim()) return true;
-    for (const key of ["agency", "year", "entity", "topic", "confidence"]) {
+    for (const key of [
+      "agency",
+      "year",
+      "yearFrom",
+      "yearTo",
+      "entity",
+      "topic",
+      "confidence",
+      "field",
+      "sort",
+      "match",
+    ]) {
       if (params.getAll(key).length > 0) return true;
     }
     return false;
@@ -54,6 +65,11 @@ export function SavedSearches() {
       const vs = params.getAll(key);
       if (vs.length) parts.push(vs.join(", "));
     }
+    const yearFrom = params.get("yearFrom")?.trim();
+    const yearTo = params.get("yearTo")?.trim();
+    if (yearFrom && yearTo) parts.push(`${yearFrom}–${yearTo}`);
+    else if (yearFrom) parts.push(`from ${yearFrom}`);
+    else if (yearTo) parts.push(`to ${yearTo}`);
     return parts.join(" · ") || "Filtered search";
   }, [params]);
 
@@ -197,6 +213,7 @@ export function SavedSearches() {
               }}
             >
               <Link
+                prefetch={false}
                 href={s.url}
                 style={{
                   flex: 1,

@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const entities = await fetchAllEntities();
-    return jsonResponse({ entities }, { cacheSeconds: 600 });
+    return jsonResponse({ entities });
   } catch (err) {
     console.error("[api/v1/entities] failed:", err);
     return errorResponse("entity list failed");

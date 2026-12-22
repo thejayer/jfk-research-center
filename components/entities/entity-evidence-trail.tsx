@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { DocumentCard, TimelineEvent } from "@/lib/api-types";
 import { Badge, OcrBadge } from "@/components/ui/badge";
 import { formatNumber } from "@/lib/format";
+import { identifierLabel } from "@/lib/record-identifier";
 
 export function EntityEvidenceTrail({
   events,
@@ -64,6 +65,7 @@ export function EntityEvidenceTrail({
             </div>
             {documentsHref && (
               <Link
+                prefetch={false}
                 href={documentsHref}
                 style={{
                   color: "var(--text-muted)",
@@ -155,6 +157,7 @@ export function EntityEvidenceTrail({
                     {document.dateLabel ?? "Record"}
                   </div>
                   <Link
+                    prefetch={false}
                     href={document.href}
                     style={{
                       fontFamily: "var(--font-serif)",
@@ -189,6 +192,7 @@ export function EntityEvidenceTrail({
           </div>
           {featuredDocument ? (
             <Link
+              prefetch={false}
               href={featuredDocument.href}
               style={{
                 display: "flex",
@@ -220,7 +224,7 @@ export function EntityEvidenceTrail({
                 {featuredDocument.agency && <span>{featuredDocument.agency}</span>}
                 {featuredDocument.dateLabel && <span>{featuredDocument.dateLabel}</span>}
                 <span>
-                  NAID <span className="num">{featuredDocument.naid}</span>
+                  {identifierLabel(featuredDocument.naid)} <span className="num">{featuredDocument.naid}</span>
                 </span>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>

@@ -127,3 +127,13 @@ function compareThreads(a: TensionMapThread, b: TensionMapThread): number {
     a.question.localeCompare(b.question)
   );
 }
+
+/**
+ * Builds stable in-page fragment ids for tension groups.
+ */
+export function tensionMapAnchor(tensionType: string): string {
+  return `tension-map-${tensionType
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "other"}`;
+}

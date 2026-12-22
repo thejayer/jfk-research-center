@@ -164,7 +164,7 @@ function ContextLink({ item }: { item: ResearchContextLink }) {
   }
 
   return (
-    <Link href={item.href} style={contextLinkStyle}>
+    <Link prefetch={false} href={item.href} style={contextLinkStyle}>
       {content}
     </Link>
   );
@@ -202,7 +202,7 @@ function MoveLink({ item }: { item: ResearchContextAction }) {
   }
 
   return (
-    <Link href={item.href} style={moveLinkStyle}>
+    <Link prefetch={false} href={item.href} style={moveLinkStyle}>
       {content}
     </Link>
   );
