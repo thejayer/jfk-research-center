@@ -52,6 +52,7 @@ import type {
   DealeyPlazaResponse,
   DealeyPlazaWitness,
 } from "./api-types";
+import { normalizeArchiveIdentifierQuery } from "./cost-controls";
 import { ocrCoverageSentence } from "./corpus-coverage";
 import { computeDealeyPlazaBounds } from "./dealey-plaza-bounds";
 import { addMediaAssetsToCooccurrenceGraph } from "./media-graph";
@@ -3111,10 +3112,20 @@ export function buildOpenQuestionsTopic(
   };
 }
 
+function matchesArchiveIdentifier(d: DocumentSeed, q: string): boolean {
+  const identifier = normalizeArchiveIdentifierQuery(q);
+  if (!identifier) return false;
+  return (
+    d.id.toLowerCase() === identifier.toLowerCase() ||
+    d.naid.toLowerCase() === identifier.toLowerCase()
+  );
+}
+
 function matchesDocument(d: DocumentSeed, q: string, phrase?: SearchFilterInput["phrase"]): boolean {
   if (!q) return true;
   if (phrase) return (phrase.field !== "description" && d.title.toLowerCase().includes(q))
     || (phrase.field !== "title" && (d.description ?? "").toLowerCase().includes(q));
+  if (matchesArchiveIdentifier(d, q)) return true;
   const hay = [
     d.title,
     d.subtitle ?? "",
@@ -3131,6 +3142,7 @@ function matchesDocument(d: DocumentSeed, q: string, phrase?: SearchFilterInput[
 function confidenceForDoc(d: DocumentSeed, q: string, phrase?: SearchFilterInput["phrase"]): ConfidenceLevel {
   if (phrase?.field === "description") return "medium";
   if (!q) return "medium";
+  if (!phrase && matchesArchiveIdentifier(d, q)) return "high";
   const title = d.title.toLowerCase();
   const desc = (d.description ?? "").toLowerCase();
   const ocr = (d.ocrExcerpt ?? "").toLowerCase();

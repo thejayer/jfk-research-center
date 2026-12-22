@@ -12,6 +12,7 @@ import {
   SITEMAP_TOPIC_SLUGS,
   buildCatalogSitemapEntries,
   buildDocumentSitemapEntries,
+  capSitemapEntries,
   isDisallowedSitemapPath,
   publicSitemapUrl,
   publicSitemapUrlFromSegments,
@@ -140,5 +141,41 @@ describe("public sitemap catalog", () => {
     expect(
       SITEMAP_STATIC_PATHS.every((path) => !isDisallowedSitemapPath(path)),
     ).toBe(true);
+  });
+
+  it("omits login-gated routes such as /graph when loginGateEnabled is true", () => {
+    const withGateOff = new Set(
+      buildCatalogSitemapEntries({ loginGateEnabled: false }).map(
+        (entry) => entry.url,
+      ),
+    );
+    const withGateOn = new Set(
+      buildCatalogSitemapEntries({ loginGateEnabled: true }).map(
+        (entry) => entry.url,
+      ),
+    );
+    expect(withGateOff.has(publicSitemapUrl("/graph"))).toBe(true);
+    expect(withGateOn.has(publicSitemapUrl("/graph"))).toBe(false);
+    expect(withGateOn.has(publicSitemapUrl("/topics"))).toBe(true);
+  });
+
+  it("caps combined sitemap entries at maxUrls while preserving catalog entries first", () => {
+    const catalog = [{ url: publicSitemapUrl("/") }, { url: publicSitemapUrl("/topics") }];
+    const docs = [
+      { url: publicSitemapUrl("/document/104-10004-10143") },
+      { url: publicSitemapUrl("/document/104-10004-10144") },
+    ];
+    expect(capSitemapEntries(catalog, docs, 3)).toEqual({
+      entries: [catalog[0], catalog[1], docs[0]],
+      truncatedCount: 1,
+    });
+    expect(capSitemapEntries(catalog, docs, 1)).toEqual({
+      entries: [catalog[0]],
+      truncatedCount: 3,
+    });
+    expect(capSitemapEntries(catalog, docs, 10)).toEqual({
+      entries: [...catalog, ...docs],
+      truncatedCount: 0,
+    });
   });
 });

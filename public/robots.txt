@@ -12,6 +12,9 @@ Disallow: /document
 Disallow: /compare
 Disallow: /admin
 Disallow: /admin/
+Disallow: /login
+Disallow: /signup
+Disallow: /account
 
 User-agent: ClaudeBot
 Disallow: /
@@ -35,16 +38,24 @@ User-agent: Applebot
 Disallow: /document/
 Disallow: /api/
 Disallow: /search
+Disallow: /compare
 Disallow: /admin
 Disallow: /admin/
+Disallow: /login
+Disallow: /signup
+Disallow: /account
 Crawl-delay: 10
 
 User-agent: ElevenlabsCrawler
 Disallow: /document/
 Disallow: /api/
 Disallow: /search
+Disallow: /compare
 Disallow: /admin
 Disallow: /admin/
+Disallow: /login
+Disallow: /signup
+Disallow: /account
 Crawl-delay: 10
 
 User-agent: meta-webindexer
@@ -53,11 +64,21 @@ Disallow: /entity/
 Disallow: /search
 Disallow: /api/
 Disallow: /evidence/
+Disallow: /compare
+Disallow: /admin
+Disallow: /admin/
+Disallow: /login
+Disallow: /signup
+Disallow: /account
 
 User-agent: *
 Disallow: /api/
 Disallow: /search
+Disallow: /compare
 Disallow: /admin
 Disallow: /admin/
+Disallow: /login
+Disallow: /signup
+Disallow: /account
 
 Sitemap: https://researchjfk.ai/sitemap.xml

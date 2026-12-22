@@ -85,10 +85,16 @@ The first implementation uses an in-memory counter per running server process.
 This is intentionally conservative and easy to replace; it protects local and
 single-process deployments but is not a durable distributed quota system.
 Anonymous counters use a trusted platform-provided client IP when available.
-Proxy headers such as `X-Forwarded-For`, `X-Real-IP`, and `CF-Connecting-IP`
-are ignored unless `JFK_API_TRUST_PROXY_HEADERS=1`; only enable that flag when
-the deployment sits behind trusted upstream proxies that strip incoming client
-IP headers.
+Proxy headers are ignored unless `JFK_TRUSTED_PROXY_HOPS` is set to a positive
+integer (or, when `JFK_TRUSTED_PROXY_HOPS` is unset/blank, the legacy alias
+`JFK_API_TRUST_PROXY_HEADERS=1` is treated as `JFK_TRUSTED_PROXY_HOPS=1`). An
+explicit `JFK_TRUSTED_PROXY_HOPS=0` overrides `JFK_API_TRUST_PROXY_HEADERS=1`.
+`X-Forwarded-For` is parsed right-to-left and requires more than `hops` entries
+(`<client>, <proxy>` for `hops=1`); a single-entry `X-Forwarded-For` falls back
+to `X-Real-IP` and then `"unknown"`. `CF-Connecting-IP` is intentionally
+ignored. Keyed and anonymous counters live in separate bounded in-memory maps
+so anonymous `/api/v1/openapi.json` traffic cannot evict active keyed quota
+buckets.
 
 Durable counters should be keyed by:
 

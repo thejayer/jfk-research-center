@@ -3,10 +3,14 @@ import {
   JFK_REQUEST_FINGERPRINT_HEADER,
   JFK_REQUEST_ID_HEADER,
   JFK_TRAFFIC_CLASS_HEADER,
+  createRequestId,
   normalizeRequestFingerprint,
   normalizeRequestId,
 } from "./cost-request";
-import type { CostTrafficClass } from "./cost-controls";
+import {
+  classifyCostTrafficUserAgent,
+  type CostTrafficClass,
+} from "./cost-controls";
 
 export type WarehouseRequestContext = {
   requestId: string;
@@ -41,6 +45,23 @@ export function warehouseRequestContextFromHeaders(
     trafficClass,
     route: normalizeLabelValue(route) || "unknown",
     ...(searchMode ? { searchMode } : {}),
+  };
+}
+
+/**
+ * Attribution context for warehouse API routes outside middleware cost-signal
+ * generation. Ignores caller-supplied `x-jfk-*` headers and derives requestId
+ * and trafficClass server-side.
+ */
+export function warehouseRequestContextForDirectRoute(
+  headers: Headers,
+  route: string,
+): WarehouseRequestContext {
+  return {
+    requestId: createRequestId(),
+    requestFingerprint: "",
+    trafficClass: classifyCostTrafficUserAgent(headers.get("user-agent")),
+    route: normalizeLabelValue(route) || "unknown",
   };
 }
 

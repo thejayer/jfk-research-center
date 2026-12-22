@@ -172,14 +172,24 @@ function CorrectionCard({ row }: { row: CorrectionRow }) {
             {row.targetId}
           </code>
         )}
-        {row.submitterEmail && (
-          <a
-            href={`mailto:${row.submitterEmail}`}
-            style={{ color: "var(--text-muted)" }}
-          >
-            {row.submitterEmail}
-          </a>
-        )}
+        {row.submitterEmail && (() => {
+          const email = row.submitterEmail.trim();
+          const safeEmail =
+            email.length <= 254 &&
+            /^[^\s@/?&#\\]+@[^\s@/?&#\\]+\.[^\s@/?&#\\]+$/.test(email);
+          if (!safeEmail) {
+            return <span style={{ color: "var(--text-muted)" }}>{email}</span>;
+          }
+          const [localPart, domain] = email.split("@");
+          return (
+            <a
+              href={`mailto:${encodeURIComponent(localPart)}@${encodeURIComponent(domain)}`}
+              style={{ color: "var(--text-muted)" }}
+            >
+              {email}
+            </a>
+          );
+        })()}
         <code
           style={{
             marginLeft: "auto",

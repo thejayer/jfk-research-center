@@ -36,4 +36,65 @@ describe("auth CSRF", () => {
     ).toBe(false);
     expect(isTrustedMutationRequest(req({}))).toBe(false);
   });
+
+  it("enforces scheme and port while honoring x-forwarded-proto behind a load balancer", () => {
+    expect(
+      isTrustedMutationRequest(
+        req(
+          { origin: "http://jfk.local", host: "jfk.local" },
+          "https://jfk.local/api/auth/session",
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      isTrustedMutationRequest(
+        req(
+          { origin: "https://jfk.local:8443", host: "jfk.local" },
+          "https://jfk.local/api/auth/session",
+        ),
+      ),
+    ).toBe(false);
+    expect(
+      isTrustedMutationRequest(
+        req(
+          {
+            origin: "https://researchjfk.ai",
+            host: "researchjfk.ai",
+            "x-forwarded-proto": "https",
+          },
+          "http://0.0.0.0:8080/api/auth/session",
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      isTrustedMutationRequest(
+        req(
+          {
+            origin: "http://127.0.0.1:3000",
+            host: "127.0.0.1:3000",
+          },
+          "http://127.0.0.1:3000/api/auth/session",
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects origins with path, query, hash, or credentials", () => {
+    expect(
+      isTrustedMutationRequest(
+        req({
+          origin: "https://jfk.local/evil",
+          host: "jfk.local",
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isTrustedMutationRequest(
+        req({
+          origin: "https://user@jfk.local",
+          host: "jfk.local",
+        }),
+      ),
+    ).toBe(false);
+  });
 });

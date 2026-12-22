@@ -120,7 +120,8 @@ import {
   isBigQueryNotFound,
 } from "./bigquery-errors";
 import {
-  isArchiveIdentifierQuery,
+  isSemanticSearchDisabled,
+  normalizeArchiveIdentifierQuery,
   readBigQueryMaximumBytesBilled,
 } from "./cost-controls";
 import {
@@ -852,38 +853,53 @@ export async function fetchHome(): Promise<HomeResponse> {
   return promise;
 }
 
-async function fetchHomeUncached(): Promise<HomeResponse> {
-  const cleanDate = cleanSqlDateExpr("r.start_date");
-  const [stats, entities, topicCounts, recent, manifest] = await Promise.all([
-    query<{ records: number; entities: number; mapped: number }>(
-      `SELECT
-        (SELECT COUNT(*) FROM \`${PROJECT}.${DATASET_CURATED}.jfk_records\`) AS records,
-        (SELECT COUNT(*) FROM \`${PROJECT}.${DATASET_CURATED}.jfk_entities\`) AS entities,
-        (SELECT COUNT(*) FROM \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\`) AS mapped`,
-    ),
-    loadEntities(),
-    getTopicCountsCached(),
-    query<RecordRow>(
-      `SELECT ${SEARCH_DOCUMENT_COLUMNS.map((c) => `r.${c}`).join(", ")} FROM \`${PROJECT}.${DATASET_CURATED}.jfk_records\` r
-        WHERE ${cleanDate} IS NOT NULL
-          AND r.title IS NOT NULL
-          AND NOT STARTS_WITH(LOWER(r.title), 'untitled')
-          AND LENGTH(r.title) >= 20
-          AND r.agency IS NOT NULL
-          AND ${cleanDate} BETWEEN DATE '1960-01-01' AND DATE '1980-01-01'
-        ORDER BY r.release_date DESC, ${cleanDate} DESC
-        LIMIT 8`,
-    ),
-    fetchCorpusManifest(),
-  ]);
+const ENTITY_COUNTS_TTL_MS = 10 * 60_000;
+let entityCountsCache: TtlPromiseCache<Map<string, number>> | null = null;
 
-  // Per-entity document counts
-  const entityCounts = await query<{ entity_id: string; n: number }>(
+async function getEntityCountsCached(): Promise<Map<string, number>> {
+  const cached = readTtlPromiseCache(entityCountsCache);
+  if (cached) return cached;
+  const promise = query<{ entity_id: string; n: number }>(
     `SELECT entity_id, COUNT(*) AS n
        FROM \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\`
       GROUP BY entity_id`,
-  );
-  const countByEntity = new Map(entityCounts.map((r) => [r.entity_id, r.n]));
+  ).then((rows) => new Map(rows.map((r) => [r.entity_id, r.n])));
+  entityCountsCache = {
+    expiresAt: Date.now() + ENTITY_COUNTS_TTL_MS,
+    promise,
+  };
+  promise.catch(() => {
+    if (entityCountsCache?.promise === promise) entityCountsCache = null;
+  });
+  return promise;
+}
+
+async function fetchHomeUncached(): Promise<HomeResponse> {
+  const cleanDate = cleanSqlDateExpr("r.start_date");
+  const [stats, entities, topicCounts, recent, manifest, countByEntity] =
+    await Promise.all([
+      query<{ records: number; entities: number; mapped: number }>(
+        `SELECT
+          (SELECT COUNT(*) FROM \`${PROJECT}.${DATASET_CURATED}.jfk_records\`) AS records,
+          (SELECT COUNT(*) FROM \`${PROJECT}.${DATASET_CURATED}.jfk_entities\`) AS entities,
+          (SELECT COUNT(*) FROM \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\`) AS mapped`,
+      ),
+      loadEntities(),
+      getTopicCountsCached(),
+      query<RecordRow>(
+        `SELECT ${SEARCH_DOCUMENT_COLUMNS.map((c) => `r.${c}`).join(", ")} FROM \`${PROJECT}.${DATASET_CURATED}.jfk_records\` r
+          WHERE ${cleanDate} IS NOT NULL
+            AND r.title IS NOT NULL
+            AND NOT STARTS_WITH(LOWER(r.title), 'untitled')
+            AND LENGTH(r.title) >= 20
+            AND r.agency IS NOT NULL
+            AND ${cleanDate} BETWEEN DATE '1960-01-01' AND DATE '1980-01-01'
+          ORDER BY r.release_date DESC, ${cleanDate} DESC
+          LIMIT 8`,
+      ),
+      fetchCorpusManifest(),
+      getEntityCountsCached(),
+    ]);
 
   const FEATURED = ["oswald", "ruby", "cia", "fbi", "warren-commission", "hsca"];
 
@@ -950,7 +966,14 @@ export async function fetchCorpusManifest(): Promise<CorpusManifest> {
 
 async function loadWarehouseCorpusManifest(): Promise<CorpusManifest> {
   const rows = await query<ManifestRow>(
-    `SELECT * FROM \`${PROJECT}.${DATASET_CURATED}.corpus_manifest\``,
+    `SELECT total_records, records_with_ocr, ocr_passages,
+            latest_indexed_release_date,
+            has_2017_2018_release, has_2021_release, has_2022_release,
+            has_2023_release, has_2025_release, has_2026_release,
+            records_in_2017_2018, records_in_2021, records_in_2022,
+            records_in_2023, records_in_2025, records_in_2026,
+            records_with_2025_ocr
+       FROM \`${PROJECT}.${DATASET_CURATED}.corpus_manifest\``,
   );
   const r = rows[0];
   if (!r) {
@@ -1069,24 +1092,34 @@ export async function fetchAllTopics(): Promise<TopicCard[]> {
   );
 }
 
+const ALL_ENTITIES_TTL_MS = 10 * 60_000;
+let allEntitiesCache: TtlPromiseCache<EntityCard[]> | null = null;
+
 export async function fetchAllEntities(): Promise<EntityCard[]> {
   if (useMockData()) return listMockEntities().map(mockEntityToCard);
 
-  const entities = await loadEntities();
-  const counts = await query<{ entity_id: string; n: number }>(
-    `SELECT entity_id, COUNT(*) AS n
-       FROM \`${PROJECT}.${DATASET_CURATED}.jfk_document_entity_map\`
-      GROUP BY entity_id`,
+  const cached = readTtlPromiseCache(allEntitiesCache);
+  if (cached) return cached;
+
+  const promise = Promise.all([loadEntities(), getEntityCountsCached()]).then(
+    ([entities, countByEntity]) =>
+      entities
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((e) =>
+          entityRowToCard(e, {
+            mentions: countByEntity.get(e.entity_id) ?? 0,
+            documents: countByEntity.get(e.entity_id) ?? 0,
+          }),
+        ),
   );
-  const countByEntity = new Map(counts.map((r) => [r.entity_id, r.n]));
-  return entities
-    .sort((a, b) => a.sort_order - b.sort_order)
-    .map((e) =>
-      entityRowToCard(e, {
-        mentions: countByEntity.get(e.entity_id) ?? 0,
-        documents: countByEntity.get(e.entity_id) ?? 0,
-      }),
-    );
+  allEntitiesCache = {
+    expiresAt: Date.now() + ALL_ENTITIES_TTL_MS,
+    promise,
+  };
+  promise.catch(() => {
+    if (allEntitiesCache?.promise === promise) allEntitiesCache = null;
+  });
+  return promise;
 }
 
 // ---------------------------------------------------------------------------
@@ -1422,7 +1455,7 @@ async function loadWarehouseTopic(
   };
   const [docs, count, entityCoOcc, aiRows, articleRows, addendaRows] = await Promise.all([
     query<RecordRow>(
-      `SELECT r.*
+      `SELECT ${SEARCH_DOCUMENT_COLUMNS.map((c) => `r.${c}`).join(", ")}, r.pages_released
          FROM \`${PROJECT}.${DATASET_MVP}.${t.mvpTable}\` r
         WHERE r.title IS NOT NULL
         ORDER BY ${cleanDate} DESC NULLS LAST, r.pages_released DESC NULLS LAST
@@ -2183,7 +2216,8 @@ export async function fetchDocumentSitemapIds(): Promise<string[]> {
     const rows = await query<{ document_id: string }>(
       `SELECT document_id
          FROM \`${PROJECT}.${DATASET_CURATED}.jfk_records\`
-        WHERE document_id IS NOT NULL`,
+        WHERE document_id IS NOT NULL
+        ORDER BY document_id`,
     );
     const ids = rows
       .map((row) => row.document_id)
@@ -2323,6 +2357,9 @@ async function fetchSearchUncached({
   }
 
   if (mode === "semantic") {
+    if (isSemanticSearchDisabled()) {
+      throw new Error("semantic search is disabled");
+    }
     return fetchSemanticSearch({ query: qNorm, filters, limit });
   }
   if (mode === "mention") {
@@ -2334,9 +2371,11 @@ async function fetchSearchUncached({
     });
   }
   const phrase = filters.phrase;
-  if (!phrase && isArchiveIdentifierQuery(qNorm)) {
+  const archiveId = !phrase ? normalizeArchiveIdentifierQuery(qNorm) : null;
+  if (archiveId) {
     const identifierResult = await fetchIdentifierSearch({
       query: qNorm,
+      identifier: archiveId,
       filters,
       limit,
       offset,
@@ -2347,10 +2386,7 @@ async function fetchSearchUncached({
     // stays on this path.
     return fetchTitleSearch({ query: qNorm, filters, limit, offset });
   }
-  const params: Record<string, unknown> = {
-    qNorm,
-    ...(!phrase ? { qLike: qNorm ? `%${qNorm.toLowerCase()}%` : "%" } : {}),
-  };
+  const params: Record<string, unknown> = { qNorm };
 
   const where: string[] = [];
   // match_confidence is NULL when the query is empty; this clause also
@@ -2424,7 +2460,7 @@ async function fetchSearchUncached({
 
   const snippets = phrase ? new Map<string, string>() : await fetchOcrSnippets(
     results.map((row) => row.document_id),
-    params.qLike as string,
+    qNorm,
   );
 
   const docResults: SearchResult[] = results.map((r) => {
@@ -2539,16 +2575,18 @@ async function fetchMentionSearch({
 
 async function fetchIdentifierSearch({
   query: qNorm,
+  identifier,
   filters,
   limit,
   offset,
 }: {
   query: string;
+  identifier: string;
   filters: SearchFilterInput;
   limit: number;
   offset: number;
 }): Promise<SearchResponse> {
-  const params: Record<string, unknown> = { qNorm };
+  const params: Record<string, unknown> = { qNorm: identifier };
   const where = [
     "(r.document_id = @qNorm OR CAST(r.naid AS STRING) = @qNorm)",
   ];
@@ -3132,8 +3170,9 @@ function cooccurrencePairKey(source: string, target: string): string {
   return `${source}--${target}`;
 }
 
-let corpusSearchFacetsPromise: Promise<SearchFacetData> | null = null;
-let topicMembershipPromise: Promise<Map<string, string[]>> | null = null;
+const SEARCH_CORPUS_CACHE_TTL_MS = 60 * 60_000;
+let corpusSearchFacetsCache: TtlPromiseCache<SearchFacetData> | null = null;
+let topicMembershipCache: TtlPromiseCache<Map<string, string[]>> | null = null;
 
 type MentionRow = {
   document_id: string;
@@ -3219,9 +3258,9 @@ async function fetchMentionTotal(
 
 async function fetchOcrSnippets(
   documentIds: string[],
-  qLike: string,
+  qNorm: string,
 ): Promise<Map<string, string>> {
-  if (documentIds.length === 0 || qLike === "%") return new Map();
+  if (documentIds.length === 0 || !qNorm) return new Map();
   try {
     const rows = await query<{ document_id: string; hit_text: string | null }>(
       buildOcrSnippetSql(WAREHOUSE_TABLES, documentIds),
@@ -3600,31 +3639,40 @@ async function loadEntityMembership(graphMatch = false): Promise<Map<string, str
 }
 
 async function loadTopicMembership(): Promise<Map<string, string[]>> {
-  if (!topicMembershipPromise) {
-    topicMembershipPromise = query<{ document_id: string; topic_slug: string }>(
-      buildTopicMembershipSql(WAREHOUSE_TABLES, queryableTopicTables()),
-    )
-      .then((rows) => {
-        const membership = new Map<string, string[]>();
-        for (const row of rows) {
-          const list = membership.get(row.document_id) ?? [];
-          list.push(row.topic_slug);
-          membership.set(row.document_id, list);
-        }
-        return membership;
-      })
-      .catch((error) => {
-        // Reset so a later request retries instead of serving empty facets
-        // for the life of this Cloud Run instance.
-        topicMembershipPromise = null;
-        if (isBigQueryBytesBilledExceeded(error)) {
-          console.warn("[warehouse] topic membership scan skipped: bytes billed cap");
-          return new Map<string, string[]>();
-        }
-        throw error;
-      });
-  }
-  return topicMembershipPromise;
+  const thin = await loadDocumentTopicMap();
+  if (thin.kind === "ready") return thin.byId;
+
+  const cached = readTtlPromiseCache(topicMembershipCache);
+  if (cached) return cached;
+
+  const promise: Promise<Map<string, string[]>> = query<{
+    document_id: string;
+    topic_slug: string;
+  }>(buildTopicMembershipSql(WAREHOUSE_TABLES, queryableTopicTables()))
+    .then((rows) => {
+      const membership = new Map<string, string[]>();
+      for (const row of rows) {
+        const list = membership.get(row.document_id) ?? [];
+        list.push(row.topic_slug);
+        membership.set(row.document_id, list);
+      }
+      return membership;
+    })
+    .catch((error) => {
+      // Reset so a later request retries instead of serving empty facets
+      // for the life of this Cloud Run instance.
+      if (topicMembershipCache?.promise === promise) topicMembershipCache = null;
+      if (isBigQueryBytesBilledExceeded(error)) {
+        console.warn("[warehouse] topic membership scan skipped: bytes billed cap");
+        return new Map<string, string[]>();
+      }
+      throw error;
+    });
+  topicMembershipCache = {
+    expiresAt: Date.now() + SEARCH_CORPUS_CACHE_TTL_MS,
+    promise,
+  };
+  return promise;
 }
 
 async function loadSearchFacets(
@@ -3636,16 +3684,24 @@ async function loadSearchFacets(
     return querySearchFacets(qNorm, filters, ocrHitIds);
   }
 
-  // The empty search page is common and its corpus distribution is stable for
-  // the lifetime of a Cloud Run instance. Avoid paying for the same aggregate
-  // on every visit; reset after a failure so a transient BQ error can recover.
-  if (!corpusSearchFacetsPromise) {
-    corpusSearchFacetsPromise = queryCorpusSearchFacets().catch((error) => {
-      corpusSearchFacetsPromise = null;
+  // The empty search page is common and its corpus distribution changes rarely.
+  // Cache with a 60-minute TTL and clear after failure so transient BQ errors recover.
+  const cached = readTtlPromiseCache(corpusSearchFacetsCache);
+  if (cached) return cached;
+
+  const promise: Promise<SearchFacetData> = queryCorpusSearchFacets().catch(
+    (error) => {
+      if (corpusSearchFacetsCache?.promise === promise) {
+        corpusSearchFacetsCache = null;
+      }
       throw error;
-    });
-  }
-  return corpusSearchFacetsPromise;
+    },
+  );
+  corpusSearchFacetsCache = {
+    expiresAt: Date.now() + SEARCH_CORPUS_CACHE_TTL_MS,
+    promise,
+  };
+  return promise;
 }
 
 async function queryCorpusSearchFacets(): Promise<SearchFacetData> {
@@ -3703,7 +3759,6 @@ async function querySearchFacets(
   filters: SearchFilterInput,
   ocrHitIds?: string[],
 ): Promise<SearchFacetData> {
-  const qLike = qNorm ? `%${qNorm.toLowerCase()}%` : "%";
   const resolvedOcrHitIds =
     ocrHitIds ?? (qNorm ? await fetchOcrHitDocumentIds(qNorm) : []);
 
@@ -3721,7 +3776,7 @@ async function querySearchFacets(
         qNorm
           ? {
               qNorm,
-              ...(!filters.phrase ? { qLike, ocrHitIds: resolvedOcrHitIds } : {}),
+              ...(!filters.phrase ? { ocrHitIds: resolvedOcrHitIds } : {}),
             }
           : {},
       ),
@@ -4398,11 +4453,32 @@ type CitationRow = {
   allowlisted: boolean;
 };
 
+const BIBLIOGRAPHY_TTL_MS = 10 * 60_000;
+let bibliographyIndexCache: TtlPromiseCache<BibliographyIndex> | null = null;
+
 export async function fetchBibliographyIndex(): Promise<BibliographyIndex> {
   if (useMockData()) return buildBibliographyIndex();
 
+  const cached = readTtlPromiseCache(bibliographyIndexCache);
+  if (cached) return cached;
+
+  const promise = loadWarehouseBibliographyIndex();
+  bibliographyIndexCache = {
+    promise,
+    expiresAt: Date.now() + BIBLIOGRAPHY_TTL_MS,
+  };
+  promise.catch(() => {
+    if (bibliographyIndexCache?.promise === promise) {
+      bibliographyIndexCache = null;
+    }
+  });
+  return promise;
+}
+
+async function loadWarehouseBibliographyIndex(): Promise<BibliographyIndex> {
   const rows = await query<CitationRow>(
-    `SELECT *
+    `SELECT citation_id, citation_type, bluebook, chicago, apa, url,
+            author, title, publisher, year, allowlisted
        FROM \`${PROJECT}.${DATASET_CURATED}.citation_registry\`
       WHERE allowlisted = true
       ORDER BY sort_order`,
@@ -4475,14 +4551,17 @@ export async function fetchEstablishedFactsIndex(): Promise<EstablishedFactsInde
     expiresAt: Date.now() + ESTABLISHED_FACTS_TTL_MS,
   };
   promise.catch(() => {
-    establishedFactsIndexCache = null;
+    if (establishedFactsIndexCache?.promise === promise) {
+      establishedFactsIndexCache = null;
+    }
   });
   return promise;
 }
 
 async function loadWarehouseEstablishedFactsIndex(): Promise<EstablishedFactsIndex> {
   const rows = await query<EstablishedFactRow>(
-    `SELECT *
+    `SELECT fact_id, topic_id, claim, long_form, supporting_naids,
+            supporting_citations, category, confidence, sort_order
        FROM \`${PROJECT}.${DATASET_CURATED}.established_facts\`
       ORDER BY confidence, topic_id, sort_order`,
   );
@@ -4526,6 +4605,11 @@ async function loadWarehouseEstablishedFactsIndex(): Promise<EstablishedFactsInd
 // ---------------------------------------------------------------------------
 // PHYSICAL EVIDENCE
 // ---------------------------------------------------------------------------
+
+const PHYSICAL_EVIDENCE_COLUMNS = `evidence_id, category, short_name, long_description, chain_of_custody,
+            referenced_naids, referenced_wc_testimony, related_entity_ids,
+            image_url, image_credit, image_alt_text, canonical_copy_url,
+            canonical_copy_host, sort_order`;
 
 type EvidenceRow = {
   evidence_id: string;
@@ -4577,7 +4661,12 @@ function evidenceRowToCard(r: EvidenceRow): PhysicalEvidenceCard {
 }
 
 const PHYSICAL_EVIDENCE_TTL_MS = 10 * 60_000;
+const PHYSICAL_EVIDENCE_ITEM_MAX_ENTRIES = 100;
 let physicalEvidenceIndexCache: TtlPromiseCache<PhysicalEvidenceIndex> | null = null;
+const physicalEvidenceItemCache = new Map<
+  string,
+  TtlPromiseCache<PhysicalEvidenceDetail | null>
+>();
 
 export async function fetchPhysicalEvidenceIndex(): Promise<PhysicalEvidenceIndex> {
   if (useMockData()) return buildPhysicalEvidenceIndex();
@@ -4591,14 +4680,16 @@ export async function fetchPhysicalEvidenceIndex(): Promise<PhysicalEvidenceInde
     expiresAt: Date.now() + PHYSICAL_EVIDENCE_TTL_MS,
   };
   promise.catch(() => {
-    physicalEvidenceIndexCache = null;
+    if (physicalEvidenceIndexCache?.promise === promise) {
+      physicalEvidenceIndexCache = null;
+    }
   });
   return promise;
 }
 
 async function loadWarehousePhysicalEvidenceIndex(): Promise<PhysicalEvidenceIndex> {
   const rows = await query<EvidenceRow>(
-    `SELECT *
+    `SELECT ${PHYSICAL_EVIDENCE_COLUMNS}
        FROM \`${PROJECT}.${DATASET_CURATED}.physical_evidence\`
       ORDER BY category, sort_order, short_name`,
   );
@@ -4626,8 +4717,36 @@ export async function fetchPhysicalEvidenceItem(
 ): Promise<PhysicalEvidenceDetail | null> {
   if (useMockData()) return buildPhysicalEvidenceItem(id);
 
+  const cached = readTtlPromiseCache(physicalEvidenceItemCache.get(id) ?? null);
+  if (cached) return cached;
+
+  const basePromise = loadWarehousePhysicalEvidenceItem(id);
+  const promise = basePromise.then((result) => {
+    if (!result && physicalEvidenceItemCache.get(id)?.promise === promise) {
+      physicalEvidenceItemCache.delete(id);
+    }
+    return result;
+  });
+  setBoundedTtlCache(
+    physicalEvidenceItemCache,
+    id,
+    promise,
+    PHYSICAL_EVIDENCE_TTL_MS,
+    PHYSICAL_EVIDENCE_ITEM_MAX_ENTRIES,
+  );
+  promise.catch(() => {
+    if (physicalEvidenceItemCache.get(id)?.promise === promise) {
+      physicalEvidenceItemCache.delete(id);
+    }
+  });
+  return promise;
+}
+
+async function loadWarehousePhysicalEvidenceItem(
+  id: string,
+): Promise<PhysicalEvidenceDetail | null> {
   const rows = await query<EvidenceRow>(
-    `SELECT *
+    `SELECT ${PHYSICAL_EVIDENCE_COLUMNS}
        FROM \`${PROJECT}.${DATASET_CURATED}.physical_evidence\`
       WHERE evidence_id = @id
       LIMIT 1`,
@@ -4668,9 +4787,27 @@ export async function fetchPhysicalEvidenceItem(
 // DEALEY PLAZA WITNESSES — sql/43.
 // ---------------------------------------------------------------------------
 
+const DEALEY_PLAZA_TTL_MS = 10 * 60_000;
+let dealeyPlazaCache: TtlPromiseCache<DealeyPlazaResponse> | null = null;
+
 export async function fetchDealeyPlazaWitnesses(): Promise<DealeyPlazaResponse> {
   if (useMockData()) return buildDealeyPlazaResponse();
 
+  const cached = readTtlPromiseCache(dealeyPlazaCache);
+  if (cached) return cached;
+
+  const promise = loadWarehouseDealeyPlazaWitnesses();
+  dealeyPlazaCache = {
+    promise,
+    expiresAt: Date.now() + DEALEY_PLAZA_TTL_MS,
+  };
+  promise.catch(() => {
+    if (dealeyPlazaCache?.promise === promise) dealeyPlazaCache = null;
+  });
+  return promise;
+}
+
+async function loadWarehouseDealeyPlazaWitnesses(): Promise<DealeyPlazaResponse> {
   const rows = await query<{
     witness_id: string;
     name: string;
@@ -4762,7 +4899,10 @@ export async function fetchRedactionQueue(
 ): Promise<RedactionQueueResponse> {
   const rows = await query<RawQueueRow>(
     `
-    SELECT *
+    SELECT document_id, title, agency, release_set, num_pages,
+           total_detections, unreviewed_count, confirmed_count, rejected_count,
+           first_page, last_page, mean_confidence, max_area_pct,
+           detection_method, review_priority
     FROM \`${PROJECT}.${DATASET_STAGING}.docai_review_queue\`
     ORDER BY review_priority DESC, document_id
     LIMIT @limit

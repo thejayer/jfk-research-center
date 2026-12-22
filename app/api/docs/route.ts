@@ -1,11 +1,11 @@
-import { type NextRequest } from "next/server";
 import { preflight } from "@/lib/api-v1";
+import { authPublicOrigin } from "@/lib/public-site-url";
 
 export const dynamic = "force-dynamic";
 export const OPTIONS = preflight;
 
-export async function GET(req: NextRequest) {
-  const origin = req.nextUrl.origin;
+export async function GET() {
+  const origin = authPublicOrigin();
   const base = `${origin}/api/v1`;
   return new Response(renderHtml(base, origin), {
     status: 200,

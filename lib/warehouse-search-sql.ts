@@ -299,8 +299,8 @@ export function buildDocumentMatchConfidenceSql(phrase?: PhraseSearch): string {
   }
   return `CASE
           WHEN @qNorm = '' THEN CAST(NULL AS STRING)
-          WHEN LOWER(r.title) LIKE @qLike THEN 'high'
-          WHEN LOWER(r.description) LIKE @qLike THEN 'medium'
+          WHEN STRPOS(LOWER(r.title), LOWER(@qNorm)) > 0 THEN 'high'
+          WHEN STRPOS(LOWER(r.description), LOWER(@qNorm)) > 0 THEN 'medium'
           WHEN r.document_id IN UNNEST(@ocrHitIds) THEN 'low'
         END`;
 }

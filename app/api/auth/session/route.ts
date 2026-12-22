@@ -1,7 +1,8 @@
 import { type NextRequest } from "next/server";
 import { sessionFromIdToken } from "@/lib/finish-sign-in";
 import { gatedAuthRoute, noStoreJson } from "@/lib/login-gate";
-import { requireTrustedMutation } from "@/lib/auth-request";
+import { requestClientIp, requireTrustedMutation } from "@/lib/auth-request";
+import { consumeSessionMintIpLimit } from "@/lib/auth-rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -17,6 +18,13 @@ export const runtime = "nodejs";
 async function postSession(req: NextRequest) {
   const csrf = requireTrustedMutation(req);
   if (csrf) return csrf;
+
+  const ipLimit = consumeSessionMintIpLimit(requestClientIp(req));
+  if (!ipLimit.allowed) {
+    const res = noStoreJson({ error: "too many requests" }, 429);
+    res.headers.set("retry-after", String(ipLimit.retryAfterSec));
+    return res;
+  }
 
   let body: Record<string, unknown>;
   try {

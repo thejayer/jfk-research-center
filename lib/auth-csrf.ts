@@ -10,29 +10,55 @@
  * `state` cookie instead of this helper.
  */
 
-function hostnameOf(value: string): string | null {
+function expectedRequestOrigin(req: Request): string | null {
+  let reqUrl: URL;
   try {
-    return new URL(value).hostname.toLowerCase();
+    reqUrl = new URL(req.url);
+  } catch {
+    return null;
+  }
+
+  const forwardedProto = req.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase();
+  const protocol =
+    forwardedProto === "http" || forwardedProto === "https"
+      ? `${forwardedProto}:`
+      : reqUrl.protocol;
+  const host = req.headers.get("host")?.trim().toLowerCase() || reqUrl.host.toLowerCase();
+  if (!host) return null;
+
+  try {
+    return new URL(`${protocol}//${host}`).origin.toLowerCase();
   } catch {
     return null;
   }
 }
 
-function requestHostname(req: Request): string {
-  const host = req.headers.get("host")?.split(":")[0]?.trim().toLowerCase();
-  if (host) return host;
-  try {
-    return new URL(req.url).hostname.toLowerCase();
-  } catch {
-    return "";
-  }
-}
-
 function originMatchesRequest(origin: string, req: Request): boolean {
-  const originHost = hostnameOf(origin);
-  const host = requestHostname(req);
-  if (!originHost || !host) return false;
-  return originHost === host;
+  let originUrl: URL;
+  try {
+    originUrl = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (originUrl.protocol !== "http:" && originUrl.protocol !== "https:") {
+    return false;
+  }
+  if (
+    originUrl.pathname !== "/" ||
+    originUrl.search !== "" ||
+    originUrl.hash !== "" ||
+    originUrl.username !== "" ||
+    originUrl.password !== ""
+  ) {
+    return false;
+  }
+  const expected = expectedRequestOrigin(req);
+  if (!expected) return false;
+  return originUrl.origin.toLowerCase() === expected;
 }
 
 /**

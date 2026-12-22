@@ -1,16 +1,23 @@
 import { NextResponse } from "next/server";
 import { NO_STORE_CACHE_CONTROL } from "@/lib/html-cache-control";
 import { fetchOpenQuestionsTopic } from "@/lib/warehouse";
+import {
+  warehouseRequestContextFromHeaders,
+  withWarehouseRequestContext,
+} from "@/lib/warehouse-request-context";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
   try {
-    const data = await fetchOpenQuestionsTopic(slug);
+    const data = await withWarehouseRequestContext(
+      warehouseRequestContextFromHeaders(req.headers, "api_open_questions_slug"),
+      () => fetchOpenQuestionsTopic(slug),
+    );
     if (!data) {
       return NextResponse.json(
         { error: "Open questions not found for topic" },

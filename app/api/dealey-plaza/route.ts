@@ -1,11 +1,18 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { fetchDealeyPlazaWitnesses } from "@/lib/warehouse";
+import {
+  warehouseRequestContextForDirectRoute,
+  withWarehouseRequestContext,
+} from "@/lib/warehouse-request-context";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const data = await fetchDealeyPlazaWitnesses();
+    const data = await withWarehouseRequestContext(
+      warehouseRequestContextForDirectRoute(req.headers, "api_dealey_plaza"),
+      () => fetchDealeyPlazaWitnesses(),
+    );
     return NextResponse.json(data, {
       headers: {
         "cache-control": "public, s-maxage=3600, stale-while-revalidate=86400",
