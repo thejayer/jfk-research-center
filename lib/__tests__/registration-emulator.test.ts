@@ -37,7 +37,7 @@ beforeAll(() => {
   vi.stubEnv("JFK_LOGIN_GATE_ENABLED", "true");
   vi.stubEnv("JFK_FIREBASE_WEB_API_KEY", "demo-only");
   vi.stubEnv("SITE_URL", origin);
-  vi.stubGlobal("fetch", (input: string, init?: RequestInit) => {
+  vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
     const url = new URL(input);
     if (cloud && url.origin === "https://storage.googleapis.com") {
       // Use run-specific objects under the short-lived usage prefix only.
@@ -123,7 +123,14 @@ it.runIf(enabled).each(["personal@example.com", "archive-helper@agentmail.to"])(
       if (cloud) {
         expect(digest).toBe(expectedDigest);
         const real = await vi.importActual<typeof import("../archive-storage")>("../archive-storage");
-        vi.mocked(archiveStorage).mockClear().mockReturnValue(real.archiveStorage(bucket));
+        const adapter = real.archiveStorage(bucket);
+        vi.mocked(archiveStorage).mockClear().mockReturnValue({
+          async read(name, limit) {
+            try { return await adapter.read(name, limit); }
+            catch (e) { console.error("Storage read failed", e instanceof Error ? e.name : "unknown"); throw e; }
+          },
+          replace: adapter.replace,
+        });
       } else vi.mocked(archiveStorage).mockClear().mockReturnValue(store);
       function download(cookie?: string, site = "same-origin") {
         const request = new NextRequest(origin + "/api/auth/archive", {

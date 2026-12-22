@@ -21,6 +21,7 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - run: node_modules/.bin/tsc --noEmit
       - name: Prepare local Python dependencies
         run: |
           python3 -m venv /tmp/offline-env
