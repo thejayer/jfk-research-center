@@ -39,10 +39,10 @@ SSR JA4s, or the HTTP/3 `q13d0312h3_` prefix.
 | Enforce-on-key | `TLS_JA4_FINGERPRINT` |
 | Exceed | deny(429) |
 
-The **only** matcher change in this sync is the path regex:
+The **only** matcher change in the **8:42 AM CT Dec 22 2026** sync (`2026-12-22T14:42:36Z`) is the path regex (adding graph, topics, open-questions, tensions, and compare HTML+API routes):
 
 ```
-^/api/search|^/api/document|^/api/evidence|^/api/entity|^/search|^/document|^/evidence|^/entity|^/entities|^/topic|^/topics|^/timeline
+^/api/search|^/api/document|^/api/evidence|^/api/entity|^/api/graph|^/api/topics|^/api/open-questions|^/api/compare|^/search|^/document|^/evidence|^/entity|^/entities|^/topic|^/topics|^/timeline|^/graph|^/open-questions|^/tensions|^/compare
 ```
 
 The two Cloud Run SSR JA4 exclusions are unchanged:
@@ -53,7 +53,7 @@ The two Cloud Run SSR JA4 exclusions are unchanged:
 Expression as recorded for this sync:
 
 ```
-request.path.matches('^/api/search|^/api/document|^/api/evidence|^/api/entity|^/search|^/document|^/evidence|^/entity|^/entities|^/topic|^/topics|^/timeline') && origin.tls_ja4_fingerprint != 't13d5912h1_a33745022dd6_dbd39dd1d406' && origin.tls_ja4_fingerprint != 't13d5911h1_a33745022dd6_1f22a2ca17c4'
+request.path.matches('^/api/search|^/api/document|^/api/evidence|^/api/entity|^/api/graph|^/api/topics|^/api/open-questions|^/api/compare|^/search|^/document|^/evidence|^/entity|^/entities|^/topic|^/topics|^/timeline|^/graph|^/open-questions|^/tensions|^/compare') && origin.tls_ja4_fingerprint != 't13d5912h1_a33745022dd6_dbd39dd1d406' && origin.tls_ja4_fingerprint != 't13d5911h1_a33745022dd6_1f22a2ca17c4'
 ```
 
 ## Scripts
