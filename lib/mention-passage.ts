@@ -32,7 +32,7 @@ export function mentionForDocument(
   };
   if (!passage || passage.document_id !== documentId || !tokens.length) return fallback;
   const text = passage.chunk_text;
-  const hits = Array.from(text.matchAll(/[a-z0-9]{3,}/gi))
+  const hits = Array.from(text.matchAll(/[a-z0-9]{3,}|\b(?:ce|cd|wc|dp)\b/gi))
     .filter(([word]) => tokens.includes(word.toLowerCase()));
   if (!hits.length || new Set(hits.map(([word]) => word.toLowerCase())).size !== tokens.length) {
     return fallback;

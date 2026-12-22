@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { buildSearchUrl, type ParsedSearch } from "@/lib/search";
+import {
+  buildPaginationItems,
+  buildSearchUrl,
+  type ParsedSearch,
+} from "@/lib/search";
 import { formatNumber } from "@/lib/format";
 
 export function PaginationControls({
@@ -31,6 +35,7 @@ export function PaginationControls({
     clampedPage < totalPages
       ? buildSearchUrl(q, mode, filters, clampedPage + 1)
       : null;
+  const pageItems = buildPaginationItems(clampedPage, totalPages);
 
   return (
     <nav
@@ -54,12 +59,70 @@ export function PaginationControls({
         {formatNumber(total)} &middot; page {formatNumber(clampedPage)} of{" "}
         {formatNumber(totalPages)}
       </div>
-      <div style={{ display: "flex", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
         <PageButton
           href={prevHref}
           label="← Previous"
           ariaLabel="Go to previous page"
         />
+        {pageItems.map((item, idx) =>
+          item === "ellipsis" ? (
+            <span
+              key={`ellipsis-${idx}`}
+              aria-hidden="true"
+              className="muted"
+              style={{ padding: "0 4px", fontSize: "0.85rem" }}
+            >
+              &hellip;
+            </span>
+          ) : item === clampedPage ? (
+            <span
+              key={item}
+              aria-current="page"
+              className="num"
+              style={{
+                minWidth: 32,
+                minHeight: 32,
+                padding: "0 10px",
+                borderRadius: 999,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "0.85rem",
+                fontWeight: 600,
+                border: "1px solid var(--accent)",
+                background: "var(--accent-soft)",
+                color: "var(--accent)",
+              }}
+            >
+              {formatNumber(item)}
+            </span>
+          ) : (
+            <Link
+              key={item}
+              prefetch={false}
+              href={buildSearchUrl(q, mode, filters, item)}
+              aria-label={`Go to page ${formatNumber(item)}`}
+              className="num"
+              style={{
+                minWidth: 32,
+                minHeight: 32,
+                padding: "0 10px",
+                borderRadius: 999,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "0.85rem",
+                border: "1px solid var(--border-strong)",
+                color: "var(--text)",
+                background: "var(--surface)",
+                textDecoration: "none",
+              }}
+            >
+              {formatNumber(item)}
+            </Link>
+          ),
+        )}
         <PageButton
           href={nextHref}
           label="Next →"
@@ -80,11 +143,14 @@ function PageButton({
   ariaLabel: string;
 }) {
   const base = {
-    padding: "8px 14px",
+    minHeight: 32,
+    padding: "6px 14px",
     borderRadius: 999,
     fontSize: "0.85rem",
     border: "1px solid var(--border-strong)",
     textDecoration: "none" as const,
+    display: "inline-flex",
+    alignItems: "center",
   };
   if (!href) {
     return (

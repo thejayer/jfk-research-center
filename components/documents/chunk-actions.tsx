@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MutableRefObject,
+} from "react";
 import { formatCitation, type CitationFormats, type CitationInput } from "@/lib/citations";
 import { documentReaderHref } from "@/lib/document-reader";
 import { useClickOutside } from "@/lib/use-click-outside";
@@ -11,6 +19,7 @@ const STYLES: Array<{ key: Style; label: string }> = [
   { key: "bluebook", label: "Bluebook" },
   { key: "chicago", label: "Chicago" },
   { key: "apa", label: "APA" },
+  { key: "bibtex", label: "BibTeX" },
 ];
 
 // Archive identifiers and document route IDs can differ.
@@ -18,26 +27,38 @@ export function ChunkActions({
   naid,
   documentId = naid,
   chunkOrder,
+  pageLabel,
   citationInput,
 }: {
   naid: string;
   documentId?: string;
   chunkOrder: number;
-  /** Document metadata; chunkOrder is overridden inside this component. */
-  citationInput: Omit<CitationInput, "chunkOrder" | "siteUrl">;
+  pageLabel?: string | null;
+  /** Document metadata; chunkOrder and pageLabel are overridden inside this component. */
+  citationInput: Omit<CitationInput, "chunkOrder" | "pageLabel" | "siteUrl">;
 }) {
   const [open, setOpen] = useState(false);
   const [style, setStyle] = useState<Style>("chicago");
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [copiedCite, setCopiedCite] = useState(false);
+  const [linkStatus, setLinkStatus] = useState("");
+  const [citeStatus, setCiteStatus] = useState("");
   const [manual, setManual] = useState("");
   const wrapperRef = useRef<HTMLSpanElement>(null);
+  const linkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const citeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastStatusRef = useRef("");
+  const tabRefs = useRef<Partial<Record<Style, HTMLButtonElement | null>>>({});
+  const idBase = useId();
 
   useClickOutside(wrapperRef, open, () => setOpen(false));
 
+  useEffect(() => () => {
+    if (linkTimerRef.current) clearTimeout(linkTimerRef.current);
+    if (citeTimerRef.current) clearTimeout(citeTimerRef.current);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent | globalThis.KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
     document.addEventListener("keydown", onKey);
@@ -50,9 +71,23 @@ export function ChunkActions({
     return formatCitation({
       ...citationInput,
       chunkOrder,
+      pageLabel,
       siteUrl: `${origin}/document/${encodeURIComponent(documentId)}`,
     });
-  }, [citationInput, chunkOrder, documentId]);
+  }, [citationInput, chunkOrder, pageLabel, documentId]);
+
+  const announce = (
+    setter: (value: string) => void,
+    timerRef: MutableRefObject<ReturnType<typeof setTimeout> | null>,
+    message: string,
+  ) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    const next = message === lastStatusRef.current ? `${message}\u00A0` : message;
+    lastStatusRef.current = next;
+    setter("");
+    requestAnimationFrame(() => setter(next));
+    timerRef.current = setTimeout(() => setter(""), 2000);
+  };
 
   const onCopyLink = async () => {
     const href =
@@ -62,10 +97,10 @@ export function ChunkActions({
     try {
       setManual("");
       await navigator.clipboard.writeText(href);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 1400);
+      announce(setLinkStatus, linkTimerRef, "Copied");
     } catch {
       setManual(href);
+      announce(setLinkStatus, linkTimerRef, "Copy failed");
     }
   };
 
@@ -73,12 +108,29 @@ export function ChunkActions({
     try {
       setManual("");
       await navigator.clipboard.writeText(citations[style]);
-      setCopiedCite(true);
-      setTimeout(() => setCopiedCite(false), 1400);
+      announce(setCiteStatus, citeTimerRef, "Copied");
     } catch {
       setManual(citations[style]);
+      announce(setCiteStatus, citeTimerRef, "Copy failed");
     }
   };
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex = -1;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % STYLES.length;
+    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + STYLES.length) % STYLES.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = STYLES.length - 1;
+    if (nextIndex === -1) return;
+    event.preventDefault();
+    const nextStyle = STYLES[nextIndex]!.key;
+    setManual("");
+    setCiteStatus("");
+    setStyle(nextStyle);
+    tabRefs.current[nextStyle]?.focus();
+  };
+
+  const activeTabId = `${idBase}-tab-${style}`;
 
   return (
     <span ref={wrapperRef} className="chunk-actions" style={{ opacity: 1, flexWrap: "wrap", maxWidth: "100%" }}>
@@ -86,11 +138,22 @@ export function ChunkActions({
         type="button"
         className="chunk-action-btn"
         aria-label={`Copy link to chunk ${chunkOrder}`}
-        title={copiedLink ? "Link copied" : "Copy link to this chunk"}
+        title="Copy link to this chunk"
         onClick={onCopyLink}
+        style={{ minWidth: 24, minHeight: 24 }}
       >
-        {copiedLink ? "Copied" : "Copy link"}
+        Copy link
       </button>
+      <span
+        role="status"
+        style={{
+          fontSize: "0.72rem",
+          color: linkStatus.trim() === "Copy failed" ? "var(--accent)" : "var(--text-muted)",
+          opacity: linkStatus ? 1 : 0,
+        }}
+      >
+        {linkStatus}
+      </span>
       <button
         type="button"
         className="chunk-action-btn"
@@ -98,6 +161,7 @@ export function ChunkActions({
         aria-expanded={open}
         title="Cite this chunk"
         onClick={() => { setManual(""); setOpen((v) => !v); }}
+        style={{ minWidth: 24, minHeight: 24 }}
       >
         Cite
       </button>
@@ -117,26 +181,39 @@ export function ChunkActions({
           <span
             role="tablist"
             aria-label="Citation style"
-            style={{ display: "flex", gap: 4, marginBottom: 8 }}
+            style={{
+              display: "flex",
+              gap: 4,
+              marginBottom: 8,
+              overflowX: "auto",
+              borderBottom: "1px solid var(--border)",
+            }}
           >
-            {STYLES.map((s) => {
+            {STYLES.map((s, index) => {
               const active = s.key === style;
               return (
                 <button
                   key={s.key}
+                  ref={(el) => {
+                    tabRefs.current[s.key] = el;
+                  }}
+                  id={`${idBase}-tab-${s.key}`}
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => { setManual(""); setCopiedCite(false); setStyle(s.key); }}
+                  tabIndex={active ? 0 : -1}
+                  onClick={() => { setManual(""); setCiteStatus(""); setStyle(s.key); }}
+                  onKeyDown={(event) => onTabKeyDown(event, index)}
                   style={{
-                    padding: "3px 8px",
-                    borderRadius: 999,
+                    flex: "none",
+                    padding: "4px 8px 6px",
+                    minHeight: 26,
                     fontSize: "0.72rem",
-                    border: "1px solid",
-                    borderColor: active
-                      ? "var(--border-strong)"
-                      : "transparent",
-                    background: active ? "var(--bg)" : "transparent",
+                    border: "none",
+                    borderBottom: active
+                      ? "2px solid var(--accent)"
+                      : "2px solid transparent",
+                    background: "transparent",
                     color: active ? "var(--text)" : "var(--text-muted)",
                     cursor: "pointer",
                   }}
@@ -147,32 +224,69 @@ export function ChunkActions({
             })}
           </span>
           <span
-            style={{
-              display: "block",
-              fontFamily: "var(--font-serif)",
-              fontSize: "0.85rem",
-              lineHeight: 1.5,
-              color: "var(--text)",
-              marginBottom: 8,
-            }}
+            role="tabpanel"
+            aria-labelledby={activeTabId}
+            tabIndex={style === "bibtex" ? 0 : undefined}
+            style={{ display: "block", marginBottom: 8 }}
           >
-            {citations[style]}
+            {style === "bibtex" ? (
+              <pre
+                style={{
+                  fontFamily: "var(--font-mono, monospace)",
+                  fontSize: "0.75rem",
+                  lineHeight: 1.45,
+                  color: "var(--text)",
+                  margin: 0,
+                  whiteSpace: "pre-wrap",
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {citations[style]}
+              </pre>
+            ) : (
+              <span
+                style={{
+                  display: "block",
+                  fontFamily: "var(--font-serif)",
+                  fontSize: "0.85rem",
+                  lineHeight: 1.5,
+                  color: "var(--text)",
+                }}
+              >
+                {citations[style]}
+              </span>
+            )}
           </span>
-          <button
-            type="button"
-            onClick={onCopyCite}
-            style={{
-              padding: "3px 10px",
-              fontSize: "0.72rem",
-              border: "1px solid var(--border)",
-              borderRadius: 6,
-              background: "var(--bg)",
-              color: "var(--text)",
-              cursor: "pointer",
-            }}
-          >
-            {copiedCite ? "Copied ✓" : "Copy"}
-          </button>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <button
+              type="button"
+              onClick={onCopyCite}
+              aria-label={`Copy ${STYLES.find((s) => s.key === style)?.label ?? style} citation for chunk ${chunkOrder}`}
+              style={{
+                minWidth: 24,
+                minHeight: 26,
+                padding: "3px 10px",
+                fontSize: "0.72rem",
+                border: "1px solid var(--border)",
+                borderRadius: 6,
+                background: "var(--bg)",
+                color: "var(--text)",
+                cursor: "pointer",
+              }}
+            >
+              Copy
+            </button>
+            <span
+              role="status"
+              style={{
+                fontSize: "0.72rem",
+                color: citeStatus.trim() === "Copy failed" ? "var(--accent)" : "var(--text-muted)",
+                opacity: citeStatus ? 1 : 0,
+              }}
+            >
+              {citeStatus}
+            </span>
+          </span>
         </span>
       )}
     </span>

@@ -84,4 +84,38 @@ describe("formatCitation", () => {
     );
     expect(out.bluebook).not.toContain("//#chunk-");
   });
+
+  it("prefers archival pageLabel with chunk fallback when formatting passage citations", () => {
+    const out = formatCitation({
+      ...baseDoc,
+      chunkOrder: 7,
+      pageLabel: "p. 42",
+      siteUrl: "https://example.com/document/1234567",
+    });
+    expect(out.bluebook).toContain("at p. 42 (chunk 7)");
+    expect(out.chicago).toContain("p. 42 (chunk 7)");
+    expect(out.apa).toContain("p. 42, chunk 7");
+    expect(out.bibtex).toContain("note = {p. 42 (chunk 7)}");
+  });
+
+  it("generates escaped BibTeX entries for NAID, RIF, and Report ID records", () => {
+    const out = formatCitation({
+      ...baseDoc,
+      title: "Memo #1 & Cost $100 (50% _draft_)",
+    });
+    expect(out.bibtex).toContain("@misc{jfk_1234567_1963,");
+    expect(out.bibtex).toContain("title = {Memo \\#1 \\& Cost \\$100 (50\\% \\_draft\\_)}");
+    expect(out.bibtex).toContain("url = {https://catalog.archives.gov/id/1234567}");
+    expect(out.bibtex).not.toContain("note =");
+
+    const report = formatCitation({
+      title: "Church Report",
+      naid: "ps-church-book-v",
+      agency: "Senate",
+      sourceUrl: "https://example.org/report.pdf",
+    });
+    expect(report.bibtex).toContain("@techreport{jfk_ps-church-book-v_nd,");
+    expect(report.bibtex).toContain("institution = {Senate}");
+    expect(report.bibtex).not.toMatch(/NAID|National Archives/);
+  });
 });

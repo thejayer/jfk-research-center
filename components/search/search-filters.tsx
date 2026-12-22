@@ -8,7 +8,7 @@ import type { SearchMode } from "@/lib/search";
 import { YearRangeFacet } from "./year-range-facet";
 import styles from "./search-workspace.module.css";
 
-type FilterKey = "agency" | "entity" | "topic" | "confidence";
+type FilterKey = "agency" | "entity" | "topic" | "releaseSet" | "documentType" | "confidence";
 type GroupKey = FilterKey | "eventDate";
 
 export function SearchFilters({
@@ -26,6 +26,8 @@ export function SearchFilters({
     eventDate: true,
     entity: false,
     topic: false,
+    releaseSet: (params?.getAll("releaseSet").length ?? 0) > 0,
+    documentType: (params?.getAll("documentType").length ?? 0) > 0,
     confidence: false,
   });
 
@@ -194,6 +196,20 @@ const FILTER_GROUPS: Group[] = [
     fromFilters: (f) => f.topics,
     renderValue: (v, f) => f.topicLabels[v] ?? v,
     countFor: (v, f) => f.topicCounts[v],
+  },
+  {
+    key: "releaseSet",
+    label: "Release set",
+    fromFilters: (f) => f.releaseSets,
+    renderValue: (v, f) => f.releaseSetLabels[v] ?? v,
+    countFor: (v, f) => f.releaseSetCounts[v],
+  },
+  {
+    key: "documentType",
+    label: "Document type",
+    fromFilters: (f) => f.documentTypes,
+    renderValue: (v, f) => f.documentTypeLabels[v] ?? v,
+    countFor: (v, f) => f.documentTypeCounts[v],
   },
   {
     key: "confidence",

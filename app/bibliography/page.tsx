@@ -5,6 +5,7 @@ import type { CitationEntry, CitationType } from "@/lib/api-types";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { CopyCitationButton } from "@/components/bibliography/copy-citation-button";
 import { formatNumber } from "@/lib/format";
 import { normalizeHttpUrl } from "@/lib/safe-url";
 import { publicPageMetadata } from "@/lib/seo";
@@ -527,9 +528,9 @@ function CitationCard({
             lineHeight: 1.5,
           }}
         >
-          <CitationFormat label="Bluebook">{citation.bluebook}</CitationFormat>
-          <CitationFormat label="Chicago">{citation.chicago}</CitationFormat>
-          <CitationFormat label="APA">{citation.apa}</CitationFormat>
+          <CitationFormat label="Bluebook" title={citation.title}>{citation.bluebook}</CitationFormat>
+          <CitationFormat label="Chicago" title={citation.title}>{citation.chicago}</CitationFormat>
+          <CitationFormat label="APA" title={citation.title}>{citation.apa}</CitationFormat>
         </dl>
       </div>
     </li>
@@ -538,9 +539,11 @@ function CitationCard({
 
 function CitationFormat({
   label,
+  title,
   children,
 }: {
   label: string;
+  title: string;
   children: string;
 }) {
   return (
@@ -555,7 +558,23 @@ function CitationFormat({
       >
         {label}
       </dt>
-      <dd style={{ margin: 0, color: "var(--text)" }}>{children}</dd>
+      <dd
+        style={{
+          margin: 0,
+          color: "var(--text)",
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: 10,
+          flexWrap: "wrap",
+        }}
+      >
+        <span style={{ flex: "1 1 220px", minWidth: 0 }}>{children}</span>
+        <CopyCitationButton
+          text={children}
+          ariaLabel={`Copy ${label} citation for ${title}`}
+        />
+      </dd>
     </>
   );
 }

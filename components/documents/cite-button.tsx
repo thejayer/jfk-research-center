@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { CitationFormats } from "@/lib/citations";
 
 type Style = keyof CitationFormats;
@@ -9,24 +9,57 @@ const STYLES: Array<{ key: Style; label: string }> = [
   { key: "bluebook", label: "Bluebook" },
   { key: "chicago", label: "Chicago" },
   { key: "apa", label: "APA" },
+  { key: "bibtex", label: "BibTeX" },
 ];
 
 export function CiteButton({ citations }: { citations: CitationFormats }) {
   const [open, setOpen] = useState(false);
   const [style, setStyle] = useState<Style>("chicago");
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
+  const lastStatusRef = useRef("");
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tabRefs = useRef<Partial<Record<Style, HTMLButtonElement | null>>>({});
+  const idBase = useId();
+
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+  }, []);
 
   const current = citations[style];
+  const activeTabId = `${idBase}-tab-${style}`;
+  const panelId = `${idBase}-panel`;
+
+  const announce = (message: string) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    const next = message === lastStatusRef.current ? `${message}\u00A0` : message;
+    lastStatusRef.current = next;
+    setCopyStatus("");
+    requestAnimationFrame(() => setCopyStatus(next));
+    timerRef.current = setTimeout(() => {
+      setCopyStatus("");
+    }, 2000);
+  };
 
   const onCopy = async () => {
     try {
       await navigator.clipboard.writeText(current);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1400);
+      announce("Copied");
     } catch {
-      // Clipboard API unavailable (older browsers, insecure contexts); fall
-      // through silently. Users can still select the text manually.
+      announce("Copy failed");
     }
+  };
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex = -1;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % STYLES.length;
+    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + STYLES.length) % STYLES.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = STYLES.length - 1;
+    if (nextIndex === -1) return;
+    event.preventDefault();
+    const nextStyle = STYLES[nextIndex]!.key;
+    setStyle(nextStyle);
+    tabRefs.current[nextStyle]?.focus();
   };
 
   return (
@@ -69,26 +102,39 @@ export function CiteButton({ citations }: { citations: CitationFormats }) {
           <div
             role="tablist"
             aria-label="Citation style"
-            style={{ display: "flex", gap: 4, marginBottom: 12 }}
+            style={{
+              display: "flex",
+              gap: 6,
+              marginBottom: 12,
+              overflowX: "auto",
+              borderBottom: "1px solid var(--border)",
+            }}
           >
-            {STYLES.map((s) => {
+            {STYLES.map((s, index) => {
               const active = s.key === style;
               return (
                 <button
                   key={s.key}
+                  ref={(el) => {
+                    tabRefs.current[s.key] = el;
+                  }}
+                  id={`${idBase}-tab-${s.key}`}
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  tabIndex={active ? 0 : -1}
                   onClick={() => setStyle(s.key)}
+                  onKeyDown={(event) => onTabKeyDown(event, index)}
                   style={{
-                    padding: "4px 10px",
-                    borderRadius: 999,
+                    flex: "none",
+                    padding: "6px 10px 8px",
+                    minHeight: 32,
                     fontSize: "0.8rem",
-                    border: "1px solid",
-                    borderColor: active
-                      ? "var(--border-strong)"
-                      : "transparent",
-                    background: active ? "var(--bg)" : "transparent",
+                    border: "none",
+                    borderBottom: active
+                      ? "2px solid var(--accent)"
+                      : "2px solid transparent",
+                    background: "transparent",
                     color: active ? "var(--text)" : "var(--text-muted)",
                     cursor: "pointer",
                   }}
@@ -98,33 +144,73 @@ export function CiteButton({ citations }: { citations: CitationFormats }) {
               );
             })}
           </div>
-          <p
-            style={{
-              fontFamily: "var(--font-serif)",
-              fontSize: "0.95rem",
-              lineHeight: 1.55,
-              color: "var(--text)",
-              margin: 0,
-              marginBottom: 12,
-            }}
+          <div
+            id={panelId}
+            role="tabpanel"
+            aria-labelledby={activeTabId}
+            tabIndex={style === "bibtex" ? 0 : undefined}
           >
-            {current}
-          </p>
-          <button
-            type="button"
-            onClick={onCopy}
-            style={{
-              padding: "5px 12px",
-              fontSize: "0.8rem",
-              border: "1px solid var(--border)",
-              borderRadius: 6,
-              background: "var(--bg)",
-              color: "var(--text)",
-              cursor: "pointer",
-            }}
-          >
-            {copied ? "Copied ✓" : "Copy"}
-          </button>
+            {style === "bibtex" ? (
+              <pre
+                style={{
+                  fontFamily: "var(--font-mono, monospace)",
+                  fontSize: "0.78rem",
+                  lineHeight: 1.5,
+                  color: "var(--text)",
+                  margin: 0,
+                  marginBottom: 12,
+                  whiteSpace: "pre-wrap",
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {current}
+              </pre>
+            ) : (
+              <p
+                style={{
+                  fontFamily: "var(--font-serif)",
+                  fontSize: "0.95rem",
+                  lineHeight: 1.55,
+                  color: "var(--text)",
+                  margin: 0,
+                  marginBottom: 12,
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {current}
+              </p>
+            )}
+          </div>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <button
+              type="button"
+              onClick={onCopy}
+              aria-label={`Copy ${STYLES.find((s) => s.key === style)?.label ?? style} citation`}
+              style={{
+                minWidth: 24,
+                minHeight: 28,
+                padding: "4px 12px",
+                fontSize: "0.8rem",
+                border: "1px solid var(--border)",
+                borderRadius: 6,
+                background: "var(--bg)",
+                color: "var(--text)",
+                cursor: "pointer",
+              }}
+            >
+              Copy
+            </button>
+            <span
+              role="status"
+              style={{
+                fontSize: "0.78rem",
+                color: copyStatus.trim() === "Copy failed" ? "var(--accent)" : "var(--text-muted)",
+                opacity: copyStatus ? 1 : 0,
+              }}
+            >
+              {copyStatus}
+            </span>
+          </span>
         </div>
       )}
     </div>

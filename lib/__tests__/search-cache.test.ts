@@ -35,6 +35,14 @@ describe("search cache", () => {
     expect(searchCacheKey({ query: "oswald", mode: "document" })).toBe(
       searchCacheKey({ query: "OSWALD", mode: "document", route: "default" }),
     );
+    expect(
+      new Set([
+        searchCacheKey({ query: "oswald", mode: "document" }),
+        searchCacheKey({ query: "oswald", mode: "document", filters: { sort: "oldest" } }),
+        searchCacheKey({ query: "oswald", mode: "document", filters: { releaseSets: ["2025"] } }),
+        searchCacheKey({ query: "oswald", mode: "document", filters: { documentTypes: ["memorandum"] } }),
+      ]).size,
+    ).toBe(4);
   });
 
   it("coalesces concurrent loads and reuses the result within the ttl", async () => {

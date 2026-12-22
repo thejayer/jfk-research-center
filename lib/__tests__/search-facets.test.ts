@@ -42,6 +42,14 @@ describe("search facet count contract", () => {
       ...filters,
       topics: [],
     });
+    expect(withoutFacetGroup({ ...filters, releaseSets: ["2025"] }, "releaseSet")).toEqual({
+      ...filters,
+      releaseSets: [],
+    });
+    expect(withoutFacetGroup({ ...filters, documentTypes: ["memorandum"] }, "documentType")).toEqual({
+      ...filters,
+      documentTypes: [],
+    });
     expect(withoutFacetGroup(filters, "confidence")).toEqual({
       ...filters,
       confidence: [],
@@ -58,13 +66,13 @@ describe("search facet count contract", () => {
 
   it("uses one stable inclusive event-date range", () => {
     const years = denseSearchFacetYears();
-    expect(years[0]).toBe("1950");
-    expect(years.at(-1)).toBe("2005");
-    expect(years).toHaveLength(56);
+    expect(years[0]).toBe("1935");
+    expect(years.at(-1)).toBe("2026");
+    expect(years).toHaveLength(92);
   });
 
-  it("uses confidence only for document-mode facet context", () => {
-    const filters = { agencies: ["CIA"], confidence: ["high" as const] };
+  it("uses confidence and sort only for document-mode facet context", () => {
+    const filters = { agencies: ["CIA"], sort: "oldest" as const, confidence: ["high" as const] };
 
     expect(searchFiltersForMode("document", filters).confidence).toEqual([
       "high",

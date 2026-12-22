@@ -17,6 +17,7 @@ import {
 import { formatNumber } from "@/lib/format";
 import layout from "@/components/ui/two-column.module.css";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
+import { ReportErrorLink } from "@/components/corrections/report-error-link";
 import { notFoundMetadata, publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -208,6 +209,9 @@ export default async function OpenQuestionsTopicPage({
               ? `${resolvedCount} thread${resolvedCount === 1 ? " is" : "s are"} marked resolved.`
               : "No threads are marked fully resolved in this topic yet."}
           </p>
+          <div style={{ paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+            <ReportErrorLink surface="open_questions_thread" targetId={data.slug} />
+          </div>
         </aside>
       </header>
 

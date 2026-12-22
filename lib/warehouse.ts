@@ -88,6 +88,7 @@ import {
   displayDocumentTitle,
   documentDisplayFields,
   documentReaderHref,
+  normalizeWithholdingStatus,
 } from "./document-reader";
 import { formatDate } from "./format";
 import { buildMediaIndexResponse } from "./media-assets";
@@ -130,7 +131,17 @@ import {
 } from "./document-cache";
 import { searchCacheKey, withSearchCache } from "./search-cache";
 import { normalizeTitleQuery, searchRoute } from "./search-title-query";
-import { ocrLookupTokens, ocrTokenParams } from "./search-tokens";
+import {
+  ocrLookupTokens,
+  ocrTokenParams,
+  passageMatchTokens,
+} from "./search-tokens";
+import {
+  DOCUMENT_TYPE_LABELS,
+  formatReleaseSetLabel,
+  normalizeDocumentType,
+  normalizedDocumentTypeSql,
+} from "./search-document-types";
 import { warehouseJobLabels } from "./warehouse-request-context";
 import {
   denseSearchFacetYears,
@@ -173,10 +184,9 @@ import {
 } from "./document-read-hydrate";
 import { cleanSqlDateExpr, normalizeArchivalDate } from "./archival-date";
 import {
-  buildCorpusAgencyFacetSql,
   buildCorpusEntityFacetSql,
+  buildCorpusRecordFacetsSql,
   buildCorpusTopicFacetSql,
-  buildCorpusYearFacetSql,
   buildDocumentEntityFallbackSql,
   buildDocumentEntityMapSql,
   buildDocumentOcrPageMetaIndexSql,
@@ -506,6 +516,7 @@ function rowToCard(r: RecordRow, snippet?: string | null): DocumentCard {
     date,
     dateLabel: formatDate(date),
     documentType: r.document_type,
+    releaseSet: r.release_set,
     hasOcr: !!r.has_ocr,
   };
 }
@@ -537,6 +548,13 @@ function rowToDetail(
     digitalObjectUrl: normalizeSourceUrl(r.digital_object_url),
     thumbnailUrl: r.thumbnail_url,
     pageCount: r.num_pages ?? r.pages_released ?? null,
+    pagesReleased:
+      typeof r.pages_released === "number" &&
+      Number.isFinite(r.pages_released) &&
+      r.pages_released >= 0
+        ? r.pages_released
+        : null,
+    withholdingStatus: normalizeWithholdingStatus(r.withholding_status),
     chunkCount: ocr?.chunkCount ?? 0,
     ocrExcerpt: ocr?.firstChunk ?? null,
     ocrPages: ocr?.ocrPages,
@@ -2326,8 +2344,10 @@ type WarehouseSearchInput = {
 export async function fetchSearch(
   input: WarehouseSearchInput,
 ): Promise<SearchResponse> {
+  const effectiveSort = input.filters?.sort ?? input.filters?.phrase?.sort ?? "relevance";
+  const route = effectiveSort === "relevance" ? searchRoute(input) : "default";
   return withSearchCache(
-    searchCacheKey({ ...input, route: searchRoute(input) }),
+    searchCacheKey({ ...input, route }),
     () => fetchSearchUncached(input),
   );
 }
@@ -2371,6 +2391,7 @@ async function fetchSearchUncached({
     });
   }
   const phrase = filters.phrase;
+  const effectiveSort = filters.sort ?? phrase?.sort ?? "relevance";
   const archiveId = !phrase ? normalizeArchiveIdentifierQuery(qNorm) : null;
   if (archiveId) {
     const identifierResult = await fetchIdentifierSearch({
@@ -2381,7 +2402,11 @@ async function fetchSearchUncached({
       offset,
     });
     if (identifierResult.total > 0) return identifierResult;
-  } else if (!phrase && searchRoute({ query: qNorm, mode }) === "title") {
+  } else if (
+    !phrase &&
+    effectiveSort === "relevance" &&
+    searchRoute({ query: qNorm, mode }) === "title"
+  ) {
     // Title-shaped queries are mostly crawlers copying exact titles, so a miss
     // stays on this path.
     return fetchTitleSearch({ query: qNorm, filters, limit, offset });
@@ -2401,6 +2426,14 @@ async function fetchSearchUncached({
   if (filters.agencies?.length) {
     where.push("agency IN UNNEST(@agencies)");
     params.agencies = filters.agencies;
+  }
+  if (filters.releaseSets?.length) {
+    where.push("release_set IN UNNEST(@releaseSets)");
+    params.releaseSets = filters.releaseSets;
+  }
+  if (filters.documentTypes?.length) {
+    where.push(`${normalizedDocumentTypeSql("document_type")} IN UNNEST(@documentTypes)`);
+    params.documentTypes = filters.documentTypes;
   }
   if (typeof filters.yearFrom === "number") {
     where.push(`EXTRACT(YEAR FROM ${cleanSqlDateExpr("start_date")}) >= @yearFrom`);
@@ -2441,6 +2474,7 @@ async function fetchSearchUncached({
         Number(limit),
         Number(offset),
         phrase,
+        effectiveSort,
       ),
       params,
     ),
@@ -2518,6 +2552,14 @@ async function fetchMentionSearch({
     mentionWhere.push("r.agency IN UNNEST(@agencies)");
     params.agencies = filters.agencies;
   }
+  if (filters.releaseSets?.length) {
+    mentionWhere.push("r.release_set IN UNNEST(@releaseSets)");
+    params.releaseSets = filters.releaseSets;
+  }
+  if (filters.documentTypes?.length) {
+    mentionWhere.push(`${normalizedDocumentTypeSql("r.document_type")} IN UNNEST(@documentTypes)`);
+    params.documentTypes = filters.documentTypes;
+  }
   if (typeof filters.yearFrom === "number") {
     mentionWhere.push(`EXTRACT(YEAR FROM ${cleanSqlDateExpr("r.start_date")}) >= @yearFrom`);
     params.yearFrom = filters.yearFrom;
@@ -2555,7 +2597,7 @@ async function fetchMentionSearch({
     (offset > 0
       ? await fetchMentionTotal(mentionWhereSql, ocrHitIds, params)
       : 0);
-  const tokens = ocrLookupTokens(qNorm);
+  const tokens = passageMatchTokens(qNorm);
   const passages = await fetchMentionPassages(ocrRows, tokens);
   const results: SearchResult[] = ocrRows.map((row) => ({
     kind: "mention",
@@ -2597,6 +2639,14 @@ async function fetchIdentifierSearch({
   if (filters.agencies?.length) {
     where.push("r.agency IN UNNEST(@agencies)");
     params.agencies = filters.agencies;
+  }
+  if (filters.releaseSets?.length) {
+    where.push("r.release_set IN UNNEST(@releaseSets)");
+    params.releaseSets = filters.releaseSets;
+  }
+  if (filters.documentTypes?.length) {
+    where.push(`${normalizedDocumentTypeSql("r.document_type")} IN UNNEST(@documentTypes)`);
+    params.documentTypes = filters.documentTypes;
   }
   if (typeof filters.yearFrom === "number") {
     where.push(`EXTRACT(YEAR FROM ${cleanSqlDateExpr("r.start_date")}) >= @yearFrom`);
@@ -2654,11 +2704,23 @@ function identifierSearchFilters(
   total: number,
 ): SearchFacetData {
   const agencyCounts: Record<string, number> = {};
+  const releaseSetCounts: Record<string, number> = {};
+  const documentTypeCounts: Record<string, number> = {};
   for (const row of rows) {
-    if (!row.agency) continue;
-    agencyCounts[row.agency] = (agencyCounts[row.agency] ?? 0) + 1;
+    if (row.agency) {
+      agencyCounts[row.agency] = (agencyCounts[row.agency] ?? 0) + 1;
+    }
+    if (row.release_set) {
+      releaseSetCounts[row.release_set] = (releaseSetCounts[row.release_set] ?? 0) + 1;
+    }
+    const normalizedType = normalizeDocumentType(row.document_type);
+    if (normalizedType) {
+      documentTypeCounts[normalizedType] = (documentTypeCounts[normalizedType] ?? 0) + 1;
+    }
   }
-  const agencies = Object.keys(agencyCounts);
+  const agencies = rankedFacetValues(agencyCounts, selected.agencies ?? []);
+  const releaseSets = rankedFacetValues(releaseSetCounts, selected.releaseSets ?? []);
+  const documentTypes = rankedFacetValues(documentTypeCounts, selected.documentTypes ?? []);
   const topics = selected.topics ?? [];
   const entities = selected.entities ?? [];
   return {
@@ -2676,6 +2738,14 @@ function identifierSearchFilters(
     entities,
     entityLabels: Object.fromEntries(entities.map((id) => [id, id])),
     entityCounts: Object.fromEntries(entities.map((id) => [id, total])),
+    releaseSets,
+    releaseSetLabels: Object.fromEntries(
+      releaseSets.map((value) => [value, formatReleaseSetLabel(value)]),
+    ),
+    releaseSetCounts,
+    documentTypes,
+    documentTypeLabels: { ...DOCUMENT_TYPE_LABELS },
+    documentTypeCounts,
     confidence: total > 0 ? ["high"] : [],
     confidenceCounts: total > 0 ? { high: total } : {},
   };
@@ -2711,6 +2781,14 @@ async function fetchTitleSearch({
   if (filters.agencies?.length) params.agencies = filters.agencies;
   if (typeof filters.yearFrom === "number") params.yearFrom = filters.yearFrom;
   if (typeof filters.yearTo === "number") params.yearTo = filters.yearTo;
+  if (filters.releaseSets?.length) {
+    where.push("r.release_set IN UNNEST(@releaseSets)");
+    params.releaseSets = filters.releaseSets;
+  }
+  if (filters.documentTypes?.length) {
+    where.push(`${normalizedDocumentTypeSql("r.document_type")} IN UNNEST(@documentTypes)`);
+    params.documentTypes = filters.documentTypes;
+  }
   if (filters.entities?.length) {
     where.push(`r.document_id IN (
       ${entityDocumentFilterSql(WAREHOUSE_TABLES, filters.graphMatch)}
@@ -2784,6 +2862,8 @@ async function fetchTitleSearch({
 
   const topics = filters.topics ?? [];
   const entities = filters.entities ?? [];
+  const releaseSets = filters.releaseSets ?? [];
+  const documentTypes = filters.documentTypes ?? [];
   return {
     query: searchQuery,
     mode: "document",
@@ -2795,8 +2875,8 @@ async function fetchTitleSearch({
       yearBounds: SEARCH_FACET_YEAR_BOUNDS,
       agencies: rankedFacetValues(agencyCounts, filters.agencies ?? []),
       agencyCounts,
-      // Topic and entity counts aren't computed on the title path; the
-      // selected values are kept so they stay visible and clearable.
+      // Topic, entity, release set, and document type counts aren't computed on
+      // the title path; selected values stay visible so they can be cleared.
       topics,
       topicLabels: Object.fromEntries(
         topics.map((slug) => [slug, TOPIC_CATALOG[slug]?.title ?? slug]),
@@ -2805,6 +2885,14 @@ async function fetchTitleSearch({
       entities,
       entityLabels: Object.fromEntries(entities.map((id) => [id, id])),
       entityCounts: {},
+      releaseSets,
+      releaseSetLabels: Object.fromEntries(
+        releaseSets.map((value) => [value, formatReleaseSetLabel(value)]),
+      ),
+      releaseSetCounts: {},
+      documentTypes,
+      documentTypeLabels: { ...DOCUMENT_TYPE_LABELS },
+      documentTypeCounts: {},
       confidence: highCount > 0 ? ["high"] : [],
       confidenceCounts: highCount > 0 ? { high: highCount } : {},
     },
@@ -2861,6 +2949,8 @@ async function fetchSemanticSearch({
     !!filters.agencies?.length ||
     !!filters.entities?.length ||
     !!filters.topics?.length ||
+    !!filters.releaseSets?.length ||
+    !!filters.documentTypes?.length ||
     typeof filters.yearFrom === "number" ||
     typeof filters.yearTo === "number";
   const candidateLimit = semanticCandidateLimit(limit, hasMetadataFilters);
@@ -2869,6 +2959,14 @@ async function fetchSemanticSearch({
   if (filters.agencies?.length) {
     where.push("r.agency IN UNNEST(@agencies)");
     params.agencies = filters.agencies;
+  }
+  if (filters.releaseSets?.length) {
+    where.push("r.release_set IN UNNEST(@releaseSets)");
+    params.releaseSets = filters.releaseSets;
+  }
+  if (filters.documentTypes?.length) {
+    where.push(`${normalizedDocumentTypeSql("r.document_type")} IN UNNEST(@documentTypes)`);
+    params.documentTypes = filters.documentTypes;
   }
   if (typeof filters.yearFrom === "number") {
     where.push(`EXTRACT(YEAR FROM ${cleanSqlDateExpr("r.start_date")}) >= @yearFrom`);
@@ -2973,6 +3071,8 @@ function hasWarehouseSearchFilters(filters: SearchFilterInput): boolean {
     !!filters.agencies?.length ||
     !!filters.topics?.length ||
     !!filters.entities?.length ||
+    !!filters.releaseSets?.length ||
+    !!filters.documentTypes?.length ||
     !!filters.confidence?.length ||
     typeof filters.yearFrom === "number" ||
     typeof filters.yearTo === "number"
@@ -2997,7 +3097,7 @@ function emptySearchFilters(): import("./api-types").SearchFilters {
     countScope: "corpus",
     years: [],
     yearCounts: {},
-    yearBounds: { min: 1950, max: 2005 },
+    yearBounds: SEARCH_FACET_YEAR_BOUNDS,
     agencies: [],
     agencyCounts: {},
     topics: [],
@@ -3006,6 +3106,12 @@ function emptySearchFilters(): import("./api-types").SearchFilters {
     entities: [],
     entityLabels: {},
     entityCounts: {},
+    releaseSets: [],
+    releaseSetLabels: {},
+    releaseSetCounts: {},
+    documentTypes: [],
+    documentTypeLabels: { ...DOCUMENT_TYPE_LABELS },
+    documentTypeCounts: {},
     confidence: ["high", "medium", "low"],
     confidenceCounts: {},
   };
@@ -3705,11 +3811,10 @@ async function loadSearchFacets(
 }
 
 async function queryCorpusSearchFacets(): Promise<SearchFacetData> {
-  const [years, agencies, entityMeta, entityCountRows, topicCountRows] =
+  const [recordFacetRows, entityMeta, entityCountRows, topicCountRows] =
     await Promise.all([
-      query<{ y: string; n: number }>(buildCorpusYearFacetSql(WAREHOUSE_TABLES)),
-      query<{ agency: string; n: number }>(
-        buildCorpusAgencyFacetSql(WAREHOUSE_TABLES),
+      query<{ kind: string; val: string | null; n: number }>(
+        buildCorpusRecordFacetsSql(WAREHOUSE_TABLES),
       ),
       loadEntities(),
       query<{ entity_id: string; n: number }>(
@@ -3721,16 +3826,24 @@ async function queryCorpusSearchFacets(): Promise<SearchFacetData> {
     ]);
 
   const yearCounts: Record<string, number> = {};
-  for (const row of years) yearCounts[row.y] = Number(row.n);
-  const agencyCounts = Object.fromEntries(
-    agencies.map((row) => [row.agency, Number(row.n)]),
-  );
+  const agencyCounts: Record<string, number> = {};
+  const releaseSetCounts: Record<string, number> = {};
+  const documentTypeCounts: Record<string, number> = {};
+  for (const row of recordFacetRows) {
+    if (!row.val) continue;
+    const count = Number(row.n);
+    if (row.kind === "year") yearCounts[row.val] = count;
+    else if (row.kind === "agency") agencyCounts[row.val] = count;
+    else if (row.kind === "release_set") releaseSetCounts[row.val] = count;
+    else if (row.kind === "document_type") documentTypeCounts[row.val] = count;
+  }
   const entityCounts = Object.fromEntries(
     entityCountRows.map((row) => [row.entity_id, Number(row.n)]),
   );
   const topicCounts = Object.fromEntries(
     topicCountRows.map((row) => [row.slug, Number(row.n)]),
   );
+  const releaseSets = rankedFacetValues(releaseSetCounts);
 
   return {
     countScope: "corpus",
@@ -3749,6 +3862,14 @@ async function queryCorpusSearchFacets(): Promise<SearchFacetData> {
       entityMeta.map((entity) => [entity.entity_id, entity.entity_name]),
     ),
     entityCounts,
+    releaseSets,
+    releaseSetLabels: Object.fromEntries(
+      releaseSets.map((value) => [value, formatReleaseSetLabel(value)]),
+    ),
+    releaseSetCounts,
+    documentTypes: rankedFacetValues(documentTypeCounts),
+    documentTypeLabels: { ...DOCUMENT_TYPE_LABELS },
+    documentTypeCounts,
     confidence: [],
     confidenceCounts: {},
   };
@@ -3768,6 +3889,8 @@ async function querySearchFacets(
         document_id: string;
         agency: string | null;
         start_date: { value: string } | string | null;
+        release_set: string | null;
+        document_type: string | null;
         match_confidence: ConfidenceLevel | null;
       }>(
         qNorm
@@ -3792,6 +3915,8 @@ async function querySearchFacets(
       documentId: row.document_id,
       agency: row.agency,
       year: Number.isFinite(year) ? year : null,
+      releaseSet: row.release_set,
+      documentType: normalizeDocumentType(row.document_type),
       matchConfidence: row.match_confidence,
       entityIds: entityMembership.get(row.document_id) ?? [],
       topicSlugs: topicMembership.get(row.document_id) ?? [],

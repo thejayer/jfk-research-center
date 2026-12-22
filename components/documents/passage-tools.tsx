@@ -2,7 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { HighlightedText } from "@/components/ui/highlighted-text";
-import { maxMatches, maxQuote, passageMatches, passageReference } from "@/lib/passage-search";
+import {
+  extractQueryFromReturnSearch,
+  maxMatches,
+  maxQuote,
+  passageMatches,
+  passageReference,
+} from "@/lib/passage-search";
 import { SaveResearchButton } from "@/components/research/save-research-button";
 import styles from "./document-reader.module.css";
 
@@ -10,12 +16,19 @@ export function PassageTools({ id, title, text, order, label, terms }: {
   id: string; title: string; text: string; order: number; label: string; terms: string[];
 }) {
   const body = useRef<HTMLParagraphElement>(null);
+  const editedRef = useRef(false);
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const [selection, setSelection] = useState<[number, number] | null>(null);
   const hits = useMemo(() => passageMatches(text, query), [text, query]);
   const count = Math.min(hits.length, maxMatches);
   const length = query.trim().length;
+
+  useEffect(() => {
+    if (editedRef.current) return;
+    const initialQuery = extractQueryFromReturnSearch(window.location.search);
+    if (initialQuery) setQuery(initialQuery);
+  }, []);
 
   useEffect(() => {
     const capture = () => {
@@ -53,6 +66,7 @@ export function PassageTools({ id, title, text, order, label, terms }: {
       <div className={styles.find} role="search" aria-label="Transcript chunk">
         <input type="search" aria-label="Find in this chunk" placeholder="Find in this chunk"
           maxLength={160} value={query} onChange={e => {
+            editedRef.current = true;
             setQuery(e.target.value);
             setIndex(0);
             setSelection(null);
@@ -64,7 +78,7 @@ export function PassageTools({ id, title, text, order, label, terms }: {
         <button type="button" disabled={!count} aria-label="Previous match" onClick={() => move(-1)}>↑</button>
         <button type="button" disabled={!count} aria-label="Next match" onClick={() => move(1)}>↓</button>
       </div>
-      {length ? (
+      {length && count > 0 ? (
         <p ref={body} className={styles.ocrFullPageText}>
           {hits.slice(0, count).map((start, i) => [
             text.slice(i ? hits[i - 1] + length : 0, start),

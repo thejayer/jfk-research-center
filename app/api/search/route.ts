@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { parsePhrase } from "@/lib/search";
+import { parsePhrase, parseSearchSort } from "@/lib/search";
 import { fetchSearch } from "@/lib/warehouse";
 import type { ConfidenceLevel } from "@/lib/api-types";
 import { isSemanticSearchDisabled } from "@/lib/cost-controls";
@@ -43,15 +43,19 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const phrase = parsePhrase(mode, url.searchParams.get("field"), url.searchParams.get("sort"));
+  const sort = parseSearchSort(mode, url.searchParams.get("sort"));
+  const phrase = parsePhrase(mode, url.searchParams.get("field"), sort);
   const filters = {
     ...(phrase ? { phrase } : {}),
+    ...(sort !== "relevance" ? { sort } : {}),
     agencies: multi(url, "agency"),
     yearFrom: parseIntOrNull(url.searchParams.get("yearFrom")),
     yearTo: parseIntOrNull(url.searchParams.get("yearTo")),
     entities: multi(url, "entity"),
     graphMatch: url.searchParams.get("match") === "graph" && url.searchParams.has("entity"),
     topics: multi(url, "topic"),
+    releaseSets: multi(url, "releaseSet"),
+    documentTypes: multi(url, "documentType"),
     confidence: multi(url, "confidence") as ConfidenceLevel[],
   };
 

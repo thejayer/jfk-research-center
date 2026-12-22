@@ -387,7 +387,11 @@ function ReleaseCard({ item }: { item: ReleaseExplorerItem }) {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
         {item.status === "indexed" && item.recordCount > 0 && (
           <LinkButton
-            href={`/search?q=${encodeURIComponent(item.releaseSet ?? item.year)}`}
+            href={
+              item.releaseSet
+                ? `/search?releaseSet=${encodeURIComponent(item.releaseSet)}`
+                : `/search?yearFrom=${encodeURIComponent(item.year)}&yearTo=${encodeURIComponent(item.year)}`
+            }
             variant="secondary"
             size="sm"
           >

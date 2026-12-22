@@ -386,6 +386,7 @@ export function OcrPageReader({
               documentId={doc.id}
               naid={doc.naid}
               chunkOrder={currentOrder}
+              pageLabel={page.pageLabel}
               citationInput={{
                 title: doc.title,
                 naid: doc.naid,

@@ -192,6 +192,7 @@ export function OcrPanel({
                         documentId={doc.id}
                         naid={doc.naid}
                         chunkOrder={mention.chunkOrder}
+                        pageLabel={mention.pageLabel}
                         citationInput={{
                           title: doc.title,
                           naid: doc.naid,

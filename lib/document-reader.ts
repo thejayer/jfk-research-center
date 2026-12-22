@@ -144,6 +144,26 @@ export function formatArchivalPageCount(input: {
   };
 }
 
+const WITHHOLDING_STATUS_LABELS: Readonly<Record<string, string>> = {
+  "in full": "Released in full",
+  "in part": "Released in part",
+  redact: "Redacted",
+  "redacted version only": "Redacted version only",
+  release: "Released",
+  withhold: "Withheld",
+  withheld: "Withheld",
+  missing: "Missing",
+};
+
+/** Reject NARA CSV column-shift artifacts (bare digits or dates) and normalize labels. */
+export function normalizeWithholdingStatus(raw: string | null | undefined): string | null {
+  const trimmed = raw?.trim() ?? "";
+  if (!trimmed) return null;
+  if (/^\d+$/.test(trimmed)) return null;
+  if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(trimmed)) return null;
+  return WITHHOLDING_STATUS_LABELS[trimmed.toLowerCase()] ?? trimmed;
+}
+
 export function formatOcrReaderStatus(input: {
   pageLabel?: string | null;
   lastPageLabel?: string | null;

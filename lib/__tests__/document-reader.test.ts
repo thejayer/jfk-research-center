@@ -431,3 +431,23 @@ describe("reviewed transcript alongside an earlier release", () => {
     expect(links[0].note).not.toContain("Transcript checked");
   });
 });
+
+describe("normalizeWithholdingStatus", () => {
+  it("normalizes archival release statuses and drops CSV column-shift artifacts", async () => {
+    const { normalizeWithholdingStatus } = await import("../document-reader");
+    expect(normalizeWithholdingStatus("In Full")).toBe("Released in full");
+    expect(normalizeWithholdingStatus("In Part")).toBe("Released in part");
+    expect(normalizeWithholdingStatus("Redact")).toBe("Redacted");
+    expect(normalizeWithholdingStatus("Redacted Version Only")).toBe("Redacted version only");
+    expect(normalizeWithholdingStatus("Release")).toBe("Released");
+    expect(normalizeWithholdingStatus("Withhold")).toBe("Withheld");
+    expect(normalizeWithholdingStatus("Withheld")).toBe("Withheld");
+    expect(normalizeWithholdingStatus("Missing")).toBe("Missing");
+    expect(normalizeWithholdingStatus("4/17/2018")).toBeNull();
+    expect(normalizeWithholdingStatus("0")).toBeNull();
+    expect(normalizeWithholdingStatus("9")).toBeNull();
+    expect(normalizeWithholdingStatus("   ")).toBeNull();
+    expect(normalizeWithholdingStatus(null)).toBeNull();
+    expect(normalizeWithholdingStatus("Pending review")).toBe("Pending review");
+  });
+});

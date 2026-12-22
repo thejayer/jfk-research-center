@@ -104,4 +104,42 @@ describe("warehouse OCR search", () => {
     expect(lookup.query).toContain("token = @ocrTok1");
     expect(lookup.params).toEqual({ ocrTok0: "oswal", ocrTok1: "1963" });
   });
+
+  it("keeps CE 399 off bare 2-char token lookup while enforcing CE in mention passages", async () => {
+    const id = "104-10002-10008";
+    bqQuery.mockImplementation(async ({ query }) => {
+      if (sqlUsesOcrTokenTable(query)) return [[{ document_id: id }]];
+      if (query.includes("search_ocr_card_excerpts")) return [[{
+        document_id: id, title: "Exhibit", doc_shard: 13, total_count: 1,
+      }]];
+      if (query.includes("search_ocr_pages")) return [[{
+        document_id: id, chunk_id: "p1", chunk_order: 0,
+        chunk_text: "Ballistic note referencing CE 399 bullet fragment.", page_label: "p. 1",
+      }]];
+      return [[]];
+    });
+
+    const { fetchSearch } = await import("../warehouse");
+    const response = await fetchSearch({ query: "CE 399", mode: "mention" });
+    const tokenCall = bqQuery.mock.calls.find(([{ query }]) => sqlUsesOcrTokenTable(query));
+    expect(tokenCall?.[0].params).toEqual({ ocrTok0: "399" });
+    const pageCall = bqQuery.mock.calls.find(([{ query }]) => query.includes("search_ocr_pages"));
+    expect(pageCall?.[0].params).toEqual({ shards: [13], tokens: ["ce", "399"] });
+    expect(response.results[0]).toMatchObject({
+      kind: "mention",
+      mention: { matchedTerms: ["ce", "399"] },
+    });
+    expect(
+      response.results[0]?.kind === "mention"
+        ? response.results[0].mention.documentOnly
+        : true,
+    ).toBeUndefined();
+  });
+
+  it("uses compound token fallback for CD 1", async () => {
+    const { fetchSearch } = await import("../warehouse");
+    await fetchSearch({ query: "CD 1", mode: "mention" });
+    const tokenCall = bqQuery.mock.calls.find(([{ query }]) => sqlUsesOcrTokenTable(query));
+    expect(tokenCall?.[0].params).toEqual({ ocrTok0: "cd1" });
+  });
 });

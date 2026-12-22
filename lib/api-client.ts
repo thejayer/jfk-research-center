@@ -191,7 +191,10 @@ export async function fetchSearch(
     entity?: string[];
     graphMatch?: boolean;
     phrase?: import("./api-types").PhraseSearch;
+    sort?: import("./api-types").SearchSort;
     topic?: string[];
+    releaseSet?: string[];
+    documentType?: string[];
     confidence?: string[];
   } = {},
   offset = 0,
@@ -199,12 +202,15 @@ export async function fetchSearch(
   const params = new URLSearchParams();
   if (query) params.set("q", query);
   if (mode !== "document") params.set("mode", mode);
-  for (const k of ["agency", "entity", "topic", "confidence"] as const) {
+  for (const k of ["agency", "entity", "topic", "releaseSet", "documentType", "confidence"] as const) {
     for (const v of filters[k] ?? []) params.append(k, v);
   }
+  const effectiveSort = filters.sort ?? filters.phrase?.sort ?? "relevance";
   if (filters.phrase && mode === "document") {
     params.set("field", filters.phrase.field);
-    params.set("sort", filters.phrase.sort);
+  }
+  if (mode === "document" && effectiveSort !== "relevance") {
+    params.set("sort", effectiveSort);
   }
   if (filters.graphMatch) params.set("match", "graph");
   if (filters.yearFrom != null) params.set("yearFrom", String(filters.yearFrom));
@@ -227,7 +233,10 @@ export async function fetchSearch(
           entities: filters.entity,
           graphMatch: filters.graphMatch,
           ...(filters.phrase && mode === "document" ? { phrase: filters.phrase } : {}),
+          ...(mode === "document" && effectiveSort !== "relevance" ? { sort: effectiveSort } : {}),
           topics: filters.topic,
+          releaseSets: filters.releaseSet,
+          documentTypes: filters.documentType,
           confidence: filters.confidence as ConfidenceLevel[] | undefined,
         },
         offset,

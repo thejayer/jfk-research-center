@@ -23,6 +23,15 @@ export function MetadataPanel({ doc }: { doc: DocumentDetail }) {
     ["Date", doc.dateLabel],
     ["Date Range", dateRange && dateRange !== doc.dateLabel ? dateRange : null],
     [pages?.label ?? "Pages", pages?.value ?? null],
+    [
+      "Pages released",
+      doc.pagesReleased != null && doc.pagesReleased >= 0
+        ? doc.pageCount != null && doc.pageCount > 0 && doc.pagesReleased !== doc.pageCount
+          ? `${formatNumber(doc.pagesReleased)} of ${formatNumber(doc.pageCount)}`
+          : formatNumber(doc.pagesReleased)
+        : null,
+    ],
+    ["Release status", doc.withholdingStatus],
     ["Text chunks", doc.chunkCount ? formatNumber(doc.chunkCount) : null],
     ["Has OCR", doc.hasOcr ? "Yes" : "No"],
   ];
@@ -46,7 +55,7 @@ export function MetadataPanel({ doc }: { doc: DocumentDetail }) {
             </dt>
             <dd
               className={`${styles.metadataValue} ${
-                k === identifierLabel(doc.naid) || k === "Pages" || k === "Archival pages" || k === "OCR Chunks" || k === "Text chunks" ? "num" : ""
+                k === identifierLabel(doc.naid) || k === "Pages" || k === "Pages released" || k === "Archival pages" || k === "OCR Chunks" || k === "Text chunks" ? "num" : ""
               }`}
             >
               {v}

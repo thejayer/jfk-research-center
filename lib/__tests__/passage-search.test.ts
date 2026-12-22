@@ -1,8 +1,22 @@
 import { expect, it } from "vitest";
-import { maxMatches, passageMatches, passageReference } from "../passage-search";
+import {
+  extractQueryFromReturnSearch,
+  maxMatches,
+  passageMatches,
+  passageReference,
+} from "../passage-search";
 import { evidencePacket } from "../evidence-export";
 import { formatResearchBriefMarkdown, formatResearchBriefPlainText } from "../research-brief";
 import { parseSavedResearchItems, savedResearchKey } from "../saved-research";
+
+it("extracts safe non-identifier queries from ?from=/search?q=...", () => {
+  expect(extractQueryFromReturnSearch("?from=%2Fsearch%3Fq%3DMexico%2BCity")).toBe("Mexico City");
+  expect(extractQueryFromReturnSearch("?from=%2Fsearch%3Fq%3D104-10301-10004")).toBe("");
+  expect(extractQueryFromReturnSearch("?from=https%3A%2F%2Fevil.example%2Fsearch%3Fq%3Dx")).toBe("");
+  expect(extractQueryFromReturnSearch("?from=%2F%2Fsearch%3Fq%3Dx")).toBe("");
+  expect(extractQueryFromReturnSearch("?from=%2Fsearch%3Fq%3DOswald%23top")).toBe("Oswald");
+  expect(extractQueryFromReturnSearch("")).toBe("");
+});
 
 it("finds literal case-insensitive matches without changing source offsets", () => {
   expect(passageMatches("🗂 A.* a.*", "a.*")).toEqual([3, 7]);

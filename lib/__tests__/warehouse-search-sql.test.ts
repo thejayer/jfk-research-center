@@ -477,4 +477,18 @@ describe("warehouse search SQL cost envelope", () => {
     expect(sqlMentionsOcrChunks(sql)).toBe(false);
     expect(sql).toContain("GROUP BY agency");
   });
+
+  it("scans jfk_records once for all corpus record facets with widened year bounds", async () => {
+    const { buildCorpusRecordFacetsSql, buildCorpusYearFacetSql, buildMentionPassagesSql } = await import("../warehouse-search-sql");
+    const facetsSql = buildCorpusRecordFacetsSql(tables);
+    expect(sqlReferencedTableNames(facetsSql)).toEqual(["jfk_records"]);
+    expect(sqlMentionsOcrChunks(facetsSql)).toBe(false);
+    expect(facetsSql).toContain("BETWEEN 1935 AND 2026");
+    expect(facetsSql).toContain("'release_set'");
+    expect(facetsSql).toContain("'document_type'");
+    expect(buildCorpusYearFacetSql(tables)).toContain("BETWEEN 1935 AND 2026");
+    expect(buildMentionPassagesSql(tables, ["104-10004-10143"])).toContain(
+      "r'[a-z0-9]{3,}|\\b(?:ce|cd|wc|dp)\\b'",
+    );
+  });
 });

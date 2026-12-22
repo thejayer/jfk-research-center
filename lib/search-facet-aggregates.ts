@@ -11,11 +11,18 @@ import {
   withoutFacetGroup,
   type SearchFacetGroup,
 } from "./search-facets";
+import {
+  DOCUMENT_TYPE_LABELS,
+  formatReleaseSetLabel,
+  normalizeDocumentType,
+} from "./search-document-types";
 
 export type SearchFacetDocument = {
   documentId: string;
   agency: string | null;
   year: number | null;
+  releaseSet?: string | null;
+  documentType?: string | null;
   matchConfidence: ConfidenceLevel | null;
   entityIds: string[];
   topicSlugs: string[];
@@ -60,6 +67,19 @@ export function aggregateQuerySearchFacets({
     documentsMatching(documents, filters, "topic"),
     (document) => document.topicSlugs,
   );
+  const releaseSetCounts = countBy(
+    documentsMatching(documents, filters, "releaseSet"),
+    (document) => document.releaseSet,
+  );
+  const documentTypeCounts = countBy(
+    documentsMatching(documents, filters, "documentType"),
+    (document) => normalizeDocumentType(document.documentType),
+  );
+  const releaseSets = rankedFacetValues(releaseSetCounts, filters.releaseSets ?? []);
+  const releaseSetLabels = Object.fromEntries(
+    releaseSets.map((value) => [value, formatReleaseSetLabel(value)]),
+  );
+  const documentTypes = rankedFacetValues(documentTypeCounts, filters.documentTypes ?? []);
   const confidenceCounts = query.trim()
     ? countBy(
         documentsMatching(documents, filters, "confidence"),
@@ -80,6 +100,12 @@ export function aggregateQuerySearchFacets({
     entities: rankedFacetValues(entityCounts, filters.entities ?? []),
     entityLabels,
     entityCounts,
+    releaseSets,
+    releaseSetLabels,
+    releaseSetCounts,
+    documentTypes,
+    documentTypeLabels: { ...DOCUMENT_TYPE_LABELS },
+    documentTypeCounts,
     confidence: rankedFacetValues(
       confidenceCounts,
       filters.confidence ?? [],
@@ -132,6 +158,18 @@ export function documentMatchesFilters(
     !filters.topics.some((slug) => document.topicSlugs.includes(slug))
   ) {
     return false;
+  }
+  if (
+    filters.releaseSets?.length &&
+    (!document.releaseSet || !filters.releaseSets.includes(document.releaseSet))
+  ) {
+    return false;
+  }
+  if (filters.documentTypes?.length) {
+    const normalized = normalizeDocumentType(document.documentType);
+    if (!normalized || !filters.documentTypes.includes(normalized)) {
+      return false;
+    }
   }
   if (
     filters.confidence?.length &&

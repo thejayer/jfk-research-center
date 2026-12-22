@@ -82,6 +82,8 @@ describe("buildSearchUrl", () => {
     yearTo: null,
     entity: [],
     topic: [],
+    releaseSet: [],
+    documentType: [],
     confidence: [],
   };
 
@@ -146,13 +148,15 @@ describe("buildSearchUrl", () => {
     );
   });
 
-  it("round-trips through parseSearchParams", () => {
+  it("round-trips through parseSearchParams including releaseSet and documentType", () => {
     const url = buildSearchUrl("Oswald", "mention", {
       agency: ["CIA"],
       yearFrom: 1963,
       yearTo: 1978,
       entity: ["oswald"],
       topic: ["mexico-city"],
+      releaseSet: ["2025", "2022"],
+      documentType: ["memorandum"],
       confidence: ["high", "medium"],
     });
     const qs = url.split("?")[1]!;
@@ -168,6 +172,8 @@ describe("buildSearchUrl", () => {
       yearTo: bag.yearTo?.[0],
       entity: bag.entity,
       topic: bag.topic,
+      releaseSet: bag.releaseSet,
+      documentType: bag.documentType,
       confidence: bag.confidence,
     });
     expect(parsed.q).toBe("Oswald");
@@ -175,6 +181,8 @@ describe("buildSearchUrl", () => {
     expect(parsed.filters.agency).toEqual(["CIA"]);
     expect(parsed.filters.yearFrom).toBe(1963);
     expect(parsed.filters.yearTo).toBe(1978);
+    expect(parsed.filters.releaseSet).toEqual(["2025", "2022"]);
+    expect(parsed.filters.documentType).toEqual(["memorandum"]);
     expect(parsed.filters.confidence).toEqual(["high", "medium"]);
   });
 });
@@ -186,6 +194,8 @@ describe("toggleFilter", () => {
     yearTo: null,
     entity: [] as string[],
     topic: [] as string[],
+    releaseSet: [] as string[],
+    documentType: [] as string[],
     confidence: [] as ("high" | "medium" | "low" | "none")[],
   };
 
@@ -211,6 +221,8 @@ describe("hasAnyFilter", () => {
     yearTo: null,
     entity: [],
     topic: [],
+    releaseSet: [],
+    documentType: [],
     confidence: [] as ("high" | "medium" | "low" | "none")[],
   };
 
@@ -222,6 +234,12 @@ describe("hasAnyFilter", () => {
     expect(
       hasAnyFilter({ ...empty, confidence: ["high"] }),
     ).toBe(true);
+    expect(
+      hasAnyFilter({ ...empty, releaseSet: ["2025"] }),
+    ).toBe(true);
+    expect(
+      hasAnyFilter({ ...empty, documentType: ["memorandum"] }),
+    ).toBe(true);
   });
 
   it("is true when only yearFrom is set", () => {
@@ -230,5 +248,16 @@ describe("hasAnyFilter", () => {
 
   it("is true when only yearTo is set", () => {
     expect(hasAnyFilter({ ...empty, yearTo: 1978 })).toBe(true);
+  });
+});
+
+describe("buildPaginationItems", () => {
+  it("builds compact windowed page numbers with ellipses only for gaps >= 2", async () => {
+    const { buildPaginationItems } = await import("../search");
+    expect(buildPaginationItems(1, 5)).toEqual([1, 2, "ellipsis", 5]);
+    expect(buildPaginationItems(3, 5)).toEqual([1, 2, 3, 4, 5]);
+    expect(buildPaginationItems(5, 10)).toEqual([1, "ellipsis", 4, 5, 6, "ellipsis", 10]);
+    expect(buildPaginationItems(10, 10)).toEqual([1, "ellipsis", 9, 10]);
+    expect(buildPaginationItems(1, 1)).toEqual([1]);
   });
 });
