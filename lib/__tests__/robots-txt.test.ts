@@ -45,7 +45,16 @@ describe("public/robots.txt", () => {
     expect(matches).toHaveLength(1);
     return matches[0];
   };
-  const wildcardDisallows = ["/api/", "/search", "/admin", "/admin/"];
+  const wildcardDisallows = [
+    "/api/",
+    "/search",
+    "/compare",
+    "/admin",
+    "/admin/",
+    "/login",
+    "/signup",
+    "/account",
+  ];
 
   it.each(["Applebot", "ElevenlabsCrawler"])(
     "restricts %s documents, delays crawling, and repeats wildcard rules",
@@ -79,14 +88,36 @@ describe("public/robots.txt", () => {
 
   it("preserves the ChatGPT-User rules", () => {
     expect(groupFor("ChatGPT-User").rules).toEqual({
-      disallow: ["/search", "/api/", "/document", "/compare", "/admin", "/admin/"],
+      disallow: [
+        "/search",
+        "/api/",
+        "/document",
+        "/compare",
+        "/admin",
+        "/admin/",
+        "/login",
+        "/signup",
+        "/account",
+      ],
     });
   });
 
   it("blocks meta-webindexer from expensive HTML and API surfaces", () => {
     const group = groupFor("meta-webindexer");
     expect(group.rules).toEqual({
-      disallow: ["/document/", "/entity/", "/search", "/api/", "/evidence/"],
+      disallow: [
+        "/document/",
+        "/entity/",
+        "/search",
+        "/api/",
+        "/evidence/",
+        "/compare",
+        "/admin",
+        "/admin/",
+        "/login",
+        "/signup",
+        "/account",
+      ],
     });
     expect(groups.indexOf(group)).toBeLessThan(groups.indexOf(groupFor("*")));
   });

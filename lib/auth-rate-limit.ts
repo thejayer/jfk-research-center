@@ -17,6 +17,10 @@ import { createHash } from "node:crypto";
 
 export const EMAIL_LINK_IP_LIMIT = 5;
 export const EMAIL_LINK_IP_WINDOW_MS = 10 * 60 * 1000;
+export const EMAIL_LINK_COMPLETE_IP_LIMIT = 20;
+export const EMAIL_LINK_COMPLETE_IP_WINDOW_MS = 10 * 60 * 1000;
+export const SESSION_MINT_IP_LIMIT = 20;
+export const SESSION_MINT_IP_WINDOW_MS = 10 * 60 * 1000;
 export const EMAIL_LINK_EMAIL_LIMIT = 3;
 export const EMAIL_LINK_EMAIL_WINDOW_MS = 60 * 60 * 1000;
 /**
@@ -39,6 +43,8 @@ export type AuthRateLimitResult = {
 type Bucket = { count: number; resetAt: number };
 
 const ipBuckets = new Map<string, Bucket>();
+const completeIpBuckets = new Map<string, Bucket>();
+const sessionIpBuckets = new Map<string, Bucket>();
 const emailBuckets = new Map<string, Bucket>();
 
 function prune(map: Map<string, Bucket>, now: number): void {
@@ -92,6 +98,32 @@ export function consumeEmailLinkIpLimit(
   );
 }
 
+export function consumeEmailLinkCompleteIpLimit(
+  ip: string,
+  now: number = Date.now(),
+): AuthRateLimitResult {
+  return consume(
+    completeIpBuckets,
+    `ip:${ip || "unknown"}`,
+    EMAIL_LINK_COMPLETE_IP_LIMIT,
+    EMAIL_LINK_COMPLETE_IP_WINDOW_MS,
+    now,
+  );
+}
+
+export function consumeSessionMintIpLimit(
+  ip: string,
+  now: number = Date.now(),
+): AuthRateLimitResult {
+  return consume(
+    sessionIpBuckets,
+    `ip:${ip || "unknown"}`,
+    SESSION_MINT_IP_LIMIT,
+    SESSION_MINT_IP_WINDOW_MS,
+    now,
+  );
+}
+
 export function consumeEmailLinkEmailLimit(
   email: string,
   now: number = Date.now(),
@@ -116,8 +148,10 @@ export async function padEmailLinkResponse(
   }
 }
 
-/** Test-only: drop process-local email-link buckets. */
+/** Test-only: drop process-local auth rate-limit buckets. */
 export function resetAuthRateLimitForTests(): void {
   ipBuckets.clear();
+  completeIpBuckets.clear();
+  sessionIpBuckets.clear();
   emailBuckets.clear();
 }

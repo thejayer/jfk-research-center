@@ -1,5 +1,9 @@
 import { PUBLIC_SITE_ORIGIN, RECORD_ID_RE } from "./constants";
+import { isLoginGateEnabled } from "./login-flag";
+import { classifyLoginGatePath } from "./login-gate";
 import { listMediaAssets } from "./media-assets";
+
+export const SITEMAP_MAX_URLS = 50_000;
 
 export type SitemapUrlEntry = {
   url: string;
@@ -303,7 +307,10 @@ function prefixedEntries(
  * @returns Deduplicated apex sitemap entries for static, topic, entity,
  *   evidence, timeline, open-question, and media pages.
  */
-export function buildCatalogSitemapEntries(): SitemapUrlEntry[] {
+export function buildCatalogSitemapEntries(
+  options: { loginGateEnabled?: boolean } = {},
+): SitemapUrlEntry[] {
+  const loginGateEnabled = options.loginGateEnabled ?? isLoginGateEnabled();
   const seen = new Set<string>();
   const entries: SitemapUrlEntry[] = [];
 
@@ -311,6 +318,7 @@ export function buildCatalogSitemapEntries(): SitemapUrlEntry[] {
     if (seen.has(item.url)) return;
     const path = item.url.slice(PUBLIC_SITE_ORIGIN.length) || "/";
     if (isDisallowedSitemapPath(path)) return;
+    if (loginGateEnabled && classifyLoginGatePath(path) === "html-gated") return;
     seen.add(item.url);
     entries.push(item);
   };
@@ -333,6 +341,28 @@ export function buildCatalogSitemapEntries(): SitemapUrlEntry[] {
   }
 
   return entries;
+}
+
+/**
+ * Caps combined catalog + document sitemap entries to SITEMAP_MAX_URLS,
+ * preserving catalog entries first and reporting truncated document count.
+ */
+export function capSitemapEntries(
+  catalog: readonly SitemapUrlEntry[],
+  documents: readonly SitemapUrlEntry[],
+  maxUrls: number = SITEMAP_MAX_URLS,
+): { entries: SitemapUrlEntry[]; truncatedCount: number } {
+  const keptCatalog = catalog.slice(0, maxUrls);
+  const remaining = Math.max(0, maxUrls - keptCatalog.length);
+  const keptDocuments = documents.slice(0, remaining);
+  const truncatedCount = Math.max(
+    0,
+    catalog.length + documents.length - maxUrls,
+  );
+  return {
+    entries: [...keptCatalog, ...keptDocuments],
+    truncatedCount,
+  };
 }
 
 /**

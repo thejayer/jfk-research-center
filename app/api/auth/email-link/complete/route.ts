@@ -3,8 +3,10 @@ import { AuthConfigError, normalizeSignInEmail } from "@/lib/auth-config";
 import {
   logAuthEvent,
   nextFromRequest,
+  requestClientIp,
   requireTrustedMutation,
 } from "@/lib/auth-request";
+import { consumeEmailLinkCompleteIpLimit } from "@/lib/auth-rate-limit";
 import { clearEmailLinkPrefillCookie } from "@/lib/email-link-binding";
 import { isDisposableEmailAddress } from "@/lib/disposable-email-domains";
 import { sessionFromIdToken } from "@/lib/finish-sign-in";
@@ -46,6 +48,13 @@ function logEmailLinkCompleteFailed(status: 401 | 503, error: unknown): void {
 async function postEmailComplete(req: NextRequest) {
   const csrf = requireTrustedMutation(req);
   if (csrf) return csrf;
+
+  const ipLimit = consumeEmailLinkCompleteIpLimit(requestClientIp(req));
+  if (!ipLimit.allowed) {
+    const res = noStoreJson({ error: "too many requests" }, 429);
+    res.headers.set("retry-after", String(ipLimit.retryAfterSec));
+    return res;
+  }
 
   let body: Record<string, unknown>;
   try {

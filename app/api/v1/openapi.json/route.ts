@@ -1,6 +1,7 @@
 import { type NextRequest } from "next/server";
 import { jsonResponse, preflight } from "@/lib/api-v1";
 import { denyUnauthorizedPublicApi } from "@/lib/public-api-enforcement";
+import { authPublicOrigin } from "@/lib/public-site-url";
 
 export const dynamic = "force-dynamic";
 export const OPTIONS = preflight;
@@ -8,15 +9,16 @@ export const OPTIONS = preflight;
 /**
  * GET /api/v1/openapi.json
  *
- * Machine-readable spec for the public v1 API. The `servers` entry is
- * derived from the request origin so whoever hosts the site gets a
- * working URL in their OpenAPI clients without a hardcoded domain.
+ * Machine-readable spec for the public v1 API. The `servers` entry uses the
+ * configured canonical origin (`SITE_URL` / `NEXT_PUBLIC_SITE_URL` /
+ * `https://researchjfk.ai`) instead of request `Host` so public CDN caches
+ * cannot be poisoned.
  */
 export async function GET(req: NextRequest) {
   const denied = await denyUnauthorizedPublicApi(req);
   if (denied) return denied;
 
-  const origin = req.nextUrl.origin;
+  const origin = authPublicOrigin();
   return jsonResponse(buildSpec(`${origin}/api/v1`), {
     cacheSeconds: 3600,
     publicCache: true,

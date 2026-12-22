@@ -7,6 +7,10 @@ import {
   preflight,
 } from "@/lib/api-v1";
 import { denyUnauthorizedPublicApi } from "@/lib/public-api-enforcement";
+import {
+  warehouseRequestContextForDirectRoute,
+  withWarehouseRequestContext,
+} from "@/lib/warehouse-request-context";
 
 export const dynamic = "force-dynamic";
 export const OPTIONS = preflight;
@@ -24,7 +28,10 @@ export async function GET(
 
   const { id } = await params;
   try {
-    const data = await fetchEntity(id);
+    const data = await withWarehouseRequestContext(
+      warehouseRequestContextForDirectRoute(req.headers, "api_v1_entity"),
+      () => fetchEntity(id),
+    );
     if (!data) return notFoundResponse(`entity ${id} not found`);
     return jsonResponse(data);
   } catch (err) {

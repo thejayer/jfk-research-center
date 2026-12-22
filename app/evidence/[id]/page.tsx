@@ -8,6 +8,7 @@ import { ResearchContextPanel } from "@/components/research/research-context-pan
 import { SaveResearchButton } from "@/components/research/save-research-button";
 import { formatDate, formatNumber } from "@/lib/format";
 import { recordIdentifier } from "@/lib/record-identifier";
+import { normalizeHttpUrl } from "@/lib/safe-url";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
 import { notFoundMetadata, publicPageMetadata } from "@/lib/seo";
 import styles from "@/components/evidence/evidence-workspace.module.css";
@@ -122,17 +123,25 @@ export default async function EvidenceItemPage({
             <StatCard label="Records" value={data.referencedNaids.length} />
             <StatCard label="Refs" value={referenceCount} />
           </div>
-          {data.canonicalCopyUrl && data.canonicalCopyHost && (
-            <a
-              href={data.canonicalCopyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.canonicalLink}
-            >
-              <span>View canonical copy at {data.canonicalCopyHost}</span>
-              <ExternalIcon />
-            </a>
-          )}
+          {(() => {
+            const safeCanonicalUrl = data.canonicalCopyUrl
+              ? normalizeHttpUrl(data.canonicalCopyUrl)
+              : null;
+            return (
+              safeCanonicalUrl &&
+              data.canonicalCopyHost && (
+                <a
+                  href={safeCanonicalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.canonicalLink}
+                >
+                  <span>View canonical copy at {data.canonicalCopyHost}</span>
+                  <ExternalIcon />
+                </a>
+              )
+            );
+          })()}
           <p className={styles.profileNote}>
             Detail pages connect object evidence back to custody movement,
             official testimony, archival records, and related research paths.

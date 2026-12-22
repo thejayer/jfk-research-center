@@ -13,3 +13,8 @@ dist
 out
 coverage
 tsconfig.tsbuildinfo
+docs
+sql
+tools
+axe-artifacts
+axe-report.json

@@ -64,12 +64,25 @@ layers:
   Until sql/33 is applied, document search degrades to
   title/description only (Oswald-class totals drop the OCR-only band)
   rather than scanning chunks again.
-- Privacy-safe request ids and hashed request fingerprints are propagated
-  through a signed server-side loopback request and attached to BigQuery jobs
-  as labels. `/api/search` is `api_search`; `/api/document`, `/api/entity`,
-  `/api/evidence/:id`, and `/api/home` now set `route` as well so they do not
-  land in the unattributed bucket. Block and rate-limit decisions emit
-  structured logs without raw queries or client addresses.
+- Privacy-safe request labels are propagated through direct in-process
+  warehouse calls via `withWarehouseRequestContext` and attached to BigQuery
+  jobs:
+  - Cost-sensitive routes matched by `middleware.ts` (`api_search`,
+    `api_document`, `api_entity`, `api_open_questions`,
+    `api_open_questions_slug`, `api_topic`, `api_topics`, `api_v1_document`,
+    `api_v1_documents`, `api_v1_semantic`, etc.) receive middleware-generated
+    `request_id`, `request_fingerprint`, and `traffic_class` headers (external
+    `x-jfk-*` headers are ignored unless accompanied by a valid HMAC internal
+    marker).
+  - Direct catalog and non-cost-sensitive `/api/v1` routes
+    (`api_bibliography`, `api_dealey_plaza`, `api_entities`,
+    `api_established_facts`, `api_evidence_list`, `api_timeline`,
+    `api_v1_entities`, `api_v1_entity`, `api_v1_timeline`, `api_v1_topics`,
+    `api_v1_topic`) use `warehouseRequestContextForDirectRoute` to attach a
+    server-generated `route`, `request_id`, and `traffic_class` without
+    trusting caller-supplied `x-jfk-*` headers (`request_fingerprint` is
+    omitted on those routes). Block and rate-limit decisions emit structured
+    logs without raw queries or client addresses.
 
 Cache hits and coalesced searches do not create new BigQuery jobs. Consequently,
 `request_id` and `request_fingerprint` labels appear only on cache misses; the

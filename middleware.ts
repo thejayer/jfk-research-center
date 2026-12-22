@@ -5,6 +5,7 @@ import {
   classifyCostTrafficUserAgent,
   isAllowedSearchBotUserAgent,
   isCostSensitivePath,
+  isDocumentDisallowedBotUserAgent,
   isDocumentWarehousePath,
   isPubliclyCacheableCostApi,
   readAutomatedTrafficBlockReason,
@@ -199,9 +200,14 @@ function forwardedRequestHeaders(
   req: NextRequest,
   costSignals: CostRequestSignals | null,
 ): Headers {
-  const headers = costSignals
-    ? costRequestHeaders(req, costSignals)
-    : new Headers(req.headers);
+  if (costSignals) {
+    return stripLoginAccessRequestHeaders(costRequestHeaders(req, costSignals));
+  }
+  const headers = new Headers(req.headers);
+  headers.delete(JFK_REQUEST_ID_HEADER);
+  headers.delete(JFK_REQUEST_FINGERPRINT_HEADER);
+  headers.delete(JFK_TRAFFIC_CLASS_HEADER);
+  headers.delete(JFK_INTERNAL_REQUEST_MARKER_HEADER);
   return stripLoginAccessRequestHeaders(headers);
 }
 
@@ -240,6 +246,7 @@ async function verifyDocumentSearchBot(
   const pathname = req.nextUrl.pathname;
   if (
     !isDocumentWarehousePath(pathname) ||
+    isDocumentDisallowedBotUserAgent(userAgent) ||
     !isAllowedSearchBotUserAgent(userAgent)
   ) {
     return undefined;
@@ -273,6 +280,7 @@ async function buildCostRequestSignals(
         : null) ??
       classifyCostTrafficUserAgent(req.headers.get("user-agent"), {
         searchBotVerified: options.searchBotVerified,
+        pathname: req.nextUrl.pathname,
       }),
   };
 }

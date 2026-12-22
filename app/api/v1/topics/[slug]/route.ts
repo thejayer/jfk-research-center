@@ -7,6 +7,10 @@ import {
   preflight,
 } from "@/lib/api-v1";
 import { denyUnauthorizedPublicApi } from "@/lib/public-api-enforcement";
+import {
+  warehouseRequestContextForDirectRoute,
+  withWarehouseRequestContext,
+} from "@/lib/warehouse-request-context";
 
 export const dynamic = "force-dynamic";
 export const OPTIONS = preflight;
@@ -21,7 +25,10 @@ export async function GET(
 
   const { slug } = await params;
   try {
-    const data = await fetchTopic(slug);
+    const data = await withWarehouseRequestContext(
+      warehouseRequestContextForDirectRoute(req.headers, "api_v1_topic"),
+      () => fetchTopic(slug),
+    );
     if (!data) return notFoundResponse(`topic ${slug} not found`);
     return jsonResponse(data);
   } catch (err) {

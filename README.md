@@ -79,7 +79,6 @@ The app listens on `http://localhost:3000`.
 | --- | --- |
 | `JFK_BQ_PROJECT` | GCP project that hosts the warehouse (placeholder: `YOUR_GCP_PROJECT`) |
 | `JFK_DATA_SOURCE` | `mock` for fixtures; omit or use any other value for BigQuery |
-| `JFK_API_BASE_URL` | Optional override when pages should call a remote API host |
 | `JFK_BQ_MAX_BYTES_BILLED` | Optional per-job BigQuery byte cap |
 | `JFK_SEARCH_CACHE_TTL_SECONDS` | Optional in-process search cache lifetime |
 | `JFK_API_KEYS` | Comma-separated keys for `/api/v1/*` warehouse routes |

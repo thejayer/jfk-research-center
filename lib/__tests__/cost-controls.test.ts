@@ -8,6 +8,7 @@ import {
   isDocumentWarehousePath,
   isPubliclyCacheableCostApi,
   isLegacyMobileAutomationUserAgent,
+  normalizeArchiveIdentifierQuery,
   readAutomatedTrafficBlockReason,
   isSemanticSearchDisabled,
   readBigQueryMaximumBytesBilled,
@@ -65,6 +66,8 @@ describe("cost controls", () => {
     expect(isBlockedCrawlerUserAgent("GPTBot/1.4")).toBe(true);
     expect(isBlockedCrawlerUserAgent("ClaudeBot/1.0")).toBe(true);
     expect(isBlockedCrawlerUserAgent("Mozilla/5.0 Bytespider")).toBe(true);
+    expect(isBlockedCrawlerUserAgent("ElevenlabsCrawler/1.0")).toBe(true);
+    expect(isBlockedCrawlerUserAgent("meta-webindexer/1.1")).toBe(true);
     expect(isBlockedCrawlerUserAgent("Mozilla/5.0 Safari/605.1.15")).toBe(false);
     expect(isBlockedCrawlerUserAgent(null)).toBe(false);
   });
@@ -122,6 +125,40 @@ describe("cost controls", () => {
     expect(isAllowedSearchBotUserAgent(duckduck)).toBe(true);
     expect(isAllowedSearchBotUserAgent("Google-Extended")).toBe(false);
     expect(isAllowedSearchBotUserAgent("Applebot-Extended/1.0")).toBe(false);
+    expect(isAllowedSearchBotUserAgent("Applebot/0.1")).toBe(true);
+    expect(
+      readAutomatedTrafficBlockReason(
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) Applebot/0.1",
+        {},
+        "/topics",
+      ),
+    ).toBeNull();
+    expect(
+      readAutomatedTrafficBlockReason(
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) Applebot/0.1",
+        {},
+        "/document/104-10004-10143",
+      ),
+    ).toBe("known-crawler");
+    expect(
+      readAutomatedTrafficBlockReason(
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) Applebot/0.1",
+        {},
+        "/api/document/104-10004-10143",
+      ),
+    ).toBe("known-crawler");
+    expect(
+      classifyCostTrafficUserAgent(
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) Applebot/0.1",
+        { pathname: "/document/104-10004-10143", searchBotVerified: true },
+      ),
+    ).toBe("known_crawler");
+    expect(
+      classifyCostTrafficUserAgent(
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) Applebot/0.1",
+        { pathname: "/topics" },
+      ),
+    ).toBe("browser");
     expect(classifyCostTrafficUserAgent(duckduck)).toBe("browser");
     expect(shouldBlockUnknownDocumentTraffic(duckduck)).toBe(false);
     expect(
@@ -199,11 +236,23 @@ describe("cost controls", () => {
     ).toBe(false);
   });
 
-  it("recognizes archive ids that can use the equality fast path", () => {
+  it("recognizes and normalizes archive ids that can use the equality fast path", () => {
     expect(isArchiveIdentifierQuery("104-10338-10005")).toBe(true);
     expect(isArchiveIdentifierQuery("123456789")).toBe(true);
+    expect(isArchiveIdentifierQuery("193887")).toBe(true);
+    expect(normalizeArchiveIdentifierQuery("NAID 193887")).toBe("193887");
+    expect(normalizeArchiveIdentifierQuery("RIF: 104-10338-10005")).toBe(
+      "104-10338-10005",
+    );
+    expect(normalizeArchiveIdentifierQuery("104-10338-10005.pdf")).toBe(
+      "104-10338-10005",
+    );
+    expect(normalizeArchiveIdentifierQuery("1041033810005")).toBe(
+      "104-10338-10005",
+    );
+    expect(normalizeArchiveIdentifierQuery("Oswald 104-10338-10005")).toBeNull();
     expect(isArchiveIdentifierQuery("Oswald 104-10338-10005")).toBe(false);
-    expect(isArchiveIdentifierQuery("123456")).toBe(false);
+    expect(isArchiveIdentifierQuery("1234")).toBe(false);
   });
 
   it("reads semantic kill switch state", () => {

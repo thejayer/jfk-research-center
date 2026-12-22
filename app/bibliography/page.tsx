@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { formatNumber } from "@/lib/format";
+import { normalizeHttpUrl } from "@/lib/safe-url";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -494,13 +495,16 @@ function CitationCard({
             marginBottom: 8,
           }}
         >
-          {citation.url ? (
-            <a href={citation.url} target="_blank" rel="noopener noreferrer">
-              {citation.title}
-            </a>
-          ) : (
-            citation.title
-          )}
+          {(() => {
+            const safeUrl = citation.url ? normalizeHttpUrl(citation.url) : null;
+            return safeUrl ? (
+              <a href={safeUrl} target="_blank" rel="noopener noreferrer">
+                {citation.title}
+              </a>
+            ) : (
+              citation.title
+            );
+          })()}
         </div>
 
         {citation.author && (

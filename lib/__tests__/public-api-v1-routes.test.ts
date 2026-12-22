@@ -25,6 +25,7 @@ import { GET as getTopic } from "@/app/api/v1/topics/[slug]/route";
 import { GET as getTimeline } from "@/app/api/v1/timeline/route";
 import { GET as getSemantic } from "@/app/api/v1/search/semantic/route";
 import { GET as getOpenApi } from "@/app/api/v1/openapi.json/route";
+import { GET as getDocs } from "@/app/api/docs/route";
 
 const GOOD_KEY = "test-researcher-key";
 
@@ -204,6 +205,38 @@ describe("public /api/v1 route enforcement", () => {
     expect(spec.paths["/documents"].get.responses["401"]).toBeDefined();
     expect(spec.paths["/entities"].get.responses["401"]).toBeDefined();
     expect(spec.paths["/timeline"].get.responses["401"]).toBeDefined();
+  });
+
+  it("ignores hostile request origins in OpenAPI and /api/docs", async () => {
+    const previousSiteUrl = process.env.SITE_URL;
+    const previousPublicSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    delete process.env.SITE_URL;
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+    try {
+      const openApiRes = await getOpenApi(
+        new NextRequest("https://evil.example/api/v1/openapi.json", {
+          headers: { host: "evil.example" },
+        }),
+      );
+      const spec = (await openApiRes.json()) as {
+        servers: Array<{ url: string }>;
+      };
+      expect(spec.servers).toEqual([{ url: "https://researchjfk.ai/api/v1" }]);
+
+      const docsRes = await getDocs();
+      const html = await docsRes.text();
+      expect(html).toContain("https://researchjfk.ai/api/v1");
+      expect(html).not.toContain("evil.example");
+      expect(html).not.toContain("example.test");
+    } finally {
+      if (previousSiteUrl === undefined) delete process.env.SITE_URL;
+      else process.env.SITE_URL = previousSiteUrl;
+      if (previousPublicSiteUrl === undefined) {
+        delete process.env.NEXT_PUBLIC_SITE_URL;
+      } else {
+        process.env.NEXT_PUBLIC_SITE_URL = previousPublicSiteUrl;
+      }
+    }
   });
 });
 

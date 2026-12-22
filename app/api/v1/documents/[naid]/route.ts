@@ -7,6 +7,10 @@ import {
   preflight,
 } from "@/lib/api-v1";
 import { denyUnauthorizedPublicApi } from "@/lib/public-api-enforcement";
+import {
+  warehouseRequestContextFromHeaders,
+  withWarehouseRequestContext,
+} from "@/lib/warehouse-request-context";
 
 export const dynamic = "force-dynamic";
 export const OPTIONS = preflight;
@@ -24,7 +28,10 @@ export async function GET(
 
   const { naid } = await params;
   try {
-    const data = await fetchDocument(naid);
+    const data = await withWarehouseRequestContext(
+      warehouseRequestContextFromHeaders(req.headers, "api_v1_document"),
+      () => fetchDocument(naid),
+    );
     if (!data) return notFoundResponse(`document ${naid} not found`);
     return jsonResponse(data);
   } catch (err) {

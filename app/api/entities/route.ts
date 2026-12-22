@@ -1,11 +1,18 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { fetchAllEntities } from "@/lib/warehouse";
+import {
+  warehouseRequestContextForDirectRoute,
+  withWarehouseRequestContext,
+} from "@/lib/warehouse-request-context";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const entities = await fetchAllEntities();
+    const entities = await withWarehouseRequestContext(
+      warehouseRequestContextForDirectRoute(req.headers, "api_entities"),
+      () => fetchAllEntities(),
+    );
     return NextResponse.json(
       { entities },
       {

@@ -40,7 +40,11 @@ const BLOCKED_CRAWLER_PATTERNS = [
   /ahrefsbot/i,
   /mj12bot/i,
   /petalbot/i,
+  /elevenlabscrawler/i,
+  /meta-webindexer/i,
 ] as const;
+
+const DOCUMENT_DISALLOWED_BOT_PATTERNS = [/applebot/i] as const;
 
 const ALLOWED_SEARCH_BOT_PATTERNS = [
   /googlebot/i,
@@ -174,6 +178,15 @@ export function isDocumentWarehousePath(pathname: string): boolean {
   );
 }
 
+export function isDocumentDisallowedBotUserAgent(
+  userAgent: string | null,
+): boolean {
+  if (!userAgent) return false;
+  return DOCUMENT_DISALLOWED_BOT_PATTERNS.some((pattern) =>
+    pattern.test(userAgent),
+  );
+}
+
 /**
  * Detects the exact legacy mobile browser family used by the July 2026
  * rotating enumeration campaign.
@@ -198,6 +211,8 @@ export type CostTrafficClassifyOptions = {
    * `false` means the UA was spoofed — treat as unknown.
    */
   searchBotVerified?: boolean;
+  /** Request pathname for path-scoped crawler blocks (e.g., Applebot on /document/*). */
+  pathname?: string;
 };
 
 export function classifyCostTrafficUserAgent(
@@ -205,6 +220,13 @@ export function classifyCostTrafficUserAgent(
   options: CostTrafficClassifyOptions = {},
 ): CostTrafficClass {
   if (isBlockedCrawlerUserAgent(userAgent)) return "known_crawler";
+  if (
+    options.pathname &&
+    isDocumentWarehousePath(options.pathname) &&
+    isDocumentDisallowedBotUserAgent(userAgent)
+  ) {
+    return "known_crawler";
+  }
   if (isLegacyMobileAutomationUserAgent(userAgent)) {
     return "legacy_mobile_automation";
   }
@@ -244,6 +266,9 @@ export function readAutomatedTrafficBlockReason(
     return "legacy-mobile-fingerprint";
   }
   if (isDocumentWarehousePath(pathname)) {
+    if (isDocumentDisallowedBotUserAgent(userAgent)) {
+      return "known-crawler";
+    }
     if (
       isAllowedSearchBotUserAgent(userAgent) &&
       options.searchBotVerified === false
@@ -271,15 +296,34 @@ export function shouldBlockUnknownDocumentTraffic(
 }
 
 /**
+ * Normalizes archive identifiers (RIF / NAID, optional prefix or .pdf suffix,
+ * unhyphenated 13-digit RIF) for direct equality lookups, or null if not an id.
+ */
+export function normalizeArchiveIdentifierQuery(value: string): string | null {
+  let cleaned = value.trim();
+  cleaned = cleaned.replace(/^(?:RIF|NAID)\s*[:#]?\s*/i, "");
+  cleaned = cleaned.replace(/\.pdf$/i, "");
+  cleaned = cleaned.trim();
+
+  if (/^\d{3}-\d{4,6}-\d{3,6}$/.test(cleaned)) {
+    return cleaned;
+  }
+  const unhyphenatedRif = /^(\d{3})(\d{5})(\d{5})$/.exec(cleaned);
+  if (unhyphenatedRif) {
+    return `${unhyphenatedRif[1]}-${unhyphenatedRif[2]}-${unhyphenatedRif[3]}`;
+  }
+  if (/^\d{5,12}$/.test(cleaned)) {
+    return cleaned;
+  }
+  return null;
+}
+
+/**
  * Returns true for archive identifiers that can be resolved with direct
  * equality predicates instead of full text/OCR scans.
  */
 export function isArchiveIdentifierQuery(value: string): boolean {
-  const query = value.trim();
-  return (
-    /^\d{3}-\d{4,6}-\d{3,6}$/.test(query) ||
-    /^\d{7,12}$/.test(query)
-  );
+  return normalizeArchiveIdentifierQuery(value) !== null;
 }
 
 /**

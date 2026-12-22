@@ -4,16 +4,23 @@ import {
   PRIVATE_NO_STORE_CACHE_CONTROL,
 } from "@/lib/html-cache-control";
 import { fetchTopic } from "@/lib/warehouse";
+import {
+  warehouseRequestContextFromHeaders,
+  withWarehouseRequestContext,
+} from "@/lib/warehouse-request-context";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
   try {
-    const res = await fetchTopic(slug);
+    const res = await withWarehouseRequestContext(
+      warehouseRequestContextFromHeaders(req.headers, "api_topic"),
+      () => fetchTopic(slug),
+    );
     if (!res) {
       return NextResponse.json(
         { error: "Topic not found" },

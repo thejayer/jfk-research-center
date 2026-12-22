@@ -1,12 +1,19 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { NO_STORE_CACHE_CONTROL } from "@/lib/html-cache-control";
 import { fetchAllTopics } from "@/lib/warehouse";
+import {
+  warehouseRequestContextFromHeaders,
+  withWarehouseRequestContext,
+} from "@/lib/warehouse-request-context";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const topics = await fetchAllTopics();
+    const topics = await withWarehouseRequestContext(
+      warehouseRequestContextFromHeaders(req.headers, "api_topics"),
+      () => fetchAllTopics(),
+    );
     return NextResponse.json(
       { topics },
       {

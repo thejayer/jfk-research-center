@@ -90,9 +90,16 @@ describe("warehouse search SQL cost envelope", () => {
     expect(sqlSelectsStarFromRecords(sql)).toBe(false);
     expect(sqlSelectsReleaseHistory(sql)).toBe(false);
     expect(sql).toContain("UNNEST(@ocrHitIds)");
+    expect(sql).toContain("STRPOS(LOWER(r.title), LOWER(@qNorm)) > 0");
+    expect(sql).toContain("STRPOS(LOWER(r.description), LOWER(@qNorm)) > 0");
+    expect(sql).not.toMatch(/@qLike|\bLIKE\b/i);
     for (const column of SEARCH_DOCUMENT_COLUMNS) {
       expect(sql).toContain(`r.${column}`);
     }
+    const matchedSql = buildQueryMatchedDocumentsSql(tables);
+    expect(matchedSql).toContain("STRPOS(LOWER(r.title), LOWER(@qNorm)) > 0");
+    expect(matchedSql).toContain("STRPOS(LOWER(r.description), LOWER(@qNorm)) > 0");
+    expect(matchedSql).not.toMatch(/@qLike|\bLIKE\b/i);
   });
 
   it("loads OCR document ids with one exact token predicate", () => {
