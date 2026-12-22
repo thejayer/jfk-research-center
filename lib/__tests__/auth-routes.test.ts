@@ -339,17 +339,18 @@ describe("auth routes with the login gate on", () => {
     expect(setCookieHeader(res)).toMatch(/Max-Age=0/);
   });
 
-  it("sends an email link without enumerating accounts", async () => {
+  it.each(["A@Example.com", "archive-helper@agentmail.to"])(
+    "sends a verification link without enumerating accounts for %s", async (email) => {
     toolkit.sendEmailSignInLink.mockResolvedValue(undefined);
     const res = await postEmailLink(
       jsonRequest("https://jfk.local/api/auth/email-link", {
-        body: { email: "A@Example.com", next: "/search" },
+        body: { email, next: "/account" },
         headers: sameOrigin(),
       }),
     );
     expect(res.status).toBe(200);
     expect(toolkit.sendEmailSignInLink).toHaveBeenCalledWith(
-      "a@example.com",
+      email.toLowerCase(),
       expect.stringContaining("/login/complete"),
     );
     const continueUrl = toolkit.sendEmailSignInLink.mock.calls[0]?.[1] as string;

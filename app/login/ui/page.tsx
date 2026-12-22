@@ -40,7 +40,7 @@ export default async function LoginPage({
           lineHeight: 1.5,
         }}
       >
-        Free account. Use a sign-in email link or Google. Appearance in a
+        Use a personal or authorized agent inbox for an email link, or sign in with Google. Appearance in a
         public record is not an accusation.
       </p>
       <AuthForm mode="login" nextPath={next} errorCode={error} />

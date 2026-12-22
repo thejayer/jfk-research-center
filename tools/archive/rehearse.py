@@ -13,17 +13,17 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 from urllib.parse import urlsplit
 
-from openpyxl import load_workbook
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from archive import Library, build, encode, digest, project
+from archive import Library, digest
+from snapshot import snapshot
+from stage_private import validate
 
 HERE = Path(__file__).resolve().parent
 assert {name for _, name in socket.if_nameindex()} == {"lo"}
 print("Isolated network verified: loopback only", flush=True)
 
 
-from snapshot import snapshot
 
 def stage(work):
     root = work / "release"
@@ -138,6 +138,13 @@ def run(work):
         remaining[0] = 0
         assert quotas[token] > len(bulk)
         get("archive.jsonl.gz", 429)
+        assert validate(bulk) == digest(bulk)
+        try:
+            validate(gzip.compress(b'{"id":"extra","title":"Extra","agency":"Other","chunks":[{"text":"blocked"}]}\n'))
+        except ValueError:
+            print("Private staging rejected non-metadata input")
+        else:
+            raise AssertionError("unexpected upload eligibility")
         before = counters.copy()
         path = work / "bulk.gz"
         path.write_bytes(bulk)
