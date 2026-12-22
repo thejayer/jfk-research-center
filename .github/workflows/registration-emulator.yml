@@ -1,5 +1,8 @@
 name: Private registration test
 on:
+  push:
+    branches: [research/jfk-staging-check]
+    paths: [".github/workflows/registration-emulator.yml", "lib/__tests__/registration-emulator.test.ts"]
   pull_request:
     paths:
       - ".github/workflows/registration-emulator.yml"
@@ -22,8 +25,24 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - name: Prepare local Python dependencies
+        run: |
+          python3 -m venv /tmp/offline-env
+          /tmp/offline-env/bin/pip install --quiet --only-binary=:all: openpyxl==3.1.5 defusedxml==0.7.1
+      - name: Fetch the public National Archives metadata spreadsheet
+        run: |
+          for batch in 2017-2018 2021 2022 2023; do
+            curl --fail --silent --show-error --max-time 60 --retry 2 --max-filesize 12000000 --proto '=https' -o "/tmp/nara-$batch.xlsx" "https://www.archives.gov/files/research/jfk/national-archives-jfk-assassination-records-$batch-release.xlsx"
+          done
+      - name: Build and validate the full candidate without network access
+        run: |
+          sudo unshare --net -- bash -ec '
+            runuser -u runner -- env -i HOME=/tmp PATH=/usr/bin:/bin /tmp/offline-env/bin/python -B tools/archive/snapshot.py /tmp /tmp/jfk-staging-release >/dev/null
+            runuser -u runner -- env -i HOME=/tmp PATH=/usr/bin:/bin /tmp/offline-env/bin/python -B tools/archive/stage_private.py /tmp/jfk-staging-release/archive.jsonl.gz
+          '
       - name: Exercise both registrations with a disposable local Firebase project
         env:
+          JFK_TEST_ARCHIVE: full
           JFK_FIREBASE_PROJECT_ID: demo-jfk-archive
           FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
         run: |
