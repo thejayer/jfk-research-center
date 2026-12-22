@@ -11,8 +11,42 @@ jobs:
       contents: read
       id-token: write
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 8
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Prepare local Python dependencies
+        run: |
+          python3 -m venv /tmp/offline-env
+          /tmp/offline-env/bin/pip install --quiet --only-binary=:all: openpyxl==3.1.5 defusedxml==0.7.1
+      - name: Fetch the public National Archives metadata spreadsheet
+        run: |
+          for batch in 2017-2018 2021 2022 2023; do
+            curl --fail --silent --show-error --max-time 60 --retry 2 --max-filesize 12000000 --proto '=https' -o "/tmp/nara-$batch.xlsx" "https://www.archives.gov/files/research/jfk/national-archives-jfk-assassination-records-$batch-release.xlsx"
+          done
+      - name: Build and validate the full candidate without network access
+        run: |
+          sudo unshare --net -- bash -ec '
+            runuser -u runner -- env -i HOME=/tmp PATH=/usr/bin:/bin /tmp/offline-env/bin/python -B tools/archive/snapshot.py /tmp /tmp/jfk-staging-release >/dev/null
+            runuser -u runner -- env -i HOME=/tmp PATH=/usr/bin:/bin /tmp/offline-env/bin/python -B tools/archive/stage_private.py /tmp/jfk-staging-release/archive.jsonl.gz
+          '
+      - name: Start disposable Auth emulator before cloud login
+        env:
+          FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+        run: |
+          echo '{"emulators":{"auth":{"host":"127.0.0.1","port":9099},"ui":{"enabled":false}}}' > "$RUNNER_TEMP/firebase.json"
+          npx --yes firebase-tools@14.22.0 emulators:start --project demo-jfk-archive --config "$RUNNER_TEMP/firebase.json" --only auth > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          for n in {1..90}; do
+            if curl -fsS http://127.0.0.1:9099/emulator/v1/projects/demo-jfk-archive/oobCodes -o /dev/null 2>/dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
       - uses: google-github-actions/auth@v3
         with:
           project_id: jfk-vault
@@ -21,18 +55,32 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v3
         with:
           project_id: jfk-vault
-      - name: Check JFK parent and create a new unbilled staging project only under that parent
+      - name: Use real private storage and Firebase Auth emulator sessions
         shell: bash
+        env:
+          JFK_STAGING_STORAGE: private
+          JFK_TEST_ARCHIVE: full
+          JFK_FIREBASE_PROJECT_ID: demo-jfk-archive
+          FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
         run: |
           set -euo pipefail
-          parent=$(gcloud projects describe jfk-vault --format='json(parent,projectNumber)' --quiet)
-          jq -e '(.projectNumber|tostring) == "690906762945"' <<< "$parent" >/dev/null
-          kind=$(jq -r '.parent.type // "none"' <<< "$parent")
-          number=$(jq -r '.parent.id // ""' <<< "$parent")
-          case "$kind" in
-            organization|folder) echo "Found a Google Cloud $kind parent" ;;
-            *) echo '::error::No organization or folder parent on JFK. Service account cannot create an unparented project.'; exit 1 ;;
-          esac
-          [[ "$number" =~ ^[0-9]+$ ]]
-          gcloud projects create jfk-research-stg-690906762945 --name="JFK Research Staging" "--$kind=$number" --no-set-as-default --quiet
-          echo "Created a new staging project. No billing account linked."
+          bucket=jfk-private-archive-690906762945-pilot
+          key="usage/check-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gcloud storage buckets describe "gs://$bucket" --raw --format=json | jq -e '
+            (.projectNumber | tostring) == "690906762945" and
+            .iamConfiguration.publicAccessPrevention == "enforced" and
+            .iamConfiguration.uniformBucketLevelAccess.enabled == true and
+            any(.lifecycle.rule[]; .action.type == "Delete" and .condition.age == 2 and .condition.matchesPrefix == ["usage/"])'
+          blob=/tmp/jfk-staging-release/archive.jsonl.gz
+          echo "8c2db7b2e320710ed0ac2a21a27ade05e15adae523da9495156a1215e5b3ecb9  $blob" | sha256sum -c -
+          gcloud storage cp --if-generation-match=0 --content-type=application/gzip --cache-control=private,no-store "$blob" "gs://$bucket/$key.jsonl.gz"
+          generation=$(gcloud storage objects describe "gs://$bucket/$key.jsonl.gz" --format='value(generation)')
+          [[ "$generation" =~ ^[0-9]+$ ]]
+          trap 'gcloud storage rm --if-generation-match="$generation" "gs://$bucket/$key.jsonl.gz"' EXIT
+          status=$(curl --max-time 15 --silent --show-error -o /dev/null -w '%{http_code}' "https://storage.googleapis.com/$bucket/$key.jsonl.gz")
+          [[ "$status" == 403 || "$status" == 401 ]]
+          echo "Anonymous access denied: HTTP $status"
+          node_modules/.bin/vitest run lib/__tests__/registration-emulator.test.ts --reporter=verbose
+          gcloud storage cat "gs://$bucket/$key.json" | jq -e 'length == 2 and all(.[]; . == 973221)'
+          echo "Both counters verified"
+          gcloud storage rm "gs://$bucket/$key.json"

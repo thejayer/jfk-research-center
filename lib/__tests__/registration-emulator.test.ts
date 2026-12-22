@@ -18,6 +18,11 @@ const emulator = "127.0.0.1:9099";
 const enabled = process.env.FIREBASE_AUTH_EMULATOR_HOST === emulator &&
   process.env.JFK_FIREBASE_PROJECT_ID === project;
 const http = globalThis.fetch;
+const cloud = enabled && process.env.JFK_STAGING_STORAGE === "private";
+const bucket = "jfk-private-archive-690906762945-pilot";
+const key = "usage/check-" + process.env.GITHUB_RUN_ID + "-" + process.env.GITHUB_RUN_ATTEMPT;
+const expectedDigest = "8c2db7b2e320710ed0ac2a21a27ade05e15adae523da9495156a1215e5b3ecb9";
+let cloudReads = 0;
 const origin = "https://jfk-staging.example.invalid";
 
 function post(suffix: string, body: object) {
@@ -34,6 +39,27 @@ beforeAll(() => {
   vi.stubEnv("SITE_URL", origin);
   vi.stubGlobal("fetch", (input: string, init?: RequestInit) => {
     const url = new URL(input);
+    if (cloud && url.origin === "https://storage.googleapis.com") {
+      // Use run-specific objects under the short-lived usage prefix only.
+      const base = "/storage/v1/b/" + bucket + "/o";
+      const ledger = key + ".json";
+      if (url.pathname === "/upload" + base && init?.method === "POST") {
+        if (!/^usage\/\d{4}-\d{2}-\d{2}\.json$/.test(url.searchParams.get("name") ?? "")) throw Error("bad ledger");
+        url.searchParams.set("name", ledger);
+      } else {
+        if (init?.method || !url.pathname.startsWith(base + "/")) throw Error("unexpected storage call");
+        const name = decodeURIComponent(url.pathname.slice(base.length + 1));
+        if (name === "releases/" + expectedDigest + ".jsonl.gz") {
+          url.pathname = base + "/" + encodeURIComponent(key + ".jsonl.gz");
+          if (url.searchParams.get("alt") === "media") cloudReads++;
+        } else if (/^usage\/\d{4}-\d{2}-\d{2}\.json$/.test(name)) {
+          url.pathname = base + "/" + encodeURIComponent(ledger);
+        } else throw Error("unexpected staging key");
+      }
+      const response = await http(url, init);
+      if (!response.ok && response.status !== 404) console.error("Storage status", response.status);
+      return response;
+    }
     if (url.origin !== "https://identitytoolkit.googleapis.com") throw Error("unexpected provider");
     return http("http://" + emulator + "/identitytoolkit.googleapis.com" + url.pathname + url.search, init);
   });
@@ -70,7 +96,7 @@ it.runIf(enabled).each(["personal@example.com", "archive-helper@agentmail.to"])(
       const digest = sha(data);
       const uidHash = sha(user.uid);
       vi.stubEnv("JFK_ARCHIVE_ENABLED", "true");
-      vi.stubEnv("JFK_ARCHIVE_BUCKET", "jfk-private-archive-local");
+      vi.stubEnv("JFK_ARCHIVE_BUCKET", cloud ? bucket : "jfk-private-archive-local");
       vi.stubEnv("JFK_ARCHIVE_SHA256", digest);
       vi.stubEnv("JFK_ARCHIVE_BYTES", String(data.length));
       vi.stubEnv("JFK_ARCHIVE_UID_HASHES", sha("other"));
@@ -93,7 +119,12 @@ it.runIf(enabled).each(["personal@example.com", "archive-helper@agentmail.to"])(
           return true;
         },
       };
-      vi.mocked(archiveStorage).mockClear().mockReturnValue(store);
+      const previousReads = cloudReads;
+      if (cloud) {
+        expect(digest).toBe(expectedDigest);
+        const real = await vi.importActual<typeof import("../archive-storage")>("../archive-storage");
+        vi.mocked(archiveStorage).mockClear().mockReturnValue(real.archiveStorage(bucket));
+      } else vi.mocked(archiveStorage).mockClear().mockReturnValue(store);
       function download(cookie?: string, site = "same-origin") {
         const request = new NextRequest(origin + "/api/auth/archive", {
           method: "POST", headers: { origin, "sec-fetch-site": site },
@@ -120,10 +151,13 @@ it.runIf(enabled).each(["personal@example.com", "archive-helper@agentmail.to"])(
         expect(rows.every(row => JSON.parse(row).chunks.length === 0)).toBe(true);
       }
       expect((await download(session!.value)).status).toBe(429);
-      expect(payloadReads).toBe(allowed);
-      expect(JSON.parse(ledger)).toEqual({ [uidHash]: allowed * data.length });
+      if (cloud) expect(cloudReads - previousReads).toBe(allowed);
+      else {
+        expect(payloadReads).toBe(allowed);
+        expect(JSON.parse(ledger)).toEqual({ [uidHash]: allowed * data.length });
+      }
       await getAuth().updateUser(user.uid, { disabled: true });
       expect((await download(session!.value)).status).toBe(401);
-      console.log("Verified 12,530 records, checksum, denials, quota and account disablement with local storage");
+      console.log("Verified 12,530 records, checksum, denials, quota and account disablement with", cloud ? "private GCS" : "local storage");
     }
-  }, 30000);
+  }, 60000);

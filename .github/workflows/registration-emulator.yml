@@ -1,8 +1,5 @@
 name: Private registration test
 on:
-  push:
-    branches: [research/jfk-staging-check]
-    paths: [".github/workflows/registration-emulator.yml", "lib/__tests__/registration-emulator.test.ts"]
   pull_request:
     paths:
       - ".github/workflows/registration-emulator.yml"
