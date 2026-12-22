@@ -44,4 +44,41 @@ describe("keyboard shortcuts preference", () => {
     expect(readShortcutsDisabled(broken)).toBe(false);
     expect(() => writeShortcutsDisabled(true, broken)).not.toThrow();
   });
+
+  it("keeps in-memory default preference when setItem throws over stale '0' and resets when cleared", () => {
+    const originalWindow = (globalThis as { window?: unknown }).window;
+    const data = new Map<string, string>([
+      [SHORTCUTS_DISABLED_STORAGE_KEY, "0"],
+    ]);
+    let throwOnSet = true;
+    const fakeWindow = {
+      localStorage: {
+        getItem: (key: string) => data.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          if (throwOnSet) throw new Error("quota exceeded");
+          data.set(key, value);
+        },
+      },
+      dispatchEvent: () => true,
+    };
+    (globalThis as { window?: unknown }).window = fakeWindow;
+    try {
+      writeShortcutsDisabled(true);
+      expect(readShortcutsDisabled()).toBe(true);
+
+      throwOnSet = false;
+      writeShortcutsDisabled(true);
+      expect(data.get(SHORTCUTS_DISABLED_STORAGE_KEY)).toBe("1");
+      expect(readShortcutsDisabled()).toBe(true);
+
+      data.delete(SHORTCUTS_DISABLED_STORAGE_KEY);
+      expect(readShortcutsDisabled()).toBe(false);
+    } finally {
+      if (originalWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        (globalThis as { window?: unknown }).window = originalWindow;
+      }
+    }
+  });
 });

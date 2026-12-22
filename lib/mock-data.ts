@@ -221,9 +221,8 @@ const ENTITY_TABLE: Record<string, EntityDetail> = {
     name: "Rolando Cubela",
     type: "person",
     aliases: ["AMLASH", "AMLASH-1", "Rolando Cubela Secades"],
-    born: "1932-01-19",
-    died: "2022-08-23",
-    activeYears: "1959–1966",
+    born: "1932-09-09",
+    activeYears: "1957–1979",
     summary:
       "Cuban revolutionary figure and CIA contact designated AMLASH-1 in declassified Cuba operations files.",
     description:
