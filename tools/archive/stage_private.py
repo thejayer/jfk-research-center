@@ -19,7 +19,7 @@ def validate(data):
     with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
         for record in rows(stream):
             doc = record["id"]
-            expected = project(dict(document_id=doc, naid=doc, title=record["title"],
+            expected = project(dict(document_id=doc, title=record["title"],
                                     agency=record["agency"]))
             if record != expected or doc in seen or len(seen) >= 12530:
                 raise ValueError("unexpected content or duplicate")

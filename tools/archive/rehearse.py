@@ -133,7 +133,7 @@ def run(work):
             assert len(data) == item["bytes"] and digest(data) == item["sha256"]
             record = json.loads(data)
             assert record["chunks"] == [] and record["title"] == item["title"]
-            assert set(record) == {"id", "naid", "title", "url", "agency", "chunks"}
+            assert set(record) == {"id", "title", "url", "agency", "chunks"}
         transferred = 16000000 - remaining[0]
         remaining[0] = 0
         assert quotas[token] > len(bulk)

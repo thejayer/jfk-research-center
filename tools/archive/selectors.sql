@@ -15,7 +15,7 @@ WITH candidate AS (
  SELECT * FROM ranked QUALIFY COUNT(*) OVER(PARTITION BY id)=1
 )
 , pins AS (
-  SELECT LOWER(TO_HEX(SHA256(CONCAT(TO_JSON_STRING(STRUCT(agency AS agency, ARRAY<STRING>[] AS chunks, id AS id, id AS naid, title AS title, CONCAT('https://researchjfk.ai/document/',id) AS url)), '\n')))) AS pin
+  SELECT LOWER(TO_HEX(SHA256(CONCAT(TO_JSON_STRING(STRUCT(agency AS agency, ARRAY<STRING>[] AS chunks, id AS id, title AS title, CONCAT('https://researchjfk.ai/document/',id) AS url)), '\n')))) AS pin
   FROM eligible
 ), numbered AS (
   SELECT ROW_NUMBER() OVER(ORDER BY pin) - 1 AS n,pin FROM pins

@@ -37,7 +37,7 @@ def snapshot(inputs, destination):
                                           for k in ("Record Num", "Title", "Originator")]
                     if len(doc) != 15 or not title or len(title) > 130 or not agency or len(agency) > 50:
                         continue
-                    item = dict(document_id=doc, naid=doc, agency=agency, title=title)
+                    item = dict(document_id=doc, agency=agency, title=title)
                     pin = digest(encode(project(item)))
                     if pin[:10] in selectors:
                         if pin[:10] in found and found[pin[:10]][0] != pin:
