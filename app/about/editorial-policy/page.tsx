@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { fetchCorpusManifest } from "@/lib/api-client";
 import { ocrCoverageSentence } from "@/lib/corpus-coverage";
 import { formatNumber } from "@/lib/format";
@@ -49,7 +50,15 @@ export default async function EditorialPolicyPage() {
   const manifest = await fetchCorpusManifest();
 
   return (
-    <div className="container" style={{ paddingTop: 40, paddingBottom: 96 }}>
+    <div className="container" style={{ paddingTop: 20, paddingBottom: 96 }}>
+      <Breadcrumb
+        items={[
+          { label: "Home", href: "/" },
+          { label: "About", href: "/about" },
+          { label: "Editorial policy" },
+        ]}
+        style={{ marginBottom: 24 }}
+      />
       <AboutHero title="Editorial policy" aside={<AboutNav items={NAV_ITEMS} />}>
         <p>
           The site is built to help readers inspect the record. It avoids

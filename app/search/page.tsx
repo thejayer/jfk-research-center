@@ -232,7 +232,7 @@ export default async function SearchPage({
               {filters.graphMatch && group === "results" && (
                 <p className="muted">
                   Graph records with medium or high confidence for every selected entity
-                  {" "}({filters.entity.map((id) => response.filters.entityLabels[id] ?? id).join(", ")}).
+                  {" "}({filters.entity.map((id) => Object.hasOwn(response.filters.entityLabels, id) ? response.filters.entityLabels[id] : id).join(", ")}).
                 </p>
               )}
               <ResultHeading
@@ -1131,28 +1131,26 @@ function ModeTabs({
 }) {
   return (
     <div>
-      <div
-        role="tablist"
-        aria-label="Search mode"
-        className={styles.modeTabs}
-      >
-        <TabLink
-          label="Documents"
-          active={mode === "document"}
-          href={buildSearchUrl(q, "document", filters)}
-        />
-        <TabLink
-          label="Mentions"
-          active={mode === "mention"}
-          href={buildSearchUrl(q, "mention", filters)}
-        />
-        {!semanticDisabled && (
+      <div className={styles.modeTabs}>
+        <nav aria-label="Search mode" className={styles.modeTabsNav}>
           <TabLink
-            label="Semantic"
-            active={mode === "semantic"}
-            href={buildSearchUrl(q, "semantic", filters)}
+            label="Documents"
+            active={mode === "document"}
+            href={buildSearchUrl(q, "document", filters)}
           />
-        )}
+          <TabLink
+            label="Mentions"
+            active={mode === "mention"}
+            href={buildSearchUrl(q, "mention", filters)}
+          />
+          {!semanticDisabled && (
+            <TabLink
+              label="Semantic"
+              active={mode === "semantic"}
+              href={buildSearchUrl(q, "semantic", filters)}
+            />
+          )}
+        </nav>
         {q && (
           <span
             className={`muted ${styles.modeTotal}`}
@@ -1192,8 +1190,7 @@ function TabLink({
     <Link
       prefetch={false}
       href={href}
-      role="tab"
-      aria-selected={active}
+      aria-current={active ? "page" : undefined}
       className={`${styles.modeTab} ${active ? styles.modeTabActive : ""}`}
     >
       {label}
@@ -1491,7 +1488,7 @@ function buildEmptySuggestions({
         },
     selectedEntity
       ? {
-          label: `Open ${entityLabels[selectedEntity] ?? "entity dossier"}`,
+          label: `Open ${Object.hasOwn(entityLabels, selectedEntity) ? entityLabels[selectedEntity] : "entity dossier"}`,
           detail: "Review records connected to the selected entity.",
           href: `/entity/${encodeURIComponent(selectedEntity)}`,
         }

@@ -216,6 +216,37 @@ const ENTITY_TABLE: Record<string, EntityDetail> = {
     documentCount: 84,
     mentionCount: 512,
   },
+  cubela: {
+    slug: "cubela",
+    name: "Rolando Cubela",
+    type: "person",
+    aliases: ["AMLASH", "AMLASH-1", "Rolando Cubela Secades"],
+    born: "1932-09-09",
+    activeYears: "1957–1979",
+    summary:
+      "Cuban revolutionary figure and CIA contact designated AMLASH-1 in declassified Cuba operations files.",
+    description:
+      "Rolando Cubela was a Cuban official involved in CIA contacts documented under the AMLASH cryptonym series during 1963. Those files were later reviewed by the Church Committee, HSCA, and ARRB.",
+    href: "/entity/cubela",
+    documentCount: 28,
+    mentionCount: 94,
+  },
+  "win-scott": {
+    slug: "win-scott",
+    name: "Winston M. Scott",
+    type: "person",
+    aliases: ["Win Scott", "Winston Mackinley Scott"],
+    born: "1909-03-30",
+    died: "1971-04-26",
+    activeYears: "1956–1969",
+    summary:
+      "CIA Chief of Station in Mexico City from 1956 to 1969, overseeing LIENVOY and LIEMPTY station operations.",
+    description:
+      "Winston Scott directed the CIA's Mexico City station during Lee Harvey Oswald's autumn 1963 visit. His station traffic and later investigative reviews anchor the Mexico City record.",
+    href: "/entity/win-scott",
+    documentCount: 64,
+    mentionCount: 218,
+  },
 };
 
 // ----------------------------------------------------------------------------
@@ -270,6 +301,18 @@ const TOPIC_TABLE: Record<string, TopicDetail> = {
     documentCount: 1247,
     href: "/topic/cia",
     relatedSlugs: ["mexico-city", "hsca"],
+    aiSummary: {
+      text: "CIA records in the JFK Collection span Oswald's 201 personality file, Mexico City and Miami station traffic, and later counterintelligence reviews released between 1993 and 2025.",
+      model: "mock-topic-summary",
+      generatedAt: "2026-01-15T00:00:00.000Z",
+      sourceDocCount: 12,
+    },
+    aiArticle: {
+      text: "Researchers reading CIA holdings generally start with the chronological sequence of Oswald's 201 file alongside station cables from Mexico City. Cross-referencing release dates against committee reviews shows where redactions persisted over decades and where later releases added context.",
+      model: "mock-topic-article",
+      generatedAt: "2026-01-15T00:00:00.000Z",
+      sourceDocCount: 12,
+    },
   },
   fbi: {
     slug: "fbi",
@@ -3032,7 +3075,7 @@ const OPEN_QUESTION_THREADS: Record<string, OpenQuestionThread[]> = {
       question:
         "Why did some Oswald-related cable descriptions lag behind station reporting from Mexico City?",
       summary:
-        "The mock corpus preserves both cable text and later file descriptions, leaving timing and routing as the core research issue.",
+        "The mock corpus preserves both LIENVOY cable context and later file descriptions, leaving timing and routing as the core research issue.",
       tensionType: "timing",
       supportingDocIds: ["oswald-201-file-vol1", "mexico-city-cable-oct8"],
       status: "open",
@@ -3042,9 +3085,9 @@ const OPEN_QUESTION_THREADS: Record<string, OpenQuestionThread[]> = {
     {
       id: "oq-cia-2",
       question:
-        "Which CI routing notes were routine file handling and which changed later access to Oswald material?",
+        "Which CI routing notes on AMLASH and related files were routine handling and which changed later access to Oswald material?",
       summary:
-        "Counterintelligence handling notes are meaningful only when compared against surrounding file movement.",
+        "Counterintelligence handling notes referencing ODENVY and AMLASH-1 are meaningful only when compared against surrounding file movement.",
       tensionType: "pattern",
       supportingDocIds: ["angleton-memo-ci-routing", "nosenko-debriefing-summary"],
       status: "partially_resolved",
@@ -3092,15 +3135,130 @@ const OPEN_QUESTION_FOOTNOTES: EditorialFootnote[] = [
 
 const OPEN_QUESTION_CRYPTONYMS: CryptonymEntry[] = [
   {
-    cryptonym: "CI",
-    meaning: "Counterintelligence",
+    cryptonym: "AMLASH",
+    meaning: "CIA operation involving Cuban official Rolando Cubela.",
     status: "declassified",
-    firstPublicSource: "CIA file context",
+    firstPublicSource: "Church Committee / ARRB releases",
+    sourceCitationId: "nara-jfk-collection",
+    relatedEntityIds: ["cia", "cubela"],
+    notes: "AM digraph denotes Cuba-related CIA operations.",
+  },
+  {
+    cryptonym: "AMLASH-1",
+    meaning: "Operational cryptonym assigned to Rolando Cubela.",
+    status: "declassified",
+    firstPublicSource: "CIA Inspector General Report (1967, declassified)",
+    sourceCitationId: "nara-jfk-collection",
+    relatedEntityIds: ["cia", "cubela"],
+    notes: "Numbered suffix identifies an individual agent or contact within the AMLASH series.",
+  },
+  {
+    cryptonym: "GPFLOOR",
+    meaning: "Post-assassination CIA cryptonym for Lee Harvey Oswald.",
+    status: "declassified",
+    firstPublicSource: "ARRB CIA cryptonym releases",
+    sourceCitationId: "nara-jfk-collection",
+    relatedEntityIds: ["oswald", "cia"],
+    notes: "Used in headquarters and station cable traffic following November 22, 1963.",
+  },
+  {
+    cryptonym: "GPIDEAL",
+    meaning: "CIA cryptonym used for President John F. Kennedy.",
+    status: "declassified",
+    firstPublicSource: "ARRB CIA cryptonym releases",
     sourceCitationId: "nara-jfk-collection",
     relatedEntityIds: ["cia"],
-    notes: "Used in mock open-question copy to model glossary behavior.",
+    notes: "Appears in post-assassination investigative correspondence.",
+  },
+  {
+    cryptonym: "HTLINGUAL",
+    meaning: "CIA mail-opening program operating from 1952 to 1973.",
+    status: "declassified",
+    firstPublicSource: "Rockefeller Commission & Church Committee reports",
+    sourceCitationId: "nara-jfk-collection",
+    relatedEntityIds: ["cia"],
+    notes: "Monitored international mail through New York City.",
+  },
+  {
+    cryptonym: "KUBARK",
+    meaning: "CIA cryptonym designating the Central Intelligence Agency itself.",
+    status: "declassified",
+    firstPublicSource: "Declassified CIA internal manuals and cables",
+    sourceCitationId: "nara-jfk-collection",
+    relatedEntityIds: ["cia"],
+    notes: "KU digraph designates CIA headquarters components.",
+  },
+  {
+    cryptonym: "LCFLUTTER",
+    meaning: "CIA polygraph interrogation testing program.",
+    status: "declassified",
+    firstPublicSource: "ARRB releases",
+    sourceCitationId: "nara-jfk-collection",
+    relatedEntityIds: ["cia"],
+    notes: "Referenced in source vetting and defector debriefing records.",
+  },
+  {
+    cryptonym: "LICOZY",
+    meaning: "Partially declassified Mexico City station cryptonym.",
+    status: "partial",
+    firstPublicSource: "JFK Records Act releases",
+    sourceCitationId: "nara-jfk-collection",
+    relatedEntityIds: ["cia"],
+    notes: "Public record identifies the station context while certain operational details remain restricted.",
+  },
+  {
+    cryptonym: "LIEMPTY",
+    meaning: "CIA photographic surveillance operation in Mexico City.",
+    status: "declassified",
+    firstPublicSource: "HSCA Mexico City records / ARRB releases",
+    sourceCitationId: "nara-jfk-collection",
+    relatedEntityIds: ["cia", "win-scott"],
+    notes: "Monitored entrances to the Soviet and Cuban diplomatic compounds.",
+  },
+  {
+    cryptonym: "LIENVOY",
+    meaning: "Joint CIA-Mexican telephone tap operation in Mexico City.",
+    status: "declassified",
+    firstPublicSource: "HSCA Lopez Report / ARRB releases",
+    sourceCitationId: "nara-jfk-collection",
+    relatedEntityIds: ["cia", "win-scott"],
+    notes: "Recorded calls involving diplomatic missions in Mexico City during 1963.",
+  },
+  {
+    cryptonym: "ODENVY",
+    meaning: "CIA cryptonym for the Federal Bureau of Investigation (FBI).",
+    status: "declassified",
+    firstPublicSource: "Declassified CIA cable releases",
+    sourceCitationId: "nara-jfk-collection",
+    relatedEntityIds: ["fbi", "hoover"],
+    notes: "OD digraph identifies U.S. government departments and agencies.",
+  },
+  {
+    cryptonym: "PBRUMEN",
+    meaning: "CIA digraph and cryptonym referring to Cuba.",
+    status: "declassified",
+    firstPublicSource: "ARRB CIA cryptonym releases",
+    sourceCitationId: "nara-jfk-collection",
+    relatedEntityIds: ["cia"],
+    notes: "Replaced earlier Cuba country designations in the early 1960s.",
+  },
+  {
+    cryptonym: "ZRRIFLE",
+    meaning: "CIA executive-action capability project managed inside Headquarters.",
+    status: "declassified",
+    firstPublicSource: "Church Committee Interim Report (1975)",
+    sourceCitationId: "nara-jfk-collection",
+    relatedEntityIds: ["cia"],
+    notes: "Reviewed by the Church Committee and HSCA in connection with overseas plots.",
   },
 ];
+
+export function buildCryptonymGlossary(): CryptonymEntry[] {
+  return OPEN_QUESTION_CRYPTONYMS.map((entry) => ({
+    ...entry,
+    relatedEntityIds: [...entry.relatedEntityIds],
+  }));
+}
 
 function openQuestionTopicCard(slug: string): OpenQuestionsTopicCard {
   const topic = TOPIC_TABLE[slug]!;

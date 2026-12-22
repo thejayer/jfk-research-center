@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KeyboardShortcutsTrigger } from "./keyboard-shortcuts-trigger";
 import { LegalFooterLinks } from "./legal-footer-links";
 
 export function SiteFooter({
@@ -52,6 +53,7 @@ export function SiteFooter({
           <FooterLink href="/open-questions">Open Questions</FooterLink>
           <FooterLink href="/tensions">Tension map</FooterLink>
           <FooterLink href="/established-facts">Established Facts</FooterLink>
+          <FooterLink href="/glossary">Glossary</FooterLink>
           <FooterLink href="/releases">Release history</FooterLink>
           <FooterLink href="/bibliography">Bibliography</FooterLink>
         </FooterCol>
@@ -89,6 +91,7 @@ export function SiteFooter({
         <span>© {new Date().getFullYear()} JFK Research Center — independent archival research project.</span>
         <span>
           Built with Next.js · Backed by BigQuery.
+          <KeyboardShortcutsTrigger />
           <LegalFooterLinks serverEnabled={showLegalLinks} />
         </span>
       </div>

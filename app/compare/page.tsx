@@ -42,8 +42,8 @@ export default async function ComparePage({
         }}
       >
         <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>Home</Link>
-        <span aria-hidden style={{ margin: "0 var(--space-sm)" }}>/</span>
-        <span style={{ color: "var(--text)" }}>Compare releases</span>
+        <span aria-hidden="true" style={{ margin: "0 var(--space-sm)" }}>/</span>
+        <span aria-current="page" style={{ color: "var(--text)" }}>Compare releases</span>
       </nav>
 
       <header style={{ maxWidth: "72ch", marginBottom: "var(--space-8xl)" }}>

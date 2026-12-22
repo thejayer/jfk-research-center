@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { fetchEntityCooccurrence } from "@/lib/api-client";
 import { CaseLinkChart } from "@/components/graph/case-link-chart";
 import { parseCaseLinkChartUrlState } from "@/lib/case-link-chart-url";
@@ -27,8 +28,12 @@ export default async function GraphPage({
   return (
     <div
       className="container"
-      style={{ paddingTop: 40, paddingBottom: 96 }}
+      style={{ paddingTop: 20, paddingBottom: 96 }}
     >
+      <Breadcrumb
+        items={[{ label: "Home", href: "/" }, { label: "Relationship graph" }]}
+        style={{ marginBottom: 24 }}
+      />
       <header style={{ maxWidth: "68ch", marginBottom: 32 }}>
         <div className="eyebrow" style={{ color: "var(--text-muted)" }}>
           Archive connections

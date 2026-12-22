@@ -104,6 +104,7 @@ import {
   buildEntityResponse,
   buildEstablishedFactsIndex,
   buildHomeResponse,
+  buildCryptonymGlossary,
   buildOpenQuestionsIndex,
   buildOpenQuestionsTopic,
   buildPhysicalEvidenceIndex,
@@ -4067,8 +4068,8 @@ async function loadCryptonymGlossary(): Promise<CryptonymGlossaryRow[]> {
        FROM \`${PROJECT}.${DATASET_CURATED}.cryptonym_glossary\`
       ORDER BY cryptonym`,
   ).catch((err) => {
-    cryptonymGlossaryCache = null;
     if (isBigQueryNotFound(err)) return [];
+    cryptonymGlossaryCache = null;
     throw err;
   });
   cryptonymGlossaryCache = {
@@ -4076,6 +4077,27 @@ async function loadCryptonymGlossary(): Promise<CryptonymGlossaryRow[]> {
     expiresAt: Date.now() + CRYPTONYM_GLOSSARY_TTL_MS,
   };
   return promise;
+}
+
+function mapCryptonymGlossaryRow(c: CryptonymGlossaryRow): CryptonymEntry {
+  return {
+    cryptonym: c.cryptonym,
+    meaning: c.meaning,
+    status:
+      c.status === "declassified" || c.status === "partial"
+        ? c.status
+        : "unresolved",
+    firstPublicSource: c.first_public_source ?? null,
+    sourceCitationId: c.source_citation_id || null,
+    relatedEntityIds: c.related_entity_ids ?? [],
+    notes: c.notes || null,
+  };
+}
+
+export async function fetchCryptonymGlossary(): Promise<CryptonymEntry[]> {
+  if (useMockData()) return buildCryptonymGlossary();
+  const rows = await loadCryptonymGlossary();
+  return rows.map(mapCryptonymGlossaryRow);
 }
 
 function mapThreadRow(t: {
@@ -4423,18 +4445,7 @@ async function loadWarehouseOpenQuestionsTopic(
   // the page can 404 cleanly rather than render an empty shell.
   if (!article && threads.length === 0) return null;
 
-  const cryptonyms: CryptonymEntry[] = cryptonymRows.map((c) => ({
-    cryptonym: c.cryptonym,
-    meaning: c.meaning,
-    status:
-      c.status === "declassified" || c.status === "partial"
-        ? c.status
-        : "unresolved",
-    firstPublicSource: c.first_public_source ?? null,
-    sourceCitationId: c.source_citation_id || null,
-    relatedEntityIds: c.related_entity_ids ?? [],
-    notes: c.notes || null,
-  }));
+  const cryptonyms: CryptonymEntry[] = cryptonymRows.map(mapCryptonymGlossaryRow);
 
   return {
     slug,

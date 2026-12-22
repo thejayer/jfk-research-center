@@ -111,6 +111,7 @@ function HomepageHero({ events }: { events: CaseTimelineEvent[] }) {
             <Link prefetch={false} href="/search?advanced=1">Advanced search</Link>
             <Link prefetch={false} href="/timeline?view=custom">Compare events</Link>
             <Link prefetch={false} href="/graph">Relationship graph</Link>
+            <Link prefetch={false} href="/glossary">Cryptonym glossary</Link>
           </nav>
         </div>
 
@@ -175,7 +176,7 @@ function ScopeTrustBand({ manifest }: { manifest: CorpusManifest }) {
           <TrustMetric
             label="OCR passages"
             value={formatNumber(manifest.ocrPassages)}
-            note="Searchable chunks"
+            note="Searchable text passages"
           />
           <TrustMetric
             label="Indexed releases"
@@ -240,7 +241,7 @@ function EntryRoutesSection({
       label: "Topics",
       code: "C",
       title: "Browse topics and investigations",
-      body: "Use curated subject lanes for investigations, agencies, events, and evidence.",
+      body: "Use curated subject guides for investigations, agencies, events, and evidence.",
       metric: `${formatNumber(topicCount)} topic dossiers`,
       action: "See topics",
     },

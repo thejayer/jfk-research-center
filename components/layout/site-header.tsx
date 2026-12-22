@@ -39,7 +39,7 @@ const DEALEY_GROUPS: NavGroup[] = [
       {
         label: "Trajectory sandbox",
         href: "/dealey-plaza/trajectory",
-        description: "3D assumptions, presets, and deterministic ray math.",
+        description: "3D sightline model comparing competing shot theories.",
       },
       {
         label: "Topic dossier",
@@ -70,6 +70,11 @@ const EXPLORE_GROUPS: NavGroup[] = [
         description: "People, agencies, locations, and organizations.",
       },
       {
+        label: "Glossary",
+        href: "/glossary",
+        description: "CIA cryptonyms, archival abbreviations, and record terms.",
+      },
+      {
         label: "Bibliography",
         href: "/bibliography",
         description: "Reference list for sources used across the site.",
@@ -77,7 +82,7 @@ const EXPLORE_GROUPS: NavGroup[] = [
       {
         label: "Official media",
         href: "/media",
-        description: "Rights-aware JFK Library photographs and media candidates.",
+        description: "Official JFK Library photographs and historic media.",
       },
     ],
   },
@@ -103,7 +108,7 @@ const EXPLORE_GROUPS: NavGroup[] = [
         label: "Tension map",
         href: "/tensions",
         description:
-          "Threads grouped by tension types: contradiction, timing, redaction, gap, pattern, related.",
+          "Where records contradict each other, leave gaps, or stay redacted.",
       },
     ],
   },
@@ -156,6 +161,7 @@ const MOBILE_GROUPS: NavGroup[] = [
     title: "Research",
     items: [
       { label: "Entities", href: "/entities" },
+      { label: "Glossary", href: "/glossary" },
       { label: "Official media", href: "/media" },
       { label: "Bibliography", href: "/bibliography" },
       { label: "Research paths", href: "/research-paths" },

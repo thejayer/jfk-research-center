@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { CorrectionsForm } from "@/components/corrections/corrections-form";
 import { publicPageMetadata } from "@/lib/seo";
 
@@ -37,7 +38,11 @@ export default async function CorrectionsPage({
   const initialTargetId = pickString(params.targetId) ?? "";
 
   return (
-    <div className="container" style={{ paddingTop: 40, paddingBottom: 96 }}>
+    <div className="container" style={{ paddingTop: 20, paddingBottom: 96 }}>
+      <Breadcrumb
+        items={[{ label: "Home", href: "/" }, { label: "Corrections" }]}
+        style={{ marginBottom: 24 }}
+      />
       <div style={{ maxWidth: "68ch" }}>
         <div className="eyebrow" style={{ color: "var(--text-muted)" }}>
           Corrections

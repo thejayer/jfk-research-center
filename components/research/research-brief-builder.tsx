@@ -119,8 +119,8 @@ export function ResearchBriefBuilder() {
     <div className={`container ${styles.shell}`}>
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
         <Link prefetch={false} href="/">Home</Link>
-        <span aria-hidden>/</span>
-        <span>Research brief</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Research brief</span>
       </nav>
 
       <header className={styles.header}>

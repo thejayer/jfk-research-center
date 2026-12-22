@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { fetchPhysicalEvidenceIndex } from "@/lib/api-client";
 import type { PhysicalEvidenceCategory } from "@/lib/api-types";
 import { formatNumber } from "@/lib/format";
@@ -37,6 +38,10 @@ export default async function EvidenceIndexPage() {
 
   return (
     <div className={`container ${styles.indexPage}`}>
+      <Breadcrumb
+        items={[{ label: "Home", href: "/" }, { label: "Physical evidence" }]}
+        style={{ marginBottom: 24 }}
+      />
       <header className={styles.indexHeader}>
         <div className={styles.heroCopy}>
           <div className="eyebrow">Physical evidence</div>

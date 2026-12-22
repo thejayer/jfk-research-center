@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { fetchCorpusManifest } from "@/lib/api-client";
 import {
   methodologyPendingLimitation,
@@ -54,7 +55,15 @@ export default async function MethodologyPage() {
   const pendingLimitation = methodologyPendingLimitation(manifest);
 
   return (
-    <div className="container" style={{ paddingTop: 40, paddingBottom: 80 }}>
+    <div className="container" style={{ paddingTop: 20, paddingBottom: 80 }}>
+      <Breadcrumb
+        items={[
+          { label: "Home", href: "/" },
+          { label: "About", href: "/about" },
+          { label: "Methodology" },
+        ]}
+        style={{ marginBottom: 24 }}
+      />
       <AboutHero title="Methodology" aside={<AboutNav items={NAV_ITEMS} />}>
         <p>
           How records enter the site, how OCR and entity references are derived,

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { ROADMAP, type RoadmapStatus } from "@/lib/roadmap";
 import { AboutHero, BackLink, ArrowRightIcon } from "../about-components";
 import { publicPageMetadata } from "@/lib/seo";
@@ -50,7 +51,15 @@ export default function RoadmapPage() {
   ) as Record<RoadmapStatus, number>;
 
   return (
-    <div className="container" style={{ paddingTop: 40, paddingBottom: 96 }}>
+    <div className="container" style={{ paddingTop: 20, paddingBottom: 96 }}>
+      <Breadcrumb
+        items={[
+          { label: "Home", href: "/" },
+          { label: "About", href: "/about" },
+          { label: "Roadmap" },
+        ]}
+        style={{ marginBottom: 24 }}
+      />
       <AboutHero
         title="Roadmap"
         aside={

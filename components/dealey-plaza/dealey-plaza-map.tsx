@@ -286,11 +286,7 @@ export function DealeyPlazaMap({ data }: Props) {
               className={`dp-chip ${active ? "dp-chip-active" : ""}`}
               aria-pressed={active}
             >
-              <span
-                className="dp-origin-swatch"
-                style={{ background: pinTone(o.key) }}
-                aria-hidden="true"
-              />
+              <OriginShapeIcon origin={o.key} color={pinTone(o.key)} />
               <span>{o.label}</span>
               <span className="dp-chip-count">{originCounts.get(o.key) ?? 0}</span>
             </button>
@@ -505,14 +501,16 @@ export function DealeyPlazaMap({ data }: Props) {
                 <desc id={`dp-pin-desc-${w.witnessId}`}>
                   Perceived shot origin: {originDisplayLabel(w.shotOriginPerceived)}.
                 </desc>
-                <circle
+                <OriginShape
+                  origin={w.shotOriginPerceived}
                   r={isSelected || isActive ? 9 : 6}
                   fill={tone}
                   stroke="var(--bg)"
                   strokeWidth={2}
                 />
                 {(isSelected || isActive) && (
-                  <circle
+                  <OriginShape
+                    origin={w.shotOriginPerceived}
                     r={14}
                     fill="none"
                     stroke={tone}
@@ -742,4 +740,109 @@ function pinTone(origin: string | null): string {
     default:
       return "var(--text-muted)";
   }
+}
+
+/**
+ * Distinct SVG shapes per perceived shot origin so witnesses remain
+ * distinguishable without relying on color alone.
+ * - TSBD: circle
+ * - Grassy knoll: triangle
+ * - Triple underpass: square
+ * - Undetermined: diamond
+ */
+function OriginShape({
+  origin,
+  r,
+  fill,
+  stroke,
+  strokeWidth,
+  opacity,
+}: {
+  origin: string | null;
+  r: number;
+  fill: string;
+  stroke: string;
+  strokeWidth: number;
+  opacity?: number;
+}) {
+  switch (origin) {
+    case "Grassy knoll / stockade fence": {
+      const top = -r * 1.2;
+      const bottom = r * 0.92;
+      const half = r * 1.15;
+      return (
+        <polygon
+          points={`0,${top} ${half},${bottom} ${-half},${bottom}`}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          opacity={opacity}
+        />
+      );
+    }
+    case "Triple underpass area": {
+      const size = r * 1.75;
+      return (
+        <rect
+          x={-size / 2}
+          y={-size / 2}
+          width={size}
+          height={size}
+          rx={1.5}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          opacity={opacity}
+        />
+      );
+    }
+    case "Texas School Book Depository":
+      return (
+        <circle
+          r={r}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          opacity={opacity}
+        />
+      );
+    default: {
+      const d = r * 1.2;
+      return (
+        <polygon
+          points={`0,${-d} ${d},0 0,${d} ${-d},0`}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          opacity={opacity}
+        />
+      );
+    }
+  }
+}
+
+function OriginShapeIcon({
+  origin,
+  color,
+}: {
+  origin: string | null;
+  color: string;
+}) {
+  return (
+    <svg
+      width={12}
+      height={12}
+      viewBox="-12 -12 24 24"
+      aria-hidden="true"
+      style={{ flexShrink: 0, display: "block" }}
+    >
+      <OriginShape
+        origin={origin}
+        r={8}
+        fill={color}
+        stroke="transparent"
+        strokeWidth={0}
+      />
+    </svg>
+  );
 }

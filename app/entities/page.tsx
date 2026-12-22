@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { fetchEntities } from "@/lib/api-client";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { EntityExplorer } from "@/components/entities/entity-explorer";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LinkButton } from "@/components/ui/button";
@@ -28,7 +29,11 @@ export default async function EntitiesIndexPage() {
   );
 
   return (
-    <div className="container" style={{ paddingTop: 40, paddingBottom: 96 }}>
+    <div className="container" style={{ paddingTop: 20, paddingBottom: 96 }}>
+      <Breadcrumb
+        items={[{ label: "Home", href: "/" }, { label: "Entities" }]}
+        style={{ marginBottom: 24 }}
+      />
       <header style={{ maxWidth: "74ch", marginBottom: 32 }}>
         <div className="eyebrow" style={{ color: "var(--text-muted)" }}>
           Entities

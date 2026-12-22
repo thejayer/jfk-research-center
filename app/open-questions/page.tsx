@@ -53,8 +53,8 @@ export default async function OpenQuestionsIndexPage() {
         <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
-        <span aria-hidden>/</span>
-        <span style={{ color: "var(--text)" }}>Open Questions</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" style={{ color: "var(--text)" }}>Open Questions</span>
       </nav>
 
       <header
@@ -98,8 +98,8 @@ export default async function OpenQuestionsIndexPage() {
             className="muted"
             style={{ fontSize: "0.95rem", lineHeight: 1.65, margin: 0 }}
           >
-            A map-reduce pipeline reads topic records, extracts candidate open
-            questions, and synthesizes them into neutral archival prose. This
+            An automated review reads indexed topic records, extracts unresolved
+            questions, and summarizes them in neutral archival prose. This
             surface highlights unresolved threads; it does not advocate a
             theory or defend an official account.
           </p>

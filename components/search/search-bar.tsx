@@ -73,6 +73,7 @@ export function SearchBar({
       onSubmit={submit}
       role="search"
       aria-label="Search archive"
+      className="search-bar-form"
       style={{
         display: "flex",
         alignItems: "center",
@@ -89,13 +90,6 @@ export function SearchBar({
         maxWidth: "100%",
         minWidth: 0,
         boxSizing: "border-box",
-      }}
-      onFocusCapture={(e) => {
-        (e.currentTarget as HTMLFormElement).style.borderColor = "var(--accent)";
-      }}
-      onBlurCapture={(e) => {
-        (e.currentTarget as HTMLFormElement).style.borderColor =
-          "var(--border-strong)";
       }}
     >
       <SearchIcon />
@@ -121,26 +115,15 @@ export function SearchBar({
       {value && (
         <button
           type="button"
+          className="input-clear-button"
           onClick={() => {
             setValue("");
             inputRef.current?.focus();
           }}
           aria-label="Clear search"
-          style={{
-            color: "var(--text-muted)",
-            marginRight: 6,
-            width: 30,
-            height: 30,
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: "50%",
-            fontSize: "1rem",
-            lineHeight: 1,
-            flexShrink: 0,
-          }}
+          style={{ marginRight: 6 }}
         >
-          <span aria-hidden>×</span>
+          <span aria-hidden="true">×</span>
         </button>
       )}
       <button

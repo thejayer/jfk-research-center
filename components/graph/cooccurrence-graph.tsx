@@ -13,6 +13,12 @@ import {
   type SimulationNodeDatum,
 } from "d3-force";
 import type { CooccurrenceGraph, CooccurrenceNode } from "@/lib/api-types";
+import {
+  ENTITY_SHAPE_LEGEND,
+  EntityShape,
+  EntityShapeIcon,
+  entityShapeLabel,
+} from "./entity-shape";
 
 type SimNode = SimulationNodeDatum & {
   id: string;
@@ -303,8 +309,12 @@ export function CooccurrenceGraphViz({ initial }: { initial: CooccurrenceGraph }
                 onBlur={() => setHovered(null)}
                 style={{ cursor: "pointer" }}
               >
-                <a href={n.href ?? `/entity/${encodeURIComponent(n.id)}`}>
-                  <circle
+                <a
+                  href={n.href ?? `/entity/${encodeURIComponent(n.id)}`}
+                  aria-label={`${n.name} (${entityShapeLabel(n.type)})`}
+                >
+                  <EntityShape
+                    type={n.type}
                     r={r}
                     fill={nodeColor(n.type)}
                     stroke={isHovered ? "var(--text)" : "var(--border-strong)"}
@@ -336,13 +346,37 @@ export function CooccurrenceGraphViz({ initial }: { initial: CooccurrenceGraph }
         </g>
       </svg>
 
+      <ul
+        aria-label="Entity type legend"
+        style={{
+          listStyle: "none",
+          padding: 0,
+          margin: "12px 0 0",
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "8px 18px",
+          fontSize: "0.8rem",
+          color: "var(--text-muted)",
+        }}
+      >
+        {ENTITY_SHAPE_LEGEND.map((item) => (
+          <li
+            key={item.type}
+            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
+            <EntityShapeIcon type={item.type} color={nodeColor(item.type)} size={12} />
+            <span>{item.label}</span>
+          </li>
+        ))}
+      </ul>
+
       <p
         className="muted"
         style={{
           fontSize: "0.82rem",
           color: "var(--text-muted)",
           maxWidth: "70ch",
-          marginTop: 14,
+          marginTop: 12,
         }}
       >
         Each node is an entity mentioned in the corpus; each edge joins a
@@ -364,6 +398,9 @@ export function CooccurrenceGraphViz({ initial }: { initial: CooccurrenceGraph }
           pointer-events: none;
           accent-color: var(--accent);
         }
+        .graph-range input[type="range"]:focus-visible {
+          outline: none;
+        }
         .graph-range input[type="range"]::-webkit-slider-thumb {
           -webkit-appearance: none;
           appearance: none;
@@ -376,6 +413,10 @@ export function CooccurrenceGraphViz({ initial }: { initial: CooccurrenceGraph }
           pointer-events: auto;
           box-shadow: var(--shadow-sm);
         }
+        .graph-range input[type="range"]:focus-visible::-webkit-slider-thumb {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+        }
         .graph-range input[type="range"]::-moz-range-thumb {
           width: 24px;
           height: 24px;
@@ -384,6 +425,10 @@ export function CooccurrenceGraphViz({ initial }: { initial: CooccurrenceGraph }
           border: 2px solid var(--accent);
           cursor: grab;
           pointer-events: auto;
+        }
+        .graph-range input[type="range"]:focus-visible::-moz-range-thumb {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
         }
         .graph-range input[type="range"]::-webkit-slider-runnable-track {
           height: 24px;

@@ -108,7 +108,7 @@ export default async function TimelineEventPage({ params }: Props) {
         <span aria-hidden="true" style={{ margin: "0 6px" }}>
           /
         </span>
-        <span style={{ color: "var(--text)" }}>Source packet</span>
+        <span aria-current="page" style={{ color: "var(--text)" }}>Source packet</span>
       </nav>
 
       <header style={heroStyle}>

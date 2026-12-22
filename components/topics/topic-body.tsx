@@ -1,7 +1,7 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import { Fragment, useId, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import type { TopicDetail } from "@/lib/api-types";
 import { formatNumber } from "@/lib/format";
 
@@ -11,6 +11,7 @@ export function TopicBody({ topic }: { topic: TopicDetail }) {
   const summary = topic.aiSummary;
   const article = topic.aiArticle;
   const [mode, setMode] = useState<"summary" | "article">("summary");
+  const baseId = useId();
 
   if (!summary && !article) {
     return (
@@ -23,10 +24,14 @@ export function TopicBody({ topic }: { topic: TopicDetail }) {
     );
   }
 
+  const panelId = `${baseId}-panel`;
+
   return (
     <div style={{ maxWidth: "68ch" }}>
       {summary && article && (
         <SplitPill
+          baseId={baseId}
+          panelId={panelId}
           mode={mode}
           onChange={setMode}
           labels={{ summary: "Short summary", article: "Long-form analysis" }}
@@ -34,7 +39,14 @@ export function TopicBody({ topic }: { topic: TopicDetail }) {
       )}
 
       {summary && article ? (
-        mode === "summary" ? <SummaryBlock ai={summary} /> : <ArticleBlock ai={article} />
+        <div
+          role="tabpanel"
+          id={panelId}
+          aria-labelledby={`${baseId}-tab-${mode}`}
+          tabIndex={0}
+        >
+          {mode === "summary" ? <SummaryBlock ai={summary} /> : <ArticleBlock ai={article} />}
+        </div>
       ) : summary ? (
         <SummaryBlock ai={summary} />
       ) : article ? (
@@ -45,15 +57,37 @@ export function TopicBody({ topic }: { topic: TopicDetail }) {
 }
 
 function SplitPill({
+  baseId,
+  panelId,
   mode,
   onChange,
   labels,
 }: {
+  baseId: string;
+  panelId: string;
   mode: "summary" | "article";
   onChange: (m: "summary" | "article") => void;
   labels: { summary: string; article: string };
 }) {
   const opts: Array<"summary" | "article"> = ["summary", "article"];
+  const tabRefs = useRef<Record<"summary" | "article", HTMLButtonElement | null>>({
+    summary: null,
+    article: null,
+  });
+
+  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex = -1;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % opts.length;
+    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + opts.length) % opts.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = opts.length - 1;
+    if (nextIndex === -1) return;
+    event.preventDefault();
+    const next = opts[nextIndex]!;
+    onChange(next);
+    tabRefs.current[next]?.focus();
+  }
+
   return (
     <div
       role="tablist"
@@ -67,15 +101,22 @@ function SplitPill({
         marginBottom: 18,
       }}
     >
-      {opts.map((o) => {
+      {opts.map((o, index) => {
         const active = o === mode;
         return (
           <button
             key={o}
+            ref={(el) => {
+              tabRefs.current[o] = el;
+            }}
+            id={`${baseId}-tab-${o}`}
             type="button"
             role="tab"
             aria-selected={active}
+            aria-controls={panelId}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(o)}
+            onKeyDown={(event) => handleKeyDown(event, index)}
             style={{
               padding: "6px 14px",
               borderRadius: 999,
