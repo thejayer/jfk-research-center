@@ -93,7 +93,7 @@ export default async function MediaIndexPage({
             The first version stores metadata and official source links. Local
             thumbnails should be added only when an asset is cleared.
           </p>
-          <Link href="/admin/media" style={adminLinkStyle}>
+          <Link prefetch={false} href="/admin/media" style={adminLinkStyle}>
             Open rights review queue
           </Link>
         </aside>
@@ -195,7 +195,7 @@ export default async function MediaIndexPage({
             Apply filters
           </button>
           {hasActiveFilters(filters) && (
-            <Link href="/media" style={resetStyle}>
+            <Link prefetch={false} href="/media" style={resetStyle}>
               Reset
             </Link>
           )}
@@ -299,6 +299,7 @@ function FacetChips({
           const active = filters[param] === item.value;
           return (
             <Link
+              prefetch={false}
               key={item.value}
               href={buildFilterHref(filters, { [param]: active ? "" : item.value })}
               style={{

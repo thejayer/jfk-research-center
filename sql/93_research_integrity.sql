@@ -63,7 +63,7 @@ select
      from jfk_curated.document_versions) as missing_2021_release_dates,
   (select countif(release_set = '2021' and start_date is null)
      from jfk_curated.jfk_records) as missing_current_2021_dates,
-  (select countif(start_date < date '0100-01-01')
+  (select countif(start_date <= date '1900-01-01' or start_date = date '2000-01-01')
      from jfk_curated.jfk_records) as implausible_years,
   (select countif(source_kind = 'abbyy-2025-synth' and release_date is not null)
      from jfk_curated.document_versions) as dated_synthetic_versions,

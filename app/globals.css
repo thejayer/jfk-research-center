@@ -144,6 +144,8 @@ body {
 
 html {
   color-scheme: light;
+  scroll-padding-top: calc(var(--header-height, 64px) + 24px);
+  scroll-padding-bottom: 64px;
 }
 
 [data-theme="dark"] html,
@@ -284,6 +286,12 @@ mark {
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 0.72rem;
+}
+
+.theme-toggle-btn {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
 }
 
 .research-tray-backdrop {
@@ -564,15 +572,22 @@ hr {
     transform var(--motion);
 }
 
-a.surface-card:hover,
-a.surface-card:focus-visible,
-.surface-card-interactive:hover,
-.surface-card-interactive:focus-visible {
+a.surface-card:not([aria-current="page"]):hover,
+a.surface-card:not([aria-current="page"]):focus-visible,
+.surface-card-interactive:not([aria-current="page"]):hover,
+.surface-card-interactive:not([aria-current="page"]):focus-visible {
   border-color: var(--border-strong) !important;
   background: color-mix(in srgb, var(--surface) 72%, var(--surface-2)) !important;
   box-shadow: var(--shadow-md);
   text-decoration: none;
   transform: translateY(-1px);
+}
+
+a.surface-card[aria-current="page"]:hover,
+a.surface-card[aria-current="page"]:focus-visible {
+  box-shadow: var(--shadow-md);
+  text-decoration: none;
+  opacity: 0.94;
 }
 
 .research-panel {
@@ -871,7 +886,8 @@ html[data-ocr-deeplink="1"] .ocr-pending-deeplink p {
   background: var(--bg);
   border-color: var(--border);
   color: var(--text);
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .search-result-snippet {
   display: -webkit-box;
@@ -922,7 +938,8 @@ html[data-ocr-deeplink="1"] .ocr-pending-deeplink p {
   background: var(--bg);
   border-color: var(--border);
   color: var(--text);
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
   opacity: 1;
 }
 
@@ -1064,13 +1081,36 @@ html[data-ocr-deeplink="1"] .ocr-pending-deeplink p {
 }
 .cryptonym-status-partial {
   background: color-mix(in srgb, #d97706 14%, transparent);
-  color: #b45309;
+  color: #92400e;
   border: 1px solid color-mix(in srgb, #d97706 40%, transparent);
+}
+[data-theme="dark"] .cryptonym-status-partial {
+  color: #fbbf24;
 }
 .cryptonym-status-unresolved {
   background: var(--surface);
   color: var(--text-muted);
   border: 1px solid var(--border-strong);
+}
+.form-error-alert {
+  color: #991b1b;
+  font-size: 0.9rem;
+  border: 1px solid color-mix(in srgb, #b91c1c 35%, transparent);
+  background: color-mix(in srgb, #b91c1c 10%, transparent);
+  padding: 10px 14px;
+  border-radius: 6px;
+}
+[data-theme="dark"] .form-error-alert {
+  color: #fca5a5;
+  border-color: color-mix(in srgb, #f87171 45%, transparent);
+  background: color-mix(in srgb, #f87171 14%, transparent);
+}
+.entity-explorer-search:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.entity-explorer-search input:focus-visible {
+  outline: none;
 }
 .cryptonym-popover-body {
   color: var(--text);
@@ -1294,7 +1334,8 @@ html[data-ocr-deeplink="1"] .ocr-pending-deeplink p {
   background: var(--bg);
   border-color: var(--border);
   color: var(--text);
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .dp-panel-eyebrow {
   text-transform: uppercase;

@@ -86,7 +86,7 @@ export function SiteFooter({
           color: "var(--text-muted)",
         }}
       >
-        <span>© {new Date().getFullYear()} JFK Research Center — non-commercial research MVP.</span>
+        <span>© {new Date().getFullYear()} JFK Research Center — independent archival research project.</span>
         <span>
           Built with Next.js · Backed by BigQuery.
           <LegalFooterLinks serverEnabled={showLegalLinks} />
@@ -127,6 +127,7 @@ function FooterLink({
 }) {
   return (
     <Link
+      prefetch={false}
       href={href}
       style={{ color: "var(--text)", fontSize: "0.92rem" }}
     >

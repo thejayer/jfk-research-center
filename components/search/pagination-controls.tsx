@@ -105,6 +105,7 @@ function PageButton({
   }
   return (
     <Link
+      prefetch={false}
       href={href}
       aria-label={ariaLabel}
       style={{

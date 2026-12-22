@@ -225,6 +225,7 @@ export default function RoadmapPage() {
                     >
                       {isShipped && isPath && !item.surface.includes("[") ? (
                         <Link
+                          prefetch={false}
                           href={item.surface}
                           style={{ color: "var(--text)" }}
                         >

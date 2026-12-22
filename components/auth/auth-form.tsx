@@ -162,19 +162,19 @@ export function AuthForm({
         }}
       >
         By continuing you agree to the{" "}
-        <Link href="/privacy">Privacy notice</Link> and{" "}
-        <Link href="/terms">Terms of use</Link>.
+        <Link prefetch={false} href="/privacy">Privacy notice</Link> and{" "}
+        <Link prefetch={false} href="/terms">Terms of use</Link>.
       </p>
       <p style={{ fontSize: 13, marginTop: 24, color: "var(--muted, var(--text-muted))" }}>
         {mode === "signup" ? (
           <>
             Already have an account?{" "}
-            <Link href={loginHref(nextPath)}>Sign in</Link>
+            <Link prefetch={false} href={loginHref(nextPath)}>Sign in</Link>
           </>
         ) : (
           <>
             Need an account?{" "}
-            <Link href={signupHref(nextPath)}>Create a free account</Link>
+            <Link prefetch={false} href={signupHref(nextPath)}>Create a free account</Link>
           </>
         )}
       </p>

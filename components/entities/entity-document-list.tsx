@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { DocumentCard } from "@/lib/api-types";
 import { Badge, OcrBadge } from "@/components/ui/badge";
+import { identifierLabel } from "@/lib/record-identifier";
 
 export function EntityDocumentList({
   documents,
@@ -24,6 +25,7 @@ export function EntityDocumentList({
           style={{ borderBottom: "1px solid var(--border)" }}
         >
           <Link
+            prefetch={false}
             href={document.href}
             className="entity-document-row"
             style={{
@@ -78,7 +80,7 @@ export function EntityDocumentList({
                 {document.documentType && <span>{document.documentType}</span>}
                 {(document.dateLabel || document.documentType) && <Separator />}
                 <span>
-                  NAID <span className="num">{document.naid}</span>
+                  {identifierLabel(document.naid)} <span className="num">{document.naid}</span>
                 </span>
               </div>
             </div>

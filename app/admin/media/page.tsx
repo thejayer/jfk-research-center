@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { requireAdminPageSession } from "@/lib/admin-session-guard";
 import { fetchMediaIndex } from "@/lib/warehouse";
 import { canCacheMediaAsset, mediaAssetHref } from "@/lib/media-assets";
 import { mediaRightsLabel } from "@/lib/media-assets";
@@ -8,6 +9,7 @@ import { storageLabel } from "@/components/media/media-asset-card";
 export const dynamic = "force-dynamic";
 
 export default async function AdminMediaReviewPage() {
+  await requireAdminPageSession("/admin/media");
   const data = await fetchMediaIndex();
   // reviewQueue captures records that still need human media-rights review:
   // external references need source verification, cache-eligible assets need
@@ -21,7 +23,7 @@ export default async function AdminMediaReviewPage() {
   const cacheEligible = data.assets.filter(canCacheMediaAsset);
 
   return (
-    <main style={pageStyle}>
+    <div style={pageStyle}>
       <header style={{ marginBottom: 24 }}>
         <p className="eyebrow" style={{ color: "var(--text-muted)" }}>
           Admin
@@ -49,7 +51,7 @@ export default async function AdminMediaReviewPage() {
             </p>
             <h2 style={sectionTitleStyle}>Candidate records</h2>
           </div>
-          <Link href="/media" style={adminLinkStyle}>
+          <Link prefetch={false} href="/media" style={adminLinkStyle}>
             View public explorer
           </Link>
         </div>
@@ -72,7 +74,7 @@ export default async function AdminMediaReviewPage() {
               {reviewQueue.map((asset) => (
                 <tr key={asset.id} style={{ borderTop: "1px solid var(--border)" }}>
                   <td style={tdStyle}>
-                    <Link href={mediaAssetHref(asset.id)} style={assetLinkStyle}>
+                    <Link prefetch={false} href={mediaAssetHref(asset.id)} style={assetLinkStyle}>
                       {asset.title}
                     </Link>
                     <div className="muted num" style={{ marginTop: 3, fontSize: 12 }}>
@@ -103,7 +105,7 @@ export default async function AdminMediaReviewPage() {
           </table>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

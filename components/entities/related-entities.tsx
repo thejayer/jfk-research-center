@@ -23,6 +23,7 @@ export function RelatedEntities({ entities }: { entities: EntityCard[] }) {
     >
       {entities.map((entity) => (
         <Link
+          prefetch={false}
           key={entity.slug}
           href={entity.href}
           style={{

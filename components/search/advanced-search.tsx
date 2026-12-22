@@ -53,7 +53,7 @@ export function AdvancedSearch({ filters, initiallyOpen = false }: { filters: Pa
             </select>
           </label>}
           <button form="archive-query" type="submit">Apply search</button>
-          <Link href="/search">Reset search</Link>
+          <Link prefetch={false} href="/search">Reset search</Link>
         </div>
         <p>Enter a phrase above without quotes. Case is ignored, punctuation and spacing are literal. Relevance places title matches first. Date ordering applies to phrase searches only.</p>
       </details>

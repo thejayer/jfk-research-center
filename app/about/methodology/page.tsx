@@ -83,7 +83,7 @@ export default async function MethodologyPage() {
         ]}
       />
 
-      <main style={{ maxWidth: "78ch", marginTop: 10 }}>
+      <div style={{ maxWidth: "78ch", marginTop: 10 }}>
         <AboutSection id="scope" title="Scope and ingest cutoff">
           <p>
             This research tool indexes{" "}
@@ -171,7 +171,7 @@ export default async function MethodologyPage() {
           <p>
             Entity bios and timeline entries are curated from Warren Commission,
             HSCA, and ARRB materials. Factual errors should be reported via the{" "}
-            <Link href="/corrections">corrections form</Link>.
+            <Link prefetch={false} href="/corrections">corrections form</Link>.
           </p>
         </AboutSection>
 
@@ -206,7 +206,7 @@ export default async function MethodologyPage() {
         </AboutSection>
 
         <BackLink href="/about" label="Back to About" />
-      </main>
+      </div>
     </div>
   );
 }

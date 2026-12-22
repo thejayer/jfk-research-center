@@ -23,7 +23,7 @@ export async function GET(
   try {
     const data = await fetchTopic(slug);
     if (!data) return notFoundResponse(`topic ${slug} not found`);
-    return jsonResponse(data, { cacheSeconds: 600 });
+    return jsonResponse(data);
   } catch (err) {
     console.error("[api/v1/topics/:slug] failed:", err);
     return errorResponse("topic lookup failed");

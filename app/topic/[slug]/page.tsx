@@ -131,13 +131,13 @@ export default async function TopicPage({
           fontSize: "0.85rem",
         }}
       >
-        <Link href="/" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
         <span aria-hidden="true" style={{ margin: "0 6px" }}>
           /
         </span>
-        <Link href="/topics" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/topics" style={{ color: "var(--text-muted)" }}>
           Topics
         </Link>
         <span aria-hidden="true" style={{ margin: "0 6px" }}>

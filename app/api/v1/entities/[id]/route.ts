@@ -26,7 +26,7 @@ export async function GET(
   try {
     const data = await fetchEntity(id);
     if (!data) return notFoundResponse(`entity ${id} not found`);
-    return jsonResponse(data, { cacheSeconds: 600 });
+    return jsonResponse(data);
   } catch (err) {
     console.error("[api/v1/entities/:id] failed:", err);
     return errorResponse("entity lookup failed");

@@ -9,6 +9,14 @@ const COST_SENSITIVE_PATH_PREFIXES = [
   "/api/document",
   "/entity",
   "/api/entity",
+  "/topics",
+  "/topic",
+  "/api/topics",
+  "/api/topic",
+  "/tensions",
+  "/graph",
+  "/api/graph",
+  "/api/open-questions",
   "/compare",
   "/api/compare",
   "/api/v1/documents",
@@ -54,12 +62,20 @@ const COST_RATE_LIMIT_RULES = [
   { prefix: "/api/v1/documents", key: "api-v1-documents", maxRequests: 20 },
   { prefix: "/api/search", key: "api-search", maxRequests: 20 },
   { prefix: "/search", key: "search", maxRequests: 30 },
+  { prefix: "/api/graph", key: "api-graph", maxRequests: 30 },
+  { prefix: "/graph", key: "graph", maxRequests: 30 },
+  { prefix: "/tensions", key: "tensions", maxRequests: 30 },
+  { prefix: "/api/topics", key: "api-topics", maxRequests: 30 },
+  { prefix: "/topics", key: "topics", maxRequests: 30 },
   { prefix: "/api/compare", key: "api-compare", maxRequests: 30 },
   { prefix: "/compare", key: "compare", maxRequests: 30 },
   { prefix: "/api/document", key: "api-document", maxRequests: 60 },
   { prefix: "/document", key: "document", maxRequests: 60 },
   { prefix: "/api/entity", key: "api-entity", maxRequests: 60 },
   { prefix: "/entity", key: "entity", maxRequests: 60 },
+  { prefix: "/api/topic", key: "api-topic", maxRequests: 60 },
+  { prefix: "/topic", key: "topic", maxRequests: 60 },
+  { prefix: "/api/open-questions", key: "api-open-questions", maxRequests: 60 },
 ] as const;
 
 export type CostRateLimitRule = {
@@ -102,8 +118,11 @@ export function isCostSensitivePath(pathname: string): boolean {
 export function isPubliclyCacheableCostApi(pathname: string): boolean {
   if (
     pathname === "/api/search" ||
-    pathname === "/api/v1/documents" ||
-    pathname === "/api/v1/search/semantic"
+    pathname === "/api/graph" ||
+    pathname === "/api/topics" ||
+    pathname === "/api/compare" ||
+    pathname === "/api/open-questions" ||
+    pathname.startsWith("/api/open-questions/")
   ) {
     return true;
   }
@@ -111,7 +130,8 @@ export function isPubliclyCacheableCostApi(pathname: string): boolean {
   if (pathMatchesPrefix(pathname, "/document")) return true;
   if (pathname.startsWith("/api/entity/")) return true;
   if (pathMatchesPrefix(pathname, "/entity")) return true;
-  return /^\/api\/v1\/documents\/[^/]+$/.test(pathname);
+  if (pathname.startsWith("/api/topic/")) return true;
+  return pathMatchesPrefix(pathname, "/topic");
 }
 
 /**

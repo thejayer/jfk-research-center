@@ -7,6 +7,7 @@
  * browsers.
  */
 
+import { cache } from "react";
 import { headers } from "next/headers";
 import {
   createInternalRequestMarker,
@@ -41,7 +42,10 @@ import {
   fetchPhysicalEvidenceIndex as fetchWarehousePhysicalEvidenceIndex,
   fetchPhysicalEvidenceItem as fetchWarehousePhysicalEvidenceItem,
   fetchSearch as fetchWarehouseSearch,
+  fetchTensionMapTopics as fetchWarehouseTensionMapTopics,
   fetchTopic as fetchWarehouseTopic,
+  fetchTopicsBrowsePreviews as fetchWarehouseTopicsBrowsePreviews,
+  type TopicBrowsePreview,
 } from "./warehouse";
 import type {
   BibliographyIndex,
@@ -126,6 +130,14 @@ async function loadWarehouseDirect<T>(
     );
   } catch (error) {
     if (error instanceof ApiRequestError) throw error;
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "digest" in error &&
+      (error as { digest?: unknown }).digest === "DYNAMIC_SERVER_USAGE"
+    ) {
+      throw error;
+    }
     console.error(`[api-client] in-process read failed for ${route}`, error);
     throw new ApiRequestError(errorStatus, path);
   }
@@ -141,7 +153,7 @@ export async function fetchHome(): Promise<HomeResponse> {
   return data;
 }
 
-export async function fetchCorpusManifest(): Promise<CorpusManifest> {
+export const fetchCorpusManifest = cache(async (): Promise<CorpusManifest> => {
   const data = await loadWarehouseDirect(
     "/api/corpus-manifest",
     "ssr_corpus_manifest",
@@ -149,9 +161,9 @@ export async function fetchCorpusManifest(): Promise<CorpusManifest> {
   );
   if (!data) throw new Error("Corpus manifest missing");
   return data;
-}
+});
 
-export async function fetchMediaIndex(): Promise<MediaIndexResponse> {
+export const fetchMediaIndex = cache(async (): Promise<MediaIndexResponse> => {
   const data = await loadWarehouseDirect(
     "/api/media",
     "ssr_media",
@@ -159,15 +171,15 @@ export async function fetchMediaIndex(): Promise<MediaIndexResponse> {
   );
   if (!data) throw new Error("Media index missing");
   return data;
-}
+});
 
-export async function fetchMediaAsset(id: string): Promise<MediaAsset | null> {
+export const fetchMediaAsset = cache(async (id: string): Promise<MediaAsset | null> => {
   return loadWarehouseDirect(
     `/api/media/${encodeURIComponent(id)}`,
     "ssr_media",
     async () => getMediaAsset(id),
   );
-}
+});
 
 export async function fetchSearch(
   query: string,
@@ -226,27 +238,35 @@ export async function fetchSearch(
   return data;
 }
 
-export async function fetchEntity(slug: string): Promise<EntityResponse | null> {
+export const fetchEntity = cache(async (slug: string): Promise<EntityResponse | null> => {
   return loadWarehouseDirect(
     `/api/entity/${encodeURIComponent(slug)}`,
     "ssr_entity",
     () => fetchWarehouseEntity(slug),
   );
-}
+});
 
-export async function fetchTopic(slug: string): Promise<TopicResponse | null> {
+export const fetchTopic = cache(async (slug: string): Promise<TopicResponse | null> => {
   return loadWarehouseDirect(
     `/api/topic/${encodeURIComponent(slug)}`,
     "ssr_topic",
     () => fetchWarehouseTopic(slug),
   );
-}
+});
 
 export async function fetchTopics(): Promise<TopicCard[]> {
   return loadWarehouseDirect("/api/topics", "ssr_topics", async () => {
     const topics = await fetchWarehouseTopics();
     return topics ?? [];
   });
+}
+
+export async function fetchTopicsBrowsePreviews(): Promise<Record<string, TopicBrowsePreview>> {
+  return loadWarehouseDirect(
+    "/api/topics",
+    "ssr_topics",
+    () => fetchWarehouseTopicsBrowsePreviews(),
+  );
 }
 
 export async function fetchEntities(): Promise<EntityCard[]> {
@@ -256,10 +276,10 @@ export async function fetchEntities(): Promise<EntityCard[]> {
   });
 }
 
-export async function fetchDocument(
+export const fetchDocument = cache(async (
   id: string,
-  chunkOrder?: number | null,
-): Promise<DocumentResponse | null> {
+  chunkOrder: number | null = null,
+): Promise<DocumentResponse | null> => {
   const query =
     chunkOrder != null && Number.isFinite(chunkOrder)
       ? `?chunk=${Math.trunc(chunkOrder)}`
@@ -275,7 +295,7 @@ export async function fetchDocument(
             : null,
       }),
   );
-}
+});
 
 export async function fetchDocumentOcrPage(
   id: string,
@@ -309,13 +329,21 @@ export async function fetchOpenQuestionsIndex(): Promise<OpenQuestionsIndexRespo
   return data;
 }
 
-export async function fetchOpenQuestionsTopic(
+export const fetchOpenQuestionsTopic = cache(async (
   slug: string,
-): Promise<OpenQuestionsTopicResponse | null> {
+): Promise<OpenQuestionsTopicResponse | null> => {
   return loadWarehouseDirect(
     `/api/open-questions/${encodeURIComponent(slug)}`,
     "ssr_open_questions",
     () => fetchWarehouseOpenQuestionsTopic(slug),
+  );
+});
+
+export async function fetchTensionMapTopics(): Promise<OpenQuestionsTopicResponse[]> {
+  return loadWarehouseDirect(
+    "/api/open-questions",
+    "ssr_tensions",
+    () => fetchWarehouseTensionMapTopics(),
   );
 }
 
@@ -339,7 +367,7 @@ export async function fetchEstablishedFactsIndex(): Promise<EstablishedFactsInde
   return data;
 }
 
-export async function fetchCaseTimeline(): Promise<CaseTimelineIndex> {
+export const fetchCaseTimeline = cache(async (): Promise<CaseTimelineIndex> => {
   const data = await loadWarehouseDirect(
     "/api/timeline",
     "ssr_timeline",
@@ -347,7 +375,7 @@ export async function fetchCaseTimeline(): Promise<CaseTimelineIndex> {
   );
   if (!data) throw new Error("Timeline index missing");
   return data;
-}
+});
 
 export async function fetchBibliographyIndex(): Promise<BibliographyIndex> {
   const data = await loadWarehouseDirect(
@@ -376,15 +404,15 @@ export async function fetchEntityCooccurrence(
   return data;
 }
 
-export async function fetchPhysicalEvidenceItem(
+export const fetchPhysicalEvidenceItem = cache(async (
   id: string,
-): Promise<PhysicalEvidenceDetail | null> {
+): Promise<PhysicalEvidenceDetail | null> => {
   return loadWarehouseDirect(
     `/api/evidence/${encodeURIComponent(id)}`,
     "ssr_evidence",
     () => fetchWarehousePhysicalEvidenceItem(id),
   );
-}
+});
 
 export async function fetchDealeyPlazaWitnesses(): Promise<DealeyPlazaResponse> {
   const data = await loadWarehouseDirect(

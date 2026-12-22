@@ -69,6 +69,7 @@ export function EntityTimeline({ events }: { events: TimelineEvent[] }) {
             >
               {e.relatedDocumentIds.map((id) => (
                 <Link
+                  prefetch={false}
                   key={id}
                   href={`/document/${id}`}
                   style={{

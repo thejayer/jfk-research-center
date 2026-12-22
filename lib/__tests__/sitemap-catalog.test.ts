@@ -61,11 +61,11 @@ describe("public sitemap catalog", () => {
       "/evidence",
       "/timeline",
       "/dealey-plaza",
-      "/compare",
       "/releases",
     ] as const) {
       expect(urls.has(publicSitemapUrl(path))).toBe(true);
     }
+    expect(urls.has(publicSitemapUrl("/compare"))).toBe(false);
   });
 
   it("does not include search, api, or admin URLs", () => {

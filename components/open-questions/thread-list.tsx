@@ -182,6 +182,7 @@ function ThreadItem({
         >
           {thread.supportingDocIds.map((id) => (
             <Link
+              prefetch={false}
               key={id}
               href={`/document/${encodeURIComponent(id)}`}
               style={{

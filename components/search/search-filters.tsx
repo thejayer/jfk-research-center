@@ -90,6 +90,7 @@ export function SearchFilters({
         </span>
         {activeTotal > 0 && (
           <Link
+            prefetch={false}
             href={buildClearUrl(params)}
             style={{ color: "var(--text-muted)", fontSize: "0.8rem" }}
           >

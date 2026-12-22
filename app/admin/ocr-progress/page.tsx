@@ -1,3 +1,5 @@
+import { AutoRefresh } from "@/components/admin/auto-refresh";
+import { requireAdminPageSession } from "@/lib/admin-session-guard";
 import { fetchOcrProgress } from "@/lib/warehouse";
 import type { OcrReleaseProgress, OcrFailureItem } from "@/lib/api-types";
 
@@ -6,18 +8,19 @@ export const dynamic = "force-dynamic";
 const REFRESH_SECONDS = 10;
 
 export default async function OcrProgressPage() {
+  await requireAdminPageSession("/admin/ocr-progress");
   const data = await fetchOcrProgress();
   const { perRelease, overall, recentFailures, generatedAt } = data;
 
   return (
-    <main
+    <div
       style={{
         maxWidth: 1100,
         margin: "40px auto",
         padding: "0 20px",
       }}
     >
-      <meta httpEquiv="refresh" content={String(REFRESH_SECONDS)} />
+      <AutoRefresh seconds={REFRESH_SECONDS} />
 
       <header style={{ marginBottom: 24 }}>
         <p
@@ -69,7 +72,7 @@ export default async function OcrProgressPage() {
       <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 32, textAlign: "right" }}>
         Generated {new Date(generatedAt).toUTCString()}
       </p>
-    </main>
+    </div>
   );
 }
 

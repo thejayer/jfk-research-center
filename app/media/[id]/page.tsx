@@ -68,13 +68,13 @@ export default async function MediaAssetPage({
         }}
       />
       <nav aria-label="Breadcrumb" style={breadcrumbStyle}>
-        <Link href="/" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
         <span aria-hidden="true" style={{ margin: "0 6px" }}>
           /
         </span>
-        <Link href="/media" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/media" style={{ color: "var(--text-muted)" }}>
           Official media
         </Link>
         <span aria-hidden="true" style={{ margin: "0 6px" }}>
@@ -136,7 +136,7 @@ export default async function MediaAssetPage({
       </header>
 
       <div style={contentGridStyle}>
-        <main style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0 }}>
           <section aria-labelledby="media-citation">
             <SectionHeading
               eyebrow="Citation"
@@ -182,7 +182,7 @@ export default async function MediaAssetPage({
             title="Related official media"
             description="More JFK Library media records connected by shared topic or entity tags."
           />
-        </main>
+        </div>
 
         <aside style={asideStyle}>
           <MediaRightsNote asset={asset} />
@@ -230,7 +230,7 @@ function RelationshipList({
       {items.length > 0 ? (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           {items.map((item) => (
-            <Link key={item} href={hrefFor(item)} style={chipStyle}>
+            <Link prefetch={false} key={item} href={hrefFor(item)} style={chipStyle}>
               {item}
             </Link>
           ))}

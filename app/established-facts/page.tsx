@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { formatNumber } from "@/lib/format";
+import { recordIdentifier } from "@/lib/record-identifier";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -101,7 +102,7 @@ export default async function EstablishedFactsPage() {
           flexWrap: "wrap",
         }}
       >
-        <Link href="/" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
         <span aria-hidden>/</span>
@@ -144,7 +145,7 @@ export default async function EstablishedFactsPage() {
             }}
           >
             This catalog is the counterweight to{" "}
-            <Link href="/open-questions">Open Questions</Link>: a focused map
+            <Link prefetch={false} href="/open-questions">Open Questions</Link>: a focused map
             of findings that can be stated without collapsing every dispute
             into the same bucket.
           </p>
@@ -336,6 +337,7 @@ export default async function EstablishedFactsPage() {
           <div className="eyebrow">Topics represented</div>
           {data.countsByTopic.map((topic) => (
             <Link
+              prefetch={false}
               key={topic.topicId}
               href={`/topic/${encodeURIComponent(topic.topicId)}`}
               style={{
@@ -455,6 +457,7 @@ function EstablishedFactCard({
         >
           {fact.topicTitle && (
             <Link
+              prefetch={false}
               href={fact.topicHref}
               style={{
                 fontSize: "0.72rem",
@@ -525,6 +528,7 @@ function EstablishedFactCard({
             <span style={{ letterSpacing: "0.04em" }}>Sources:</span>
             {fact.supportingCitations.map((citation) => (
               <Link
+                prefetch={false}
                 key={citation}
                 href={`/bibliography#${encodeURIComponent(citation)}`}
                 className="num"
@@ -541,6 +545,7 @@ function EstablishedFactCard({
             ))}
             {fact.supportingNaids.map((naid) => (
               <Link
+                prefetch={false}
                 key={naid}
                 href={`/document/${encodeURIComponent(naid)}`}
                 className="num"
@@ -552,7 +557,7 @@ function EstablishedFactCard({
                   textDecoration: "none",
                 }}
               >
-                NAID {naid}
+                {recordIdentifier(naid)}
               </Link>
             ))}
           </div>

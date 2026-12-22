@@ -121,13 +121,13 @@ export default async function EntityPage({
           fontSize: "0.85rem",
         }}
       >
-        <Link href="/" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
         <span aria-hidden="true" style={{ margin: "0 6px" }}>
           /
         </span>
-        <Link href="/entities" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/entities" style={{ color: "var(--text-muted)" }}>
           Entities
         </Link>
         <span aria-hidden="true" style={{ margin: "0 6px" }}>
@@ -165,6 +165,7 @@ export default async function EntityPage({
           {(data.entity.documentCount ?? 0) > data.topDocuments.length && (
             <div style={{ marginTop: 18 }}>
               <Link
+                prefetch={false}
                 href={documentsHref}
                 style={{
                   fontSize: "0.95rem",
@@ -227,6 +228,7 @@ export default async function EntityPage({
           >
             {data.relatedTopics.map((topic) => (
               <Link
+                prefetch={false}
                 key={topic.slug}
                 href={topic.href}
                 style={{

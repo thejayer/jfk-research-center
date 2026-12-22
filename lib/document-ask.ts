@@ -67,7 +67,7 @@ export function buildDocumentAskPromptInput({
     )
     .sort((a, b) => b.score - a.score || mentionOrder(a.mention) - mentionOrder(b.mention))
     .slice(0, documentAskPassageLimit)
-    .map(({ mention }) => mentionCitation(mention, doc.id));
+    .map(({ mention }) => mentionCitation(mention, doc.id, tokens));
 
   return {
     question: normalizedQuestion,
@@ -111,7 +111,7 @@ export function answerDocumentQuestion(input: DocumentAskSource): DocumentAskAns
     ? promptInput.passages
     : [
         {
-          id: "metadata",
+          id: promptInput.documentId,
           label: "Document metadata",
           href: "#metadata",
           excerpt: promptInput.metadataContext[0] ?? promptInput.documentTitle,
@@ -211,6 +211,7 @@ function askPassages(
 function mentionCitation(
   mention: MentionExcerpt,
   documentId: string,
+  tokens: readonly string[],
 ): DocumentAskCitation {
   return {
     id: documentId,
@@ -224,7 +225,7 @@ function mentionCitation(
       mention.chunkOrder != null
         ? documentReaderHref(documentId, mention.chunkOrder)
         : "#ocr-text",
-    excerpt: compactText(mention.excerpt),
+    excerpt: compactText(mention.excerpt, tokens),
   };
 }
 
@@ -270,8 +271,39 @@ function mentionOrder(mention: MentionExcerpt): number {
   return mention.chunkOrder ?? Number.MAX_SAFE_INTEGER;
 }
 
-function compactText(value: string): string {
+function compactText(value: string, tokens: readonly string[] = []): string {
   const compact = value.replace(/\s+/g, " ").trim();
   if (compact.length <= documentAskExcerptLimit) return compact;
-  return `${compact.slice(0, documentAskExcerptLimit - 1).trimEnd()}...`;
+
+  let matchIndex = -1;
+  if (tokens.length > 0) {
+    const escaped = tokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const match = new RegExp(`\\b(?:${escaped.join("|")})\\b`, "i").exec(compact);
+    if (match) matchIndex = match.index;
+  }
+
+  if (matchIndex < 0 || matchIndex < documentAskExcerptLimit * 0.6) {
+    const cut = compact.slice(0, documentAskExcerptLimit - 1);
+    const lastSpace = cut.lastIndexOf(" ");
+    return `${(lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trimEnd()}...`;
+  }
+
+  const windowSize = documentAskExcerptLimit - 6;
+  const half = Math.floor(windowSize / 2);
+  let start = Math.max(0, matchIndex - half);
+  let end = Math.min(compact.length, start + windowSize);
+  if (end - start < windowSize) {
+    start = Math.max(0, end - windowSize);
+  }
+  if (start > 0) {
+    const nextSpace = compact.indexOf(" ", start);
+    if (nextSpace >= 0 && nextSpace < matchIndex) start = nextSpace + 1;
+  }
+  if (end < compact.length) {
+    const prevSpace = compact.lastIndexOf(" ", end);
+    if (prevSpace > matchIndex) end = prevSpace;
+  }
+  const prefix = start > 0 ? "..." : "";
+  const suffix = end < compact.length ? "..." : "";
+  return `${prefix}${compact.slice(start, end).trim()}${suffix}`;
 }

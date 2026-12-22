@@ -1,12 +1,14 @@
 import Link from "next/link";
+import { requireAdminPageSession } from "@/lib/admin-session-guard";
 import { fetchRedactionQueue } from "@/lib/warehouse";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminRedactionsQueuePage() {
+  await requireAdminPageSession("/admin/redactions");
   const queue = await fetchRedactionQueue(200);
   return (
-    <main
+    <div
       style={{
         maxWidth: 1100,
         margin: "40px auto",
@@ -67,6 +69,7 @@ export default async function AdminRedactionsQueuePage() {
               >
                 <td style={tdStyle}>
                   <Link
+                    prefetch={false}
                     href={`/admin/redactions/${item.documentId}`}
                     style={{
                       fontFamily:
@@ -116,6 +119,7 @@ export default async function AdminRedactionsQueuePage() {
                 </td>
                 <td style={{ ...tdStyle, textAlign: "right" }}>
                   <Link
+                    prefetch={false}
                     href={`/admin/redactions/${item.documentId}`}
                     style={{
                       color: "var(--fg)",
@@ -130,7 +134,7 @@ export default async function AdminRedactionsQueuePage() {
           </tbody>
         </table>
       )}
-    </main>
+    </div>
   );
 }
 

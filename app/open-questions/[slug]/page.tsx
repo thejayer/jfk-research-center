@@ -92,11 +92,11 @@ export default async function OpenQuestionsTopicPage({
           flexWrap: "wrap",
         }}
       >
-        <Link href="/" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
         <span aria-hidden>/</span>
-        <Link href="/open-questions" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/open-questions" style={{ color: "var(--text-muted)" }}>
           Open Questions
         </Link>
         <span aria-hidden>/</span>

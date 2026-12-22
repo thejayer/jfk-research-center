@@ -58,9 +58,53 @@ export function truncate(text: string, max = 220): string {
   return `${cut.slice(0, lastSpace > 0 ? lastSpace : max).trim()}…`;
 }
 
+export type HighlightSegment = {
+  text: string;
+  highlighted: boolean;
+};
+
+/**
+ * Splits raw text into plain and highlighted segments without HTML-escaping.
+ * Filters out markup-shaped terms (< or >) and matches longest terms first.
+ */
+export function splitHighlightSegments(
+  text: string,
+  terms: string[],
+): HighlightSegment[] {
+  if (!text) return [];
+  const cleaned = Array.from(
+    new Set(
+      terms
+        .map((t) => t.trim())
+        .filter((t) => t.length >= 2 && !t.includes("<") && !t.includes(">")),
+    ),
+  )
+    .sort((a, b) => b.length - a.length)
+    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+
+  if (cleaned.length === 0) return [{ text, highlighted: false }];
+
+  const pattern = new RegExp(`(${cleaned.join("|")})`, "gi");
+  const segments: HighlightSegment[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      segments.push({ text: text.slice(lastIndex, match.index), highlighted: false });
+    }
+    segments.push({ text: match[0], highlighted: true });
+    lastIndex = match.index + match[0].length;
+    if (match[0].length === 0) break;
+  }
+  if (lastIndex < text.length) {
+    segments.push({ text: text.slice(lastIndex), highlighted: false });
+  }
+  return segments;
+}
+
 /**
  * Wrap matched terms in <mark> for dangerouslySetInnerHTML.
- * Only matches word-ish tokens and escapes other HTML.
+ * Matches against raw text before escaping so HTML entities are never corrupted.
  */
 export function highlightHTML(text: string, terms: string[]): string {
   const esc = (s: string) =>
@@ -81,14 +125,7 @@ export function highlightHTML(text: string, terms: string[]): string {
       }
     });
 
-  const cleaned = terms
-    .map((t) => t.trim())
-    .filter((t) => t.length >= 2)
-    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-
-  if (cleaned.length === 0) return esc(text);
-
-  const pattern = new RegExp(`(${cleaned.join("|")})`, "gi");
-  const safe = esc(text);
-  return safe.replace(pattern, "<mark>$1</mark>");
+  return splitHighlightSegments(text, terms)
+    .map((seg) => (seg.highlighted ? `<mark>${esc(seg.text)}</mark>` : esc(seg.text)))
+    .join("");
 }

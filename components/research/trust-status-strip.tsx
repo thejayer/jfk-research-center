@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { DocumentCard, DocumentDetail } from "@/lib/api-types";
+import { recordIdentifier } from "@/lib/record-identifier";
 
 type TrustStatusStripProps = {
   doc?: DocumentCard | DocumentDetail;
@@ -32,7 +33,7 @@ export function TrustStatusStrip({
           },
           {
             label: "Record",
-            value: doc.naid ? `NAID ${doc.naid}` : "Indexed",
+            value: doc.naid ? recordIdentifier(doc.naid) : "Indexed",
             tone: "neutral" as const,
           },
         ]

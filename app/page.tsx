@@ -11,6 +11,7 @@ import type {
 import { fetchCaseTimeline, fetchHome } from "@/lib/api-client";
 import { SearchBar } from "@/components/search/search-bar";
 import { formatDate, formatNumber } from "@/lib/format";
+import { recordIdentifier } from "@/lib/record-identifier";
 import { RESEARCH_PATHS } from "@/lib/research-paths";
 import { ContinueResearchPanel } from "@/components/research/continue-research-panel";
 import { publicPageMetadata, SITE_DESCRIPTION } from "@/lib/seo";
@@ -195,9 +196,9 @@ function ScopeTrustBand({ manifest }: { manifest: CorpusManifest }) {
           provenance is preserved on document pages.
         </p>
         <nav aria-label="Scope links">
-          <Link href="/about/methodology">Methodology</Link>
-          <Link href="/about/editorial-policy">Editorial policy</Link>
-          <Link href="/releases">Release history</Link>
+          <Link prefetch={false} href="/about/methodology">Methodology</Link>
+          <Link prefetch={false} href="/about/editorial-policy">Editorial policy</Link>
+          <Link prefetch={false} href="/releases">Release history</Link>
         </nav>
       </div>
     </section>
@@ -268,6 +269,7 @@ function EntryRoutesSection({
       <div className={styles.routeGrid}>
         {routes.map((route) => (
           <Link
+            prefetch={false}
             key={route.href}
             href={route.href}
             className={`surface-card ${styles.routeCard}`}
@@ -311,6 +313,7 @@ function GuidedResearchPaths() {
       <div className={styles.guidedGrid}>
         {paths.map((path) => (
           <Link
+            prefetch={false}
             key={path.href}
             href={path.href}
             className={`surface-card ${styles.guidedCard}`}
@@ -396,22 +399,30 @@ function ArchiveUpdatesSection({
     >
       <HomeSectionHeading
         index="04"
-        eyebrow="New and recently processed"
-        title="Freshness signals."
-        description="Release milestones and newly processed records sit together so the homepage stays current without becoming a changelog."
+        eyebrow="Recent releases & records"
+        title="Latest additions to the archive."
+        description="Recent National Archives release milestones alongside newly processed records."
       />
       <div className={styles.twoCol}>
         <UpdateLane title="Releases" href="/releases" action="All releases">
-          {releases.map((release) => (
-            <Link key={release.id} href="/releases" className={styles.updateRow}>
-              <span className={styles.updateDate}>{formatDate(release.date)}</span>
-              <span className={styles.updateTitle}>{release.title}</span>
-            </Link>
-          ))}
+          {releases.map((release) => {
+            const releaseYear = /^\d{4}/.exec(release.date ?? "")?.[0];
+            return (
+              <Link
+                prefetch={false}
+                key={release.id}
+                href={releaseYear ? `/releases?year=${encodeURIComponent(releaseYear)}` : "/releases"}
+                className={styles.updateRow}
+              >
+                <span className={styles.updateDate}>{formatDate(release.date)}</span>
+                <span className={styles.updateTitle}>{release.title}</span>
+              </Link>
+            );
+          })}
         </UpdateLane>
         <UpdateLane title="Recently processed records" href="/search" action="See processed records">
           {recentDocuments.map((document) => (
-            <Link key={document.id} href={document.href} className={styles.updateDoc}>
+            <Link prefetch={false} key={document.id} href={document.href} className={styles.updateDoc}>
               <span className={styles.minWidthZero}>
                 <span className={styles.updateDocMeta}>
                   {[document.agency, document.dateLabel, document.documentType]
@@ -420,7 +431,7 @@ function ArchiveUpdatesSection({
                 </span>
                 <span className={styles.updateTitle}>{document.title}</span>
               </span>
-              <span className={styles.updateDocNaid}>NAID {document.naid}</span>
+              <span className={styles.updateDocNaid}>{recordIdentifier(document.naid)}</span>
             </Link>
           ))}
         </UpdateLane>
@@ -453,7 +464,7 @@ function HomeSectionHeading({
         <p className={styles.sectionDesc}>{description}</p>
       </div>
       {actionHref && actionLabel && (
-        <Link href={actionHref} className={styles.sectionAction}>
+        <Link prefetch={false} href={actionHref} className={styles.sectionAction}>
           {actionLabel}
           <ArrowRightIcon />
         </Link>
@@ -499,7 +510,7 @@ function BrowseLane({
     <section>
       <div className={styles.laneHead}>
         <h3 className={styles.laneTitle}>{title}</h3>
-        <Link href={href} className={styles.laneAction}>
+        <Link prefetch={false} href={href} className={styles.laneAction}>
           {action}
           <ArrowRightIcon />
         </Link>
@@ -523,7 +534,7 @@ function BrowseRow({
   metric: string;
 }) {
   return (
-    <Link href={href} className={styles.browseRow}>
+    <Link prefetch={false} href={href} className={styles.browseRow}>
       <span className={styles.minWidthZero}>
         <span className={styles.badge}>{label}</span>
         <span className={styles.browseName}>{title}</span>
@@ -549,7 +560,7 @@ function UpdateLane({
     <section>
       <div className={styles.laneHead}>
         <h3 className={styles.laneTitle}>{title}</h3>
-        <Link href={href} className={styles.laneAction}>
+        <Link prefetch={false} href={href} className={styles.laneAction}>
           {action}
           <ArrowRightIcon />
         </Link>

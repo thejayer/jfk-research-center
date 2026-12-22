@@ -333,6 +333,7 @@ export type TopicResponse = {
   topDocuments: DocumentCard[];
   mentionExcerpts: MentionExcerpt[];
   releaseAddenda: TopicReleaseAddendum[];
+  editorialDegraded?: boolean;
 };
 
 export type DocumentResponse = {

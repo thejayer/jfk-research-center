@@ -55,9 +55,7 @@ export async function GET(req: NextRequest) {
         limit,
       })
     );
-    // Semantic results hit Vertex per-call; keep s-maxage short so repeated
-    // identical queries are cacheable but novel queries stay cheap.
-    return jsonResponse(data, { cacheSeconds: 60 });
+    return jsonResponse(data);
   } catch (err) {
     console.error("[api/v1/search/semantic] failed:", err);
     return errorResponse("semantic search failed");

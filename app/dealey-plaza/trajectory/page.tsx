@@ -56,6 +56,7 @@ export default async function DealeyPlazaTrajectoryPage() {
             }}
           >
             <Link
+              prefetch={false}
               href="/dealey-plaza"
               style={{
                 border: "1px solid var(--border)",
@@ -67,6 +68,7 @@ export default async function DealeyPlazaTrajectoryPage() {
               Witness map
             </Link>
             <Link
+              prefetch={false}
               href="/topic/dealey-plaza"
               style={{
                 border: "1px solid var(--border)",

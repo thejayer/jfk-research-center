@@ -51,7 +51,7 @@ export function MediaAssetCard({
         overflow: "hidden",
       }}
     >
-      <Link href={href} style={previewStyle}>
+      <Link prefetch={false} href={href} style={previewStyle}>
         {asset.localImagePath ? (
           <img
             src={asset.localImagePath}
@@ -86,7 +86,7 @@ export function MediaAssetCard({
         <MediaStatusBadges asset={asset} />
         <div>
           <h2 style={compact ? compactTitleStyle : titleStyle}>
-            <Link href={href} style={{ color: "inherit", textDecoration: "none" }}>
+            <Link prefetch={false} href={href} style={{ color: "inherit", textDecoration: "none" }}>
               {asset.title}
             </Link>
           </h2>
@@ -101,7 +101,7 @@ export function MediaAssetCard({
           </p>
         )}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <Link href={href} style={sourceLinkStyle}>
+          <Link prefetch={false} href={href} style={sourceLinkStyle}>
             Inspect asset
           </Link>
           <a

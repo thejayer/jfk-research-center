@@ -99,12 +99,28 @@ try {
   }
 
   try {
-    browser = await chromium.launch();
+    const executablePath = process.env.AXE_CHROMIUM_PATH?.trim();
+    browser = await chromium.launch(executablePath ? { executablePath } : undefined);
   } catch (error) {
     throw new Error(
       `${messageOf(error)} Install Chromium with "npx playwright-core install chromium".`,
     );
   }
+
+  const BLOCKING_MODERATE_RULES = new Set([
+    "landmark-no-duplicate-main",
+    "landmark-main-is-top-level",
+    "landmark-unique",
+  ]);
+  const DARK_CONTRAST_ROUTES = new Set([
+    "home",
+    "queried-search",
+    "document",
+    "timeline",
+    "open-question",
+    "corrections",
+    "entity",
+  ]);
 
   for (const viewport of VIEWPORTS) {
     const context = await browser.newContext({
@@ -151,8 +167,39 @@ try {
             .analyze();
           const violations = axeResults.violations.filter(
             (violation) =>
-              violation.impact === "serious" || violation.impact === "critical",
+              violation.impact === "serious" ||
+              violation.impact === "critical" ||
+              BLOCKING_MODERATE_RULES.has(violation.id),
           );
+
+          if (viewport.name === "desktop" && DARK_CONTRAST_ROUTES.has(route.name)) {
+            await page.evaluate(async () => {
+              const style = document.createElement("style");
+              style.id = "__axe_no_transition__";
+              style.textContent = "*, *::before, *::after { transition: none !important; animation: none !important; }";
+              document.head.appendChild(style);
+              document.documentElement.setAttribute("data-theme", "dark");
+              void document.documentElement.offsetHeight;
+              await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            });
+            const darkAxe = await new AxeBuilder({ page })
+              .withRules(["color-contrast"])
+              .analyze();
+            for (const violation of darkAxe.violations) {
+              if (violation.impact === "serious" || violation.impact === "critical") {
+                violations.push({
+                  ...violation,
+                  id: `dark:${violation.id}`,
+                });
+              }
+            }
+            await page.evaluate(async () => {
+              document.documentElement.setAttribute("data-theme", "light");
+              void document.documentElement.offsetHeight;
+              await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+              document.getElementById("__axe_no_transition__")?.remove();
+            });
+          }
 
           scenario.totalViolations = axeResults.violations.length;
           scenario.seriousOrCritical = violations.length;

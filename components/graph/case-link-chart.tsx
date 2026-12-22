@@ -771,7 +771,7 @@ export function CaseLinkChart({
                   <div key={step.link.id} className="case-link-path-step">
                     <div className="case-link-path-step-header">
                       <span>{index + 1}</span>
-                      <Link href={step.link.href}>
+                      <Link prefetch={false} href={step.link.href}>
                         {step.from.name} to {step.to.name}
                       </Link>
                       <strong>{step.link.label}</strong>
@@ -779,7 +779,7 @@ export function CaseLinkChart({
                     {step.link.documents.length > 0 ? (
                       <div className="case-link-path-records">
                         {step.link.documents.slice(0, 2).map((document) => (
-                          <Link key={document.id} href={document.href}>
+                          <Link prefetch={false} key={document.id} href={document.href}>
                             <span>{document.title}</span>
                             <small>
                               {[
@@ -837,7 +837,7 @@ export function CaseLinkChart({
                 </p>
               )}
               <div className="case-link-actions">
-                <Link href={selectedLink.href}>
+                <Link prefetch={false} href={selectedLink.href}>
                   {isMediaLink(selectedLink)
                     ? "Open media record"
                     : "Search both entities"}
@@ -863,7 +863,7 @@ export function CaseLinkChart({
                 </div>
                 {selectedLink.documents.length > 0 ? (
                   selectedLink.documents.map((document) => (
-                    <Link key={document.id} href={document.href}>
+                    <Link prefetch={false} key={document.id} href={document.href}>
                       <span className="case-link-record-title">
                         {document.title}
                       </span>
@@ -917,7 +917,7 @@ export function CaseLinkChart({
                 </p>
               )}
               <div className="case-link-actions">
-                <Link href={selectedNode.href}>
+                <Link prefetch={false} href={selectedNode.href}>
                   {selectedNode.type === "media"
                     ? "Open media page"
                     : selectedNode.typeLabel === "Topic"
@@ -925,7 +925,7 @@ export function CaseLinkChart({
                       : "Open entity"}
                 </Link>
                 {selectedNode.searchHref ? (
-                  <Link href={selectedNode.searchHref}>Search records</Link>
+                  <Link prefetch={false} href={selectedNode.searchHref}>Search records</Link>
                 ) : null}
                 {selectedNode.sourceUrl ? (
                   <a
@@ -980,7 +980,7 @@ export function CaseLinkChart({
       <noscript>
         <p className="case-link-note">
           The case link chart requires JavaScript. The same entity index is
-          available at <Link href="/entities">/entities</Link>.
+          available at <Link prefetch={false} href="/entities">/entities</Link>.
         </p>
       </noscript>
 

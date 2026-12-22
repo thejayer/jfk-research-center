@@ -774,6 +774,8 @@
   .sidebarSlot {
     position: sticky;
     top: calc(var(--header-height) + 104px);
+    max-height: calc(100dvh - var(--header-height) - 120px);
+    overflow-y: auto;
   }
 }
 

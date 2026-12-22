@@ -50,6 +50,7 @@ export function Card({
   if (href) {
     return (
       <Link
+        prefetch={false}
         href={href}
         style={s}
         className="card-link"

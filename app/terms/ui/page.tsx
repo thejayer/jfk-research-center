@@ -24,7 +24,7 @@ export default async function TermsPage() {
   requireLoginGatePage();
 
   return (
-    <main style={LOGIN_LEGAL_SHELL_STYLE}>
+    <div style={LOGIN_LEGAL_SHELL_STYLE}>
       {/* Draft, pending approval. Austin approves this text before the flag flip. */}
       <p
         className="eyebrow"
@@ -85,7 +85,7 @@ export default async function TermsPage() {
         <p>
           We may disable or delete an account that abuses sign-up, scraping,
           or these terms. You may delete your own account from the{" "}
-          <Link href="/account">account</Link> page. Deletion removes the
+          <Link prefetch={false} href="/account">account</Link> page. Deletion removes the
           Firebase Auth user; browser-local saved research is not deleted
           from your device.
         </p>
@@ -96,7 +96,7 @@ export default async function TermsPage() {
           advice, and appearance in a document does not imply wrongdoing.
         </p>
       </LegalSection>
-    </main>
+    </div>
   );
 }
 

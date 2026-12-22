@@ -46,10 +46,7 @@ export default async function ReleasesPage({
     topic,
   });
   const activeFilterCount = [year, status, topic].filter(Boolean).length;
-  const indexedRecords = Object.values(manifest.recordsByRelease).reduce(
-    (sum, count) => sum + count,
-    0,
-  );
+  const indexedRecords = manifest.totalRecords;
 
   return (
     <div className="container" style={{ paddingTop: 20, paddingBottom: 96 }}>
@@ -72,7 +69,7 @@ export default async function ReleasesPage({
           flexWrap: "wrap",
         }}
       >
-        <Link href="/" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
         <span aria-hidden>/</span>
@@ -174,8 +171,12 @@ export default async function ReleasesPage({
               Filter releases
             </div>
             <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
-              Showing {formatNumber(explorer.items.length)} batches
-              {activeFilterCount > 0 ? ` with ${activeFilterCount} active filters` : ""}.
+              Showing {formatNumber(explorer.items.length)}{" "}
+              {explorer.items.length === 1 ? "batch" : "batches"}
+              {activeFilterCount > 0
+                ? ` with ${activeFilterCount} active ${activeFilterCount === 1 ? "filter" : "filters"}`
+                : ""}
+              .
             </p>
           </div>
           {activeFilterCount > 0 && (
@@ -189,7 +190,11 @@ export default async function ReleasesPage({
           {explorer.years.map((option) => (
             <FilterChip
               key={option}
-              href={filterHref({ year: option, status, topic })}
+              href={filterHref({
+                year: year === option ? null : option,
+                status,
+                topic,
+              })}
               active={year === option}
               label={option}
             />
@@ -200,7 +205,11 @@ export default async function ReleasesPage({
           {(["indexed", "pending", "timeline_only"] as const).map((option) => (
             <FilterChip
               key={option}
-              href={filterHref({ year, status: option, topic })}
+              href={filterHref({
+                year,
+                status: status === option ? null : option,
+                topic,
+              })}
               active={status === option}
               label={`${releaseStatusLabel(option)} (${explorer.statusCounts[option]})`}
             />
@@ -212,7 +221,11 @@ export default async function ReleasesPage({
             {explorer.topics.map((option) => (
               <FilterChip
                 key={option}
-                href={filterHref({ year, status, topic: option })}
+                href={filterHref({
+                  year,
+                  status,
+                  topic: topic === option ? null : option,
+                })}
                 active={topic === option}
                 label={labelFromSlug(option)}
               />
@@ -314,6 +327,7 @@ function ReleaseCard({ item }: { item: ReleaseExplorerItem }) {
         )}
         {item.relatedTopicIds.map((topicId) => (
           <Link
+            prefetch={false}
             key={topicId}
             href={`/topic/${encodeURIComponent(topicId)}`}
             style={{
@@ -349,6 +363,7 @@ function ReleaseCard({ item }: { item: ReleaseExplorerItem }) {
                 }}
               >
                 <Link
+                  prefetch={false}
                   href={`/document/${encodeURIComponent(doc.documentId)}`}
                   style={{
                     color: "var(--text)",
@@ -370,20 +385,22 @@ function ReleaseCard({ item }: { item: ReleaseExplorerItem }) {
       )}
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-        <LinkButton
-          href={`/search?q=${encodeURIComponent(item.releaseSet ?? item.year)}`}
-          variant="secondary"
-          size="sm"
-        >
-          Search this release
-        </LinkButton>
-        {firstDocumentId && (
+        {item.status === "indexed" && item.recordCount > 0 && (
           <LinkButton
-            href={`/compare?record=${encodeURIComponent(firstDocumentId)}`}
+            href={`/search?q=${encodeURIComponent(item.releaseSet ?? item.year)}`}
             variant="secondary"
             size="sm"
           >
-            Compare representative record
+            Search this release
+          </LinkButton>
+        )}
+        {firstDocumentId && (
+          <LinkButton
+            href={`/document/${encodeURIComponent(firstDocumentId)}`}
+            variant="secondary"
+            size="sm"
+          >
+            Open representative record
           </LinkButton>
         )}
         {item.sourceExternal.map((url) => {
@@ -441,6 +458,7 @@ function FilterChip({
 }) {
   return (
     <Link
+      prefetch={false}
       href={href}
       aria-current={active ? "page" : undefined}
       style={{

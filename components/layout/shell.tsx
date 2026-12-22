@@ -23,8 +23,10 @@ export function Shell({ children }: { children: ReactNode }) {
     >
       <LoginGateRuntimeProvider serverEnabled={gateOn}>
         <a className="skip-content" href="#main-content">Skip to content</a>
-        <header>
+        <div role="region" aria-label="Collection masthead">
           <MastheadStrip />
+        </div>
+        <header style={{ position: "sticky", top: 0, zIndex: 40 }}>
           {gateOn ? <SiteHeader showSignIn /> : <SiteHeader />}
         </header>
         <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>{children}</main>

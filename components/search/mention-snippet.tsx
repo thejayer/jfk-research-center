@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { MentionExcerpt } from "@/lib/api-types";
 import { Badge, ConfidenceBadge } from "@/components/ui/badge";
-import { highlightHTML } from "@/lib/format";
+import { HighlightedText } from "@/components/ui/highlighted-text";
 import { SourceReliabilityBadge } from "@/components/research/source-reliability-badge";
 import { sourceReliabilityForMentionSource } from "@/lib/source-reliability";
 import styles from "./search-workspace.module.css";
@@ -35,16 +35,14 @@ export function MentionSnippet({
           Document match. No single passage was verified for these terms.
         </p>
       ) : (
-        <p
-          className={styles.mentionText}
-          dangerouslySetInnerHTML={{
-            __html: `“${highlightHTML(mention.excerpt, terms)}”`,
-          }}
-        />
+        <p className={styles.mentionText}>
+          “<HighlightedText text={mention.excerpt} terms={terms} />”
+        </p>
       )}
 
       <div className={styles.mentionMeta}>
         <Link
+          prefetch={false}
           href={mention.documentHref}
           style={{ color: "var(--text)", fontWeight: 500 }}
         >

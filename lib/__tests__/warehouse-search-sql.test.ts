@@ -51,6 +51,7 @@ import {
   sqlHasOcrPagePartitionFilter,
   sqlReferencedTableNames,
 } from "../warehouse-search-sql";
+import { cleanSqlDateExpr } from "../archival-date";
 import {
   DOCUMENT_ENTITY_MAP_MAX_ROWS,
   DOCUMENT_OCR_META_MAX_ROWS,
@@ -338,15 +339,16 @@ describe("warehouse search SQL cost envelope", () => {
     ).replace(/\s+/g, " ");
     const t = String.raw`LOWER(REGEXP_REPLACE(REGEXP_REPLACE(TRIM(r.title), r'\s*:', ':'), r'\s+', ' '))`;
     const agencySel = "r.agency IN UNNEST(@agencies)";
+    const cleanDate = cleanSqlDateExpr("r.start_date");
     const yearSel =
-      "(EXTRACT(YEAR FROM r.start_date) >= @yearFrom AND EXTRACT(YEAR FROM r.start_date) <= @yearTo)";
+      `(EXTRACT(YEAR FROM ${cleanDate}) >= @yearFrom AND EXTRACT(YEAR FROM ${cleanDate}) <= @yearTo)`;
     const fields = SEARCH_DOCUMENT_COLUMNS.map((column) => `r.${column} AS ${column}`);
     const rank = `CASE WHEN ${t} = @titleNorm THEN 0 WHEN STARTS_WITH(${t}, @titleNorm) THEN 1 ELSE 2 END`;
 
     expect(sql).toContain(
       `WHERE STRPOS(${t}, @titleNorm) > 0 AND r.document_id IN (SELECT document_id FROM x) GROUP BY agency, start_year`,
     );
-    expect(sql).toContain("EXTRACT(YEAR FROM r.start_date) AS start_year");
+    expect(sql).toContain(`EXTRACT(YEAR FROM ${cleanDate}) AS start_year`);
     expect(sql).toContain(`COUNTIF(${agencySel}) AS agency_selected_count`);
     expect(sql).toContain(`COUNTIF(${yearSel}) AS year_selected_count`);
     expect(sql).toContain(`COUNTIF((${agencySel}) AND ${yearSel}) AS selected_count`);
@@ -354,7 +356,7 @@ describe("warehouse search SQL cost envelope", () => {
       `IF((${agencySel}) AND ${yearSel}, STRUCT(${fields.join(", ")}, ${rank} AS title_rank), NULL) IGNORE NULLS`,
     );
     expect(sql).toContain(
-      `ORDER BY ${rank} ASC, r.start_date DESC, r.document_id ASC LIMIT 75 ) AS page_rows`,
+      `ORDER BY ${rank} ASC, ${cleanDate} DESC NULLS LAST, r.document_id ASC LIMIT 75 ) AS page_rows`,
     );
     // Agency and year selections gate counts only; they are not in WHERE.
     const where = sql.slice(sql.indexOf(" WHERE "));

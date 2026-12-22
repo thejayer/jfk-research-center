@@ -80,6 +80,16 @@ describe("HTML page Cache-Control after the outcome is known", () => {
       cacheControl: PUBLIC_HTML_CACHE_CONTROL,
     });
     expect(
+      decideDocumentHtmlCache({
+        fetchStatus: "fulfilled",
+        document: { document: { ocrBodyUnavailable: true } },
+      }),
+    ).toEqual({
+      action: "render",
+      kind: "degraded",
+      cacheControl: PRIVATE_NO_STORE_CACHE_CONTROL,
+    });
+    expect(
       decideTopicHtmlCache({
         fetchStatus: "fulfilled",
         topic: { slug: "warren-commission" },

@@ -60,7 +60,7 @@ export default function Loading() {
             <SkeletonCard height={130} />
           </aside>
 
-          <main>
+          <div>
             <div className="eyebrow" style={{ marginBottom: 14 }}>
               Searching the archive...
             </div>
@@ -81,7 +81,7 @@ export default function Loading() {
                 <SkeletonCard key={i} height={132} />
               ))}
             </div>
-          </main>
+          </div>
         </div>
       </div>
 

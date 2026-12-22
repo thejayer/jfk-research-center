@@ -18,6 +18,8 @@ export const metadata: Metadata = publicPageMetadata({
   title: "Compare Releases",
   description:
     "Foundation view for comparing JFK record versions across public release sets.",
+  index: false,
+  follow: true,
 });
 
 export default async function ComparePage({
@@ -39,7 +41,7 @@ export default async function ComparePage({
           fontSize: "var(--font-size-caption)",
         }}
       >
-        <Link href="/" style={{ color: "var(--text-muted)" }}>Home</Link>
+        <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>Home</Link>
         <span aria-hidden style={{ margin: "0 var(--space-sm)" }}>/</span>
         <span style={{ color: "var(--text)" }}>Compare releases</span>
       </nav>
@@ -74,7 +76,7 @@ export default async function ComparePage({
           description={
             <>
               Try the mock record{" "}
-              <Link href={`/compare?record=${DEFAULT_RECORD_ID}`}>
+              <Link prefetch={false} href={`/compare?record=${DEFAULT_RECORD_ID}`}>
                 {DEFAULT_RECORD_ID}
               </Link>
               . Live warehouse-backed comparison is blocked until per-release

@@ -355,7 +355,7 @@ function SearchHero({
           <div className={styles.heroActions} role="group" aria-label="Suggested searches">
             <span className="muted">Try</span>
             {quickLinks.map(([label, href]) => (
-              <Link key={href} href={href} className={styles.quickLink}>
+              <Link prefetch={false} key={href} href={href} className={styles.quickLink}>
                 {label}
               </Link>
             ))}
@@ -472,6 +472,7 @@ function SearchGroupTabs({
         const active = group === item.value;
         return (
           <Link
+            prefetch={false}
             key={item.value}
             href={buildSearchUrl(q, mode, filters, 1, item.value)}
             aria-current={active ? "page" : undefined}
@@ -624,6 +625,7 @@ function SearchGroupedPanel({
       <div className={styles.routeGrid}>
         {cards.map((card) => (
           <Link
+            prefetch={false}
             key={card.href}
             href={card.href}
             className={styles.routeCard}
@@ -689,6 +691,7 @@ function FacetGroupPanel({
           {items.slice(0, 18).map((item) => (
             <li key={item.id}>
               <Link
+                prefetch={false}
                 href={item.href}
                 className={styles.facetCard}
               >
@@ -734,6 +737,7 @@ function MediaGroupPanel({
             : "Related JFK Library media"}
         </h2>
         <Link
+          prefetch={false}
           href={query ? `/media?q=${encodeURIComponent(query)}` : "/media"}
           style={{ color: "var(--link)", fontSize: "0.9rem", fontWeight: 650 }}
         >
@@ -897,7 +901,7 @@ function ModeTabs({
             className={`muted ${styles.modeTotal}`}
             data-search-result-total="true"
           >
-            {formatNumber(total)} results
+            {formatNumber(total)} {total === 1 ? "result" : "results"}
           </span>
         )}
       </div>
@@ -929,6 +933,7 @@ function TabLink({
 }) {
   return (
     <Link
+      prefetch={false}
       href={href}
       role="tab"
       aria-selected={active}
@@ -1099,6 +1104,7 @@ function SearchEmptyPanel({
 
         {hasFilters && (
           <Link
+            prefetch={false}
             href={buildSearchUrl(trimmedQuery, mode, { ...emptyFilters(), phrase: filters.phrase })}
             style={{
               display: "inline-flex",
@@ -1122,6 +1128,7 @@ function SearchEmptyPanel({
         <div className={styles.suggestionList}>
           {suggestions.map((item) => (
             <Link
+              prefetch={false}
               key={`${item.label}-${item.href}`}
               href={item.href}
               className={styles.suggestionCard}

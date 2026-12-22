@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const topics = await fetchAllTopics();
-    return jsonResponse({ topics }, { cacheSeconds: 600 });
+    return jsonResponse({ topics });
   } catch (err) {
     console.error("[api/v1/topics] failed:", err);
     return errorResponse("topic list failed");

@@ -170,10 +170,10 @@ export default async function DocumentPage({
             Back to results
           </Link>
         ) : (
-          <Link href="/">Home</Link>
+          <Link prefetch={false} href="/">Home</Link>
         )}
         <span aria-hidden>/</span>
-        <Link href="/search">Records</Link>
+        <Link prefetch={false} href="/search">Records</Link>
         <span aria-hidden>/</span>
         <span className={styles.breadcrumbCurrent}>
           {recordIdentifier(data.document.naid)}

@@ -34,6 +34,7 @@ export function ArchiveNotFound() {
       </p>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <Link
+          prefetch={false}
           href="/"
           style={{
             padding: "9px 16px",
@@ -46,6 +47,7 @@ export function ArchiveNotFound() {
           Return home
         </Link>
         <Link
+          prefetch={false}
           href="/search"
           style={{
             padding: "9px 16px",

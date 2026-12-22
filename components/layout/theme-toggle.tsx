@@ -30,6 +30,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
+      className="theme-toggle-btn"
       onClick={toggle}
       aria-label={label}
       title={label}
@@ -37,8 +38,6 @@ export function ThemeToggle() {
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
-        width: 44,
-        height: 44,
         borderRadius: "var(--radius-sm)",
         border: "1px solid var(--border)",
         background: "var(--surface)",

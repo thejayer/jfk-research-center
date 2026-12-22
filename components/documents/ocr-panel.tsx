@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { useDocumentReaderState } from "./document-reader-state";
 import type { DocumentDetail, MentionExcerpt } from "@/lib/api-types";
 import { archivalPageCount, documentReaderHref, formatOcrReaderStatus, recoverCitationUrl } from "@/lib/document-reader";
-import { formatNumber, highlightHTML } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
+import { HighlightedText } from "@/components/ui/highlighted-text";
 import { ChunkActions } from "./chunk-actions";
 import { OcrPageReader } from "./ocr-page-reader";
 import { TrustStatusStrip } from "@/components/research/trust-status-strip";
@@ -177,12 +178,9 @@ export function OcrPanel({
                   id={anchorId}
                   className={`ocr-chunk ${styles.ocrChunk}`}
                 >
-                  <p
-                    className={styles.ocrChunkText}
-                    dangerouslySetInnerHTML={{
-                      __html: `"${highlightHTML(mention.excerpt, mention.matchedTerms)}"`,
-                    }}
-                  />
+                  <p className={styles.ocrChunkText}>
+                    &ldquo;<HighlightedText text={mention.excerpt} terms={mention.matchedTerms} />&rdquo;
+                  </p>
                   <div className={`muted ${styles.ocrChunkMeta}`}>
                     <span>
                       {formatPassageMeta(mention)}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { highlightHTML } from "@/lib/format";
+import { HighlightedText } from "@/components/ui/highlighted-text";
 import { maxMatches, maxQuote, passageMatches, passageReference } from "@/lib/passage-search";
 import { SaveResearchButton } from "@/components/research/save-research-button";
 import styles from "./document-reader.module.css";
@@ -73,8 +73,9 @@ export function PassageTools({ id, title, text, order, label, terms }: {
           {text.slice(count ? hits[count - 1] + length : 0)}
         </p>
       ) : (
-        <p ref={body} className={styles.ocrFullPageText}
-          dangerouslySetInnerHTML={{ __html: highlightHTML(text, terms) }} />
+        <p ref={body} className={styles.ocrFullPageText}>
+          <HighlightedText text={text} terms={terms} />
+        </p>
       )}
       <div className={styles.clip} role="group" aria-label="Transcript evidence">
         <div>

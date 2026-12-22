@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import type { DocumentCard } from "@/lib/api-types";
 import { Badge, OcrBadge } from "@/components/ui/badge";
 import { SourceReliabilityBadge } from "@/components/research/source-reliability-badge";
+import { recordIdentifier } from "@/lib/record-identifier";
 import {
   sourceReliabilityForDocument,
   type SourceReliabilityKind,
@@ -78,6 +79,7 @@ export function RelatedDocumentsRail({
           </p>
           {searchHref && (
             <Link
+              prefetch={false}
               href={searchHref}
               style={{
                 display: "inline-flex",
@@ -149,9 +151,9 @@ function DocumentRailCard({
   index: number;
 }) {
   return (
-    <Link href={document.href} style={cardStyle}>
+    <Link prefetch={false} href={document.href} style={cardStyle}>
       <span className="muted num" style={{ fontSize: "0.76rem" }}>
-        {String(index).padStart(2, "0")} / NAID {document.naid}
+        {String(index).padStart(2, "0")} / {recordIdentifier(document.naid)}
       </span>
       <span
         style={{
@@ -239,7 +241,7 @@ function ReferenceRailCard({
   }
 
   return (
-    <Link href={reference.href} style={cardStyle}>
+    <Link prefetch={false} href={reference.href} style={cardStyle}>
       {content}
     </Link>
   );

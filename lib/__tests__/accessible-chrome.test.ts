@@ -41,9 +41,14 @@ describe("header accessible names", () => {
 });
 
 describe("landmarks and heading order", () => {
-  it("wraps the masthead and utility cluster in a banner landmark", () => {
+  it("wraps the masthead in a named region and site header in a sticky banner landmark", () => {
     const shell = read("components/layout/shell.tsx");
-    expect(shell).toMatch(/<header>[\s\S]*<MastheadStrip \/>[\s\S]*<SiteHeader \/>[\s\S]*<\/header>/);
+    expect(shell).toMatch(
+      /<div role="region" aria-label="Collection masthead">[\s\S]*<MastheadStrip \/>[\s\S]*<\/div>/,
+    );
+    expect(shell).toMatch(
+      /<header[^>]*position:\s*"sticky"[^>]*>[\s\S]*<SiteHeader[\s\S]*<\/header>/,
+    );
     const header = read("components/layout/site-header.tsx");
     expect(header).not.toMatch(/<header className=\{styles\.header\}/);
     expect(header).toContain("<div className={styles.header}");

@@ -115,6 +115,7 @@ export default async function AboutHubPage() {
         >
           {CARDS.map((card) => (
             <Link
+              prefetch={false}
               key={card.href}
               href={card.href}
               style={{

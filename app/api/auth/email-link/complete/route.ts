@@ -49,7 +49,11 @@ async function postEmailComplete(req: NextRequest) {
 
   let body: Record<string, unknown>;
   try {
-    body = (await req.json()) as Record<string, unknown>;
+    const parsed: unknown = await req.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return noStoreJson({ error: "invalid JSON" }, 400);
+    }
+    body = parsed as Record<string, unknown>;
   } catch {
     return noStoreJson({ error: "invalid JSON" }, 400);
   }

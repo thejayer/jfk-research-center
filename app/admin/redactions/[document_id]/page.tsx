@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { requireAdminPageSession } from "@/lib/admin-session-guard";
 import { fetchRedactionDoc } from "@/lib/warehouse";
 import RedactionReviewer from "@/components/admin/redaction-reviewer";
 
@@ -11,13 +12,14 @@ export default async function AdminRedactionDetailPage({
   params: Promise<{ document_id: string }>;
 }) {
   const { document_id } = await params;
+  await requireAdminPageSession(`/admin/redactions/${encodeURIComponent(document_id)}`);
   const doc = await fetchRedactionDoc(document_id);
   if (!doc) notFound();
 
   return (
-    <main style={{ maxWidth: 1200, margin: "24px auto", padding: "0 20px" }}>
+    <div style={{ maxWidth: 1200, margin: "24px auto", padding: "0 20px" }}>
       <nav style={{ fontSize: 13, color: "var(--muted)", marginBottom: 12 }}>
-        <Link href="/admin/redactions" style={{ color: "var(--muted)" }}>
+        <Link prefetch={false} href="/admin/redactions" style={{ color: "var(--muted)" }}>
           ← back to queue
         </Link>
       </nav>
@@ -44,6 +46,6 @@ export default async function AdminRedactionDetailPage({
       </header>
 
       <RedactionReviewer initialDoc={doc} />
-    </main>
+    </div>
   );
 }

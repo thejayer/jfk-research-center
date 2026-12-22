@@ -26,7 +26,7 @@ export async function GET(
   try {
     const data = await fetchDocument(naid);
     if (!data) return notFoundResponse(`document ${naid} not found`);
-    return jsonResponse(data, { cacheSeconds: 600 });
+    return jsonResponse(data);
   } catch (err) {
     console.error("[api/v1/documents/:naid] failed:", err);
     return errorResponse("document lookup failed");

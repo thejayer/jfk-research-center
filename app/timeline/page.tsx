@@ -139,7 +139,7 @@ export default async function TimelinePage({ searchParams }: Props) {
           flexWrap: "wrap",
         }}
       >
-        <Link href="/" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
         <span aria-hidden>/</span>
@@ -234,6 +234,7 @@ export default async function TimelinePage({ searchParams }: Props) {
               <div className="eyebrow">Category filters</div>
               {activeCategoryLabel && (
                 <Link
+                  prefetch={false}
                   href="/timeline?view=list"
                   style={{
                     color: "var(--text)",
@@ -360,6 +361,7 @@ export default async function TimelinePage({ searchParams }: Props) {
                 into evidence.
               </p>
               <Link
+                prefetch={false}
                 href="/timeline?view=list"
                 style={{
                   display: "inline-flex",
@@ -390,7 +392,7 @@ export default async function TimelinePage({ searchParams }: Props) {
         </section>
       )}
 
-      <main
+      <section
         id="timeline-workspace"
         aria-label={`${VIEW_COPY[view].title} timeline view`}
       >
@@ -400,7 +402,7 @@ export default async function TimelinePage({ searchParams }: Props) {
         )}
         {view === "dallas" && <DallasView data={data} />}
         {view === "zoom" && <ZoomableTimeline data={data} />}
-      </main>
+      </section>
 
       {view === "zoom" && (
         <p
@@ -413,6 +415,7 @@ export default async function TimelinePage({ searchParams }: Props) {
         >
           Prefer a step-by-step chronology?{" "}
           <Link
+            prefetch={false}
             href="/timeline?view=list"
             style={{ color: "var(--text)", textDecoration: "underline" }}
           >
@@ -450,6 +453,7 @@ function ViewModeSelector({ current }: { current: View }) {
         const active = current === view;
         return (
           <Link
+            prefetch={false}
             key={view}
             href={copy.href}
             aria-current={active ? "page" : undefined}
@@ -521,6 +525,7 @@ function SourceEventCard({ event }: { event: CaseTimelineEvent }) {
         {countLabel(event.sourceExternal.length, "external source")}
       </div>
       <Link
+        prefetch={false}
         href={timelineEventPacketHref(event)}
         style={{
           display: "inline-flex",

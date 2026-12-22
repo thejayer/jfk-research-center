@@ -57,6 +57,7 @@ export function SectionHeading({
       </div>
       {actionHref && actionLabel && (
         <Link
+          prefetch={false}
           href={actionHref}
           style={{
             color: "var(--text-muted)",

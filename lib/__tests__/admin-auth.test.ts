@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   issueSessionCookie,
+  sanitizeAdminNextPath,
   SESSION_COOKIE_NAME,
   tokenMatches,
   verifySessionValue,
@@ -28,6 +29,21 @@ describe("admin auth", () => {
     await expect(verifySessionValue(cookie.value)).resolves.toBe(true);
     await expect(verifySessionValue(`${cookie.value}tampered`)).resolves.toBe(false);
     await expect(verifySessionValue(undefined)).resolves.toBe(false);
+  });
+
+  it("sanitizes admin login next redirect paths", () => {
+    expect(sanitizeAdminNextPath("/admin")).toBe("/admin");
+    expect(sanitizeAdminNextPath("/admin/corrections?status=new")).toBe(
+      "/admin/corrections?status=new",
+    );
+    expect(sanitizeAdminNextPath("https://evil.example/phish")).toBe(
+      "/admin/redactions",
+    );
+    expect(sanitizeAdminNextPath("//evil.example/admin")).toBe("/admin/redactions");
+    expect(sanitizeAdminNextPath("/admin\\evil")).toBe("/admin/redactions");
+    expect(sanitizeAdminNextPath("/admin/login")).toBe("/admin/redactions");
+    expect(sanitizeAdminNextPath("/search")).toBe("/admin/redactions");
+    expect(sanitizeAdminNextPath(null)).toBe("/admin/redactions");
   });
 });
 

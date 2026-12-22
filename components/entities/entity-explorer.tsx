@@ -66,6 +66,7 @@ export function EntityExplorer({ entities }: { entities: EntityCard[] }) {
         }}
       >
         <div
+          className="entity-explorer-search"
           style={{
             display: "flex",
             alignItems: "center",
@@ -88,7 +89,6 @@ export function EntityExplorer({ entities }: { entities: EntityCard[] }) {
               flex: 1,
               minWidth: 0,
               border: "none",
-              outline: "none",
               background: "transparent",
               color: "var(--text)",
               font: "inherit",
@@ -224,6 +224,7 @@ function EntityGrid({ entities }: { entities: EntityCard[] }) {
 function EntityCardLink({ entity }: { entity: EntityCard }) {
   return (
     <Link
+      prefetch={false}
       href={entity.href}
       style={{
         display: "flex",

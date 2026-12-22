@@ -142,5 +142,29 @@ export async function verifySessionValue(
   return Math.floor(Date.now() / 1000) < exp;
 }
 
+export function sanitizeAdminNextPath(
+  raw: string | null | undefined,
+): string {
+  const fallback = "/admin/redactions";
+  if (typeof raw !== "string") return fallback;
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  if (
+    trimmed.startsWith("//") ||
+    trimmed.includes("\\") ||
+    /[\u0000-\u001f\u007f]/.test(trimmed) ||
+    trimmed.includes("://")
+  ) {
+    return fallback;
+  }
+  if (trimmed === "/admin") return trimmed;
+  if (!trimmed.startsWith("/admin/")) return fallback;
+  const pathname = trimmed.split(/[?#]/, 1)[0];
+  if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) {
+    return fallback;
+  }
+  return trimmed;
+}
+
 // Reviewer identity written into docai_redactions. Single-admin MVP.
 export const ADMIN_REVIEWER_ID = "admin";

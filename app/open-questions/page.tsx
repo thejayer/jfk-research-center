@@ -5,6 +5,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { OpenQuestionsArticleBody } from "@/components/open-questions/article-body";
 import { OpenQuestionsTopicCardLink } from "@/components/open-questions/topic-card";
 import { TENSION_ORDER, tensionLabel } from "@/components/open-questions/tension-labels";
+import { tensionMapAnchor } from "@/lib/tension-map";
 import { formatNumber } from "@/lib/format";
 import { publicPageMetadata } from "@/lib/seo";
 
@@ -49,7 +50,7 @@ export default async function OpenQuestionsIndexPage() {
           flexWrap: "wrap",
         }}
       >
-        <Link href="/" style={{ color: "var(--text-muted)" }}>
+        <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
           Home
         </Link>
         <span aria-hidden>/</span>
@@ -158,7 +159,7 @@ export default async function OpenQuestionsIndexPage() {
           </div>
           <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
             These are research leads, not conclusions. Established findings
-            stay in <Link href="/established-facts">Established Facts</Link>.
+            stay in <Link prefetch={false} href="/established-facts">Established Facts</Link>.
           </p>
         </aside>
       </header>
@@ -174,9 +175,10 @@ export default async function OpenQuestionsIndexPage() {
           }}
         >
           {topTensions.map((item) => (
-            <a
+            <Link
+              prefetch={false}
               key={item.type}
-              href="#topic-open-questions"
+              href={`/tensions#${tensionMapAnchor(item.type)}`}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -193,7 +195,7 @@ export default async function OpenQuestionsIndexPage() {
             >
               <span>{tensionLabel(item.type)}</span>
               <span className="muted num">{item.count}</span>
-            </a>
+            </Link>
           ))}
         </nav>
       )}
@@ -228,8 +230,7 @@ export default async function OpenQuestionsIndexPage() {
             lineHeight: 1.6,
           }}
         >
-          The cross-topic synthesis has not been generated yet. Rebuild the
-          warehouse without <code>--skip-open-questions</code> to populate it.
+          The cross-topic synthesis is not available in this index snapshot yet.
         </section>
       )}
 

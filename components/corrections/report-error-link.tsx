@@ -21,6 +21,7 @@ export function ReportErrorLink({
     `&targetId=${encodeURIComponent(targetId)}`;
   return (
     <Link
+      prefetch={false}
       href={href}
       className={className}
       style={{

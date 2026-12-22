@@ -964,13 +964,13 @@ function Toolbar({
         >
           {level}
         </span>
-        <ToolbarButton onClick={onZoomOut} title="Zoom out (−)">
+        <ToolbarButton onClick={onZoomOut} title="Zoom out (−)" ariaLabel="Zoom out">
           −
         </ToolbarButton>
-        <ToolbarButton onClick={onZoomIn} title="Zoom in (+)">
+        <ToolbarButton onClick={onZoomIn} title="Zoom in (+)" ariaLabel="Zoom in">
           +
         </ToolbarButton>
-        <ToolbarButton onClick={onReset} title="Reset zoom (0)">
+        <ToolbarButton onClick={onReset} title="Reset zoom (0)" ariaLabel="Reset zoom">
           ⊙
         </ToolbarButton>
       </div>
@@ -982,16 +982,19 @@ function ToolbarButton({
   onClick,
   children,
   title,
+  ariaLabel,
 }: {
   onClick: () => void;
   children: React.ReactNode;
   title?: string;
+  ariaLabel?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       title={title}
+      aria-label={ariaLabel}
       style={{
         padding: "5px 10px",
         minWidth: 30,
@@ -1170,6 +1173,7 @@ function EventInspector({ event }: { event: CaseTimelineEvent }) {
       </dl>
 
       <Link
+        prefetch={false}
         href={`/timeline?view=list#${encodeURIComponent(event.id)}`}
         style={{
           display: "inline-flex",

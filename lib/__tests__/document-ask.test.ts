@@ -218,6 +218,36 @@ describe("document ask helpers", () => {
     expect(input.passages).toEqual([]);
     expect(input.metadataContext.join(" ")).not.toContain("Cover sheet");
   });
+
+  it("uses document id for metadata fallback citations so [doc:id] resolves cleanly", () => {
+    const answer = answerDocumentQuestion({
+      doc: { ...document(), hasOcr: false },
+      mentions: [],
+      question: "What source details should I verify?",
+    });
+    expect(answer.status).toBe("answer");
+    expect(answer.citations[0]).toMatchObject({
+      id: "nosenko-kgb-oswald-file",
+      href: "#metadata",
+    });
+  });
+
+  it("centers long OCR excerpts around the matched query token", () => {
+    const longText = `${"routine archival cover sheet text ".repeat(25)}The cable specifically mentions MEDBURG in Mexico City.${" trailing remarks".repeat(15)}`;
+    const answer = answerDocumentQuestion({
+      doc: document(),
+      mentions: [],
+      loadedPage: {
+        pageLabel: "p. 12",
+        text: longText,
+        chunkOrder: 12,
+      },
+      question: "What does this say about MEDBURG?",
+    });
+    expect(answer.status).toBe("answer");
+    expect(answer.citations[0]?.excerpt).toContain("MEDBURG");
+    expect(answer.citations[0]?.excerpt.startsWith("...")).toBe(true);
+  });
 });
 
 function document(): DocumentDetail {

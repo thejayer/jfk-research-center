@@ -19,6 +19,7 @@ export function TopicDocumentGrid({
     >
       {documents.map((document) => (
         <Link
+          prefetch={false}
           key={document.id}
           className="topic-doc-card"
           href={document.href}

@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 import type { DealeyPlazaResponse, DealeyPlazaWitness } from "@/lib/api-types";
+import { recordIdentifier } from "@/lib/record-identifier";
 
 /**
  * Schematic SVG of 1963 Dealey Plaza with witness pins.
@@ -725,7 +726,7 @@ function testimonyLabel(witness: DealeyPlazaWitness): string {
 function sourceReference(witness: DealeyPlazaWitness): string {
   const testimony = testimonyLabel(witness);
   if (witness.sourceNaids.length === 0) return testimony;
-  return `${testimony}; NAID ${witness.sourceNaids.join(", ")}`;
+  return `${testimony}; ${witness.sourceNaids.map(recordIdentifier).join(", ")}`;
 }
 
 function pinTone(origin: string | null): string {
