@@ -1,5 +1,6 @@
 import { type NextRequest } from "next/server";
 import { fetchSearch } from "@/lib/warehouse";
+import { parseSearchSort } from "@/lib/search";
 import type { ConfidenceLevel } from "@/lib/api-types";
 import {
   errorResponse,
@@ -24,6 +25,9 @@ export const OPTIONS = preflight;
  *   &topic=      (repeatable) topic slug filter
  *   &entity=     (repeatable) entity id filter
  *   &agency=     (repeatable) agency name filter
+ *   &releaseSet= (repeatable) release batch filter (e.g. 2025, 2017-2018)
+ *   &documentType= (repeatable) normalized document type bucket
+ *   &sort=       relevance | oldest | newest
  *   &yearFrom=&yearTo= inclusive event-date range (YYYY)
  *   &limit=      1..200 (default 50)
  *
@@ -39,13 +43,17 @@ export async function GET(req: NextRequest) {
     1,
     Math.min(200, parseIntOrNull(url.searchParams.get("limit")) ?? 50),
   );
+  const sort = parseSearchSort("document", url.searchParams.get("sort"));
 
   const filters = {
+    ...(sort !== "relevance" ? { sort } : {}),
     agencies: url.searchParams.getAll("agency").filter(Boolean),
     yearFrom: parseIntOrNull(url.searchParams.get("yearFrom")),
     yearTo: parseIntOrNull(url.searchParams.get("yearTo")),
     entities: url.searchParams.getAll("entity").filter(Boolean),
     topics: url.searchParams.getAll("topic").filter(Boolean),
+    releaseSets: url.searchParams.getAll("releaseSet").filter(Boolean),
+    documentTypes: url.searchParams.getAll("documentType").filter(Boolean),
     confidence: url.searchParams
       .getAll("confidence")
       .filter(Boolean) as ConfidenceLevel[],

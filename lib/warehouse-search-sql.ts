@@ -16,8 +16,11 @@
  * Record jobs select only the card columns — never r.* / release_history.
  */
 
+import type { SearchSort } from "./api-types";
 import { cleanSqlDateExpr } from "./archival-date";
 import { RELATED_DOCUMENT_LIMIT } from "./document-read-hydrate";
+import { normalizedDocumentTypeSql } from "./search-document-types";
+import { SEARCH_FACET_YEAR_BOUNDS } from "./search-facets";
 
 export type WarehouseTableRef = {
   project: string;
@@ -315,7 +318,9 @@ export function buildDocumentSearchSql(
   limit: number,
   offset: number,
   phrase?: PhraseSearch,
+  sort?: SearchSort,
 ): string {
+  const effectiveSort = sort ?? phrase?.sort ?? "relevance";
   return `WITH scored AS (
          SELECT ${searchDocumentSelectSql("r")},
                 ${buildDocumentMatchConfidenceSql(phrase)} AS match_confidence
@@ -324,8 +329,8 @@ export function buildDocumentSearchSql(
        SELECT scored.*, COUNT(*) OVER() AS total_count
          FROM scored
         ${whereSql}
-        ORDER BY ${phrase && phrase.sort !== "relevance"
-          ? `${cleanSqlDateExpr("start_date")} ${phrase.sort === "oldest" ? "ASC" : "DESC"} NULLS LAST, document_id ASC`
+        ORDER BY ${effectiveSort !== "relevance"
+          ? `${cleanSqlDateExpr("start_date")} ${effectiveSort === "oldest" ? "ASC" : "DESC"} NULLS LAST, document_id ASC`
           : `
           CASE match_confidence
             WHEN 'high' THEN 0
@@ -356,6 +361,8 @@ export function buildQueryMatchedDocumentsSql(tables: WarehouseTableRef, phrase?
   return `SELECT r.document_id,
               r.agency,
               r.start_date,
+              r.release_set,
+              r.document_type,
               ${buildDocumentMatchConfidenceSql(phrase)} AS match_confidence
          FROM ${recordsTable(tables)} r
         WHERE ${buildDocumentMatchConfidenceSql(phrase)} IS NOT NULL`;
@@ -366,6 +373,8 @@ export function buildFilterOnlyDocumentsSql(tables: WarehouseTableRef): string {
   return `SELECT r.document_id,
               r.agency,
               r.start_date,
+              r.release_set,
+              r.document_type,
               CAST(NULL AS STRING) AS match_confidence
          FROM ${recordsTable(tables)} r`;
 }
@@ -418,7 +427,13 @@ export function buildMentionPassagesSql(
            AND ${sqlDocumentIdInList("document_id", documentIds)}
            AND NOT EXISTS (
              SELECT 1 FROM UNNEST(@tokens) AS wanted
-             WHERE wanted NOT IN UNNEST(REGEXP_EXTRACT_ALL(LOWER(chunk_text), r'[a-z0-9]{3,}'))
+             WHERE wanted NOT IN UNNEST(ARRAY_CONCAT(
+               REGEXP_EXTRACT_ALL(LOWER(chunk_text), r'[a-z0-9]{3,}'),
+               ARRAY(
+                 SELECT REGEXP_REPLACE(m, r'[\\s\\v\\x{00a0}.-]+', '')
+                 FROM UNNEST(REGEXP_EXTRACT_ALL(LOWER(chunk_text), r'\\b(?:ce|cd|wc|dp)[\\s\\v\\x{00a0}.-]+[0-9]{1,5}\\b')) AS m
+               )
+             ))
            )
        QUALIFY ROW_NUMBER() OVER (
          PARTITION BY document_id ORDER BY chunk_order, chunk_id
@@ -644,6 +659,7 @@ export function buildTitleSearchSql(
   limit: number,
   offset: number,
   selection: TitleSearchSelection = {},
+  sort: SearchSort = "relevance",
 ): string {
   // Same key as normalizeTitleQuery: no whitespace before a colon, other
   // whitespace runs collapsed, lowercase.
@@ -654,6 +670,12 @@ export function buildTitleSearchSql(
                   WHEN STARTS_WITH(${normalizedTitle}, @titleNorm) THEN 1
                   ELSE 2
                 END`;
+  const orderBy =
+    sort === "oldest"
+      ? `${cleanStartDate} ASC NULLS LAST, ${titleRank} ASC, r.document_id ASC`
+      : sort === "newest"
+        ? `${cleanStartDate} DESC NULLS LAST, ${titleRank} ASC, r.document_id ASC`
+        : `${titleRank} ASC, ${cleanStartDate} DESC NULLS LAST, r.document_id ASC`;
   const agencySelected = selection.agencies ? "r.agency IN UNNEST(@agencies)" : "TRUE";
   const yearParts = [
     selection.yearFrom ? `EXTRACT(YEAR FROM ${cleanStartDate}) >= @yearFrom` : "",
@@ -676,7 +698,7 @@ export function buildTitleSearchSql(
               ARRAY_AGG(
                 IF(${bothSelected}, STRUCT(${fields.join(", ")}, ${titleRank} AS title_rank), NULL)
                 IGNORE NULLS
-                ORDER BY ${titleRank} ASC, ${cleanStartDate} DESC NULLS LAST, r.document_id ASC
+                ORDER BY ${orderBy}
                 LIMIT ${rowCap}
               ) AS page_rows
          FROM ${recordsTable(tables)} r
@@ -691,7 +713,7 @@ export function buildCorpusYearFacetSql(tables: WarehouseTableRef): string {
               COUNT(*) AS n
          FROM ${recordsTable(tables)}
         WHERE ${cleanDate} IS NOT NULL
-          AND EXTRACT(YEAR FROM ${cleanDate}) BETWEEN 1950 AND 2005
+          AND EXTRACT(YEAR FROM ${cleanDate}) BETWEEN ${SEARCH_FACET_YEAR_BOUNDS.min} AND ${SEARCH_FACET_YEAR_BOUNDS.max}
         GROUP BY y`;
 }
 
@@ -700,6 +722,39 @@ export function buildCorpusAgencyFacetSql(tables: WarehouseTableRef): string {
          FROM ${recordsTable(tables)}
         WHERE agency IS NOT NULL AND TRIM(agency) != ''
         GROUP BY agency`;
+}
+
+/** Single-scan corpus facets from jfk_records (year, agency, release_set, normalized document_type). */
+export function buildCorpusRecordFacetsSql(tables: WarehouseTableRef): string {
+  return `WITH base AS (
+         SELECT agency,
+                release_set,
+                ${normalizedDocumentTypeSql("document_type")} AS doc_type,
+                ${cleanSqlDateExpr("start_date")} AS clean_date
+           FROM ${recordsTable(tables)}
+       )
+       SELECT 'year' AS kind,
+              CAST(EXTRACT(YEAR FROM clean_date) AS STRING) AS val,
+              COUNT(*) AS n
+         FROM base
+        WHERE clean_date IS NOT NULL
+          AND EXTRACT(YEAR FROM clean_date) BETWEEN ${SEARCH_FACET_YEAR_BOUNDS.min} AND ${SEARCH_FACET_YEAR_BOUNDS.max}
+        GROUP BY val
+       UNION ALL
+       SELECT 'agency' AS kind, agency AS val, COUNT(*) AS n
+         FROM base
+        WHERE agency IS NOT NULL AND TRIM(agency) != ''
+        GROUP BY val
+       UNION ALL
+       SELECT 'release_set' AS kind, release_set AS val, COUNT(*) AS n
+         FROM base
+        WHERE release_set IS NOT NULL AND TRIM(release_set) != ''
+        GROUP BY val
+       UNION ALL
+       SELECT 'document_type' AS kind, doc_type AS val, COUNT(*) AS n
+         FROM base
+        WHERE doc_type IS NOT NULL
+        GROUP BY val`;
 }
 
 export function buildCorpusEntityFacetSql(tables: WarehouseTableRef): string {

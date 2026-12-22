@@ -1,4 +1,5 @@
 import { identifierLabel, recordIdentifier } from "./record-identifier";
+import { normalizeHttpUrl } from "./safe-url";
 /**
  * Citation formatter for archival records. Generates Bluebook, Chicago, and
  * APA formats from document metadata. Used by the Cite button on document
@@ -15,6 +16,7 @@ export type CitationFormats = {
   bluebook: string;
   chicago: string;
   apa: string;
+  bibtex: string;
 };
 
 export type CitationInput = {
@@ -29,9 +31,12 @@ export type CitationInput = {
   /**
    * Warehouse chunk_order (0 is the first OCR page). When set, the
    * citation deep-links via ?chunk=N#chunk-N and references the
-   * passage as "at ¶ N" (Bluebook), "chunk N" (Chicago / APA).
+   * passage by archival pageLabel + chunk when available, or
+   * "at ¶ N" (Bluebook), "chunk N" (Chicago / APA) otherwise.
    */
   chunkOrder?: number | null;
+  /** Archival page label for the cited passage, e.g. "p. 42". */
+  pageLabel?: string | null;
   /** Public-facing site URL used when chunkOrder anchors a deep link. */
   siteUrl?: string | null;
 };
@@ -53,40 +58,129 @@ export function formatCitation(doc: CitationInput): CitationFormats {
   const title = stripTrailingPeriod(doc.title);
 
   const hasChunk = doc.chunkOrder != null && Number.isFinite(doc.chunkOrder);
+  const cleanPageLabel = doc.pageLabel?.trim() || null;
   const chunkQuery = hasChunk ? `?chunk=${doc.chunkOrder}` : "";
   const chunkAnchor = hasChunk ? `#chunk-${doc.chunkOrder}` : "";
   const deepUrl = hasChunk && doc.siteUrl
     ? `${stripTrailingSlash(doc.siteUrl)}${chunkQuery}${chunkAnchor}`
     : null;
-  const blueChunk = hasChunk ? `, at ¶ ${doc.chunkOrder}` : "";
-  const chicagoChunk = hasChunk ? `, chunk ${doc.chunkOrder}` : "";
-  const apaChunk = hasChunk ? `, chunk ${doc.chunkOrder}` : "";
-  const blueUrl = deepUrl ?? archivesUrl;
-  const chicagoUrl = deepUrl ?? archivesUrl;
-  const apaUrl = deepUrl ?? archivesUrl;
+  const blueChunk = hasChunk
+    ? cleanPageLabel
+      ? `, at ${cleanPageLabel} (chunk ${doc.chunkOrder})`
+      : `, at ¶ ${doc.chunkOrder}`
+    : "";
+  const chicagoChunk = hasChunk
+    ? cleanPageLabel
+      ? `, ${cleanPageLabel} (chunk ${doc.chunkOrder})`
+      : `, chunk ${doc.chunkOrder}`
+    : "";
+  const apaChunk = hasChunk
+    ? cleanPageLabel
+      ? `, ${cleanPageLabel}, chunk ${doc.chunkOrder}`
+      : `, chunk ${doc.chunkOrder}`
+    : "";
+  const noteLocator = hasChunk
+    ? cleanPageLabel
+      ? `${cleanPageLabel} (chunk ${doc.chunkOrder})`
+      : `chunk ${doc.chunkOrder}`
+    : null;
+  const href = deepUrl ?? archivesUrl;
+  const idType = identifierLabel(doc.naid);
+  const recId = recordIdentifier(doc.naid);
 
-  if (identifierLabel(doc.naid) === "Report ID") {
-    const href = deepUrl ?? archivesUrl;
+  if (idType === "Report ID") {
     return {
       bluebook: `${author}, ${title} (${year})${blueChunk}. ${href}`.trim(),
       chicago: `${author}. ${year}. ${title}${chicagoChunk}. ${href}`.trim(),
       apa: `${author}. (${year}). ${title}${apaChunk}. ${href}`.trim(),
+      bibtex: formatBibtexEntry({
+        entryType: "techreport",
+        key: bibtexKey(doc.naid, year),
+        title,
+        author,
+        year: year === "n.d." ? null : year,
+        howpublished: recId,
+        institution: author,
+        url: href,
+        note: noteLocator,
+      }),
     };
   }
 
   const bluebook =
-    `${title}, ${recordIdentifier(doc.naid)} (${year})${rgSuffix}${blueChunk}, ` +
-    `${collection}, U.S. National Archives${blueUrl ? `, ${blueUrl}` : ""}.`;
+    `${title}, ${recId} (${year})${rgSuffix}${blueChunk}, ` +
+    `${collection}, U.S. National Archives${href ? `, ${href}` : ""}.`;
 
   const chicago =
-    `${author}. ${year}. "${title}." ${recordIdentifier(doc.naid)}${chicagoChunk}. ` +
-    `${collection}, U.S. National Archives.${chicagoUrl ? ` ${chicagoUrl}.` : ""}`;
+    `${author}. ${year}. "${title}." ${recId}${chicagoChunk}. ` +
+    `${collection}, U.S. National Archives.${href ? ` ${href}.` : ""}`;
 
   const apa =
-    `${author}. (${year}). ${title} [${recordIdentifier(doc.naid)}${apaChunk}]. ` +
-    `${collection}. U.S. National Archives.${apaUrl ? ` ${apaUrl}` : ""}`;
+    `${author}. (${year}). ${title} [${recId}${apaChunk}]. ` +
+    `${collection}. U.S. National Archives.${href ? ` ${href}` : ""}`;
 
-  return { bluebook, chicago, apa };
+  const bibtex = formatBibtexEntry({
+    entryType: "misc",
+    key: bibtexKey(doc.naid, year),
+    title,
+    author,
+    year: year === "n.d." ? null : year,
+    howpublished: `${recId}${rgSuffix}, ${collection}, U.S. National Archives`,
+    url: href,
+    note: noteLocator,
+  });
+
+  return { bluebook, chicago, apa, bibtex };
+}
+
+function formatBibtexEntry(input: {
+  entryType: "techreport" | "misc";
+  key: string;
+  title: string;
+  author: string;
+  year: string | null;
+  howpublished: string;
+  institution?: string;
+  url: string;
+  note: string | null;
+}): string {
+  const fields: string[] = [
+    `  title = {${escapeBibtex(input.title)}}`,
+    `  author = {${escapeBibtex(input.author)}}`,
+  ];
+  if (input.year) fields.push(`  year = {${escapeBibtex(input.year)}}`);
+  if (input.institution) {
+    fields.push(`  institution = {${escapeBibtex(input.institution)}}`);
+  }
+  fields.push(`  howpublished = {${escapeBibtex(input.howpublished)}}`);
+  if (input.note) fields.push(`  note = {${escapeBibtex(input.note)}}`);
+  const safeUrl = sanitizeBibtexUrl(input.url);
+  if (safeUrl) fields.push(`  url = {${safeUrl}}`);
+  return `@${input.entryType}{${input.key},\n${fields.join(",\n")}\n}`;
+}
+
+function bibtexKey(id: string, year: string): string {
+  const cleanId = id
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48) || "record";
+  const cleanYear = year.replace(/[^a-z0-9]+/gi, "").toLowerCase() || "nd";
+  return `jfk_${cleanId}_${cleanYear}`;
+}
+
+function escapeBibtex(value: string): string {
+  return value.replace(/[\\{}%&$#_]/g, (char) => {
+    if (char === "\\") return "\\textbackslash{}";
+    return `\\${char}`;
+  });
+}
+
+function sanitizeBibtexUrl(url: string): string {
+  const normalized = normalizeHttpUrl(url);
+  if (!normalized) return "";
+  // Preserve `%` for standard percent-encoded URLs inside \url{...}/biblatex.
+  return normalized.replace(/[\\{}\r\n]+/g, "").trim();
 }
 
 function stripTrailingSlash(s: string): string {

@@ -76,18 +76,18 @@ export function DocumentAskPanel({
       <div style={headerStyle}>
         <div>
           <div className="eyebrow" style={{ marginBottom: 6 }}>
-            Ask this document
+            Keyword lookup (no AI)
           </div>
           <h2 id="ask-this-document-title" style={titleStyle}>
-            Current-record Q&A
+            Query this record
           </h2>
         </div>
-        <span style={scopeBadgeStyle}>Document scoped</span>
+        <span style={scopeBadgeStyle}>Deterministic · Current page</span>
       </div>
 
       <p className="muted" style={descriptionStyle}>
-        Ask a narrow question while reading. Answers use this record&apos;s
-        metadata plus the OCR page currently on screen
+        Runs deterministic keyword lookup (no AI model) against this record&apos;s
+        metadata and the OCR page currently on screen
         {doc.chunkCount && doc.chunkCount > 1
           ? ` — not a search of all ${formatNumber(doc.chunkCount)} pages`
           : ""}
@@ -115,7 +115,7 @@ export function DocumentAskPanel({
           style={textareaStyle}
         />
         <button type="submit" style={buttonStyle}>
-          Ask current document
+          Look up in current record
         </button>
       </form>
 

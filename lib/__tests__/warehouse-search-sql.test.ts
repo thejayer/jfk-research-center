@@ -477,4 +477,25 @@ describe("warehouse search SQL cost envelope", () => {
     expect(sqlMentionsOcrChunks(sql)).toBe(false);
     expect(sql).toContain("GROUP BY agency");
   });
+
+  it("scans jfk_records once for all corpus record facets with widened year bounds", async () => {
+    const { buildCorpusRecordFacetsSql, buildCorpusYearFacetSql, buildMentionPassagesSql } = await import("../warehouse-search-sql");
+    const facetsSql = buildCorpusRecordFacetsSql(tables);
+    expect(sqlReferencedTableNames(facetsSql)).toEqual(["jfk_records"]);
+    expect(sqlMentionsOcrChunks(facetsSql)).toBe(false);
+    expect(facetsSql).toContain("BETWEEN 1935 AND 2026");
+    expect(facetsSql).toContain("'release_set'");
+    expect(facetsSql).toContain("'document_type'");
+    expect(buildCorpusYearFacetSql(tables)).toContain("BETWEEN 1935 AND 2026");
+    const passagesSql = buildMentionPassagesSql(tables, ["104-10004-10143"]);
+    expect(passagesSql).toContain("ARRAY_CONCAT(");
+    expect(passagesSql).toContain("REGEXP_REPLACE(m, r'[\\s\\v\\x{00a0}.-]+', '')");
+    expect(passagesSql).toContain("r'\\b(?:ce|cd|wc|dp)[\\s\\v\\x{00a0}.-]+[0-9]{1,5}\\b'");
+    expect(buildTitleSearchSql(tables, "", 20, 0, {}, "oldest")).toMatch(
+      /ORDER BY CASE[\s\S]*END ASC NULLS LAST,/,
+    );
+    expect(buildTitleSearchSql(tables, "", 20, 0, {}, "newest")).toMatch(
+      /ORDER BY CASE[\s\S]*END DESC NULLS LAST,/,
+    );
+  });
 });

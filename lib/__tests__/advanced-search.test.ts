@@ -58,6 +58,33 @@ describe("advanced document search", () => {
     });
   });
 
+  it("decouples chronological sorting from exact-phrase search", () => {
+    const parsed = parseSearchParams({ q: "oswald", sort: "oldest" });
+    expect(parsed.filters.phrase).toBeUndefined();
+    expect(parsed.filters.sort).toBe("oldest");
+    expect(buildSearchUrl(parsed.q, "document", parsed.filters)).toBe("/search?q=oswald&sort=oldest");
+    expect(buildSearchUrl(parsed.q, "mention", parsed.filters)).not.toContain("sort=");
+
+    const form = new FormData();
+    form.set("field", "");
+    form.set("sort", "newest");
+    const nextUrl = new URL(refinedSearchUrl(parsed, "oswald", form), "https://example.org");
+    expect(nextUrl.searchParams.get("field")).toBeNull();
+    expect(nextUrl.searchParams.get("sort")).toBe("newest");
+
+    expect(searchCacheKey({ query: "oswald", mode: "document", filters: { sort: "oldest" } }))
+      .not.toBe(searchCacheKey({ query: "oswald", mode: "document" }));
+
+    const sql = buildDocumentSearchSql(tables, "", 50, 0, undefined, "oldest");
+    expect(sql).toContain("ELSE start_date END ASC NULLS LAST, document_id ASC");
+
+    const oldest = buildSearchResponse({ query: "oswald", mode: "document", filters: { sort: "oldest" } });
+    const newest = buildSearchResponse({ query: "oswald", mode: "document", filters: { sort: "newest" } });
+    const firstOldest = oldest.results[0]?.kind === "document" ? oldest.results[0].document.date : null;
+    const firstNewest = newest.results[0]?.kind === "document" ? newest.results[0].document.date : null;
+    expect(firstOldest && firstNewest && firstOldest < firstNewest).toBe(true);
+  });
+
   it("shares supported thresholds with path endpoints", () => {
     const state = { minRecords: 5, from: "cia", to: "oswald" };
     expect(parseCaseLinkChartUrlState(new URLSearchParams(serializeCaseLinkChartUrlState(state)))).toEqual(state);

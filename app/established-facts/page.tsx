@@ -9,6 +9,7 @@ import type {
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { ReportErrorLink } from "@/components/corrections/report-error-link";
 import { formatNumber } from "@/lib/format";
 import { recordIdentifier } from "@/lib/record-identifier";
 import { publicPageMetadata } from "@/lib/seo";
@@ -562,6 +563,9 @@ function EstablishedFactCard({
             ))}
           </div>
         )}
+        <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+          <ReportErrorLink surface="established_fact" targetId={fact.id} />
+        </div>
       </div>
     </li>
   );

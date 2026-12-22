@@ -8,6 +8,7 @@ import styles from "./search-workspace.module.css";
 
 export function AdvancedSearch({ filters, initiallyOpen = false }: { filters: ParsedSearch["filters"]; initiallyOpen?: boolean }) {
   const { phrase, yearFrom, yearTo, graphMatch } = filters;
+  const effectiveSort = filters.sort ?? phrase?.sort ?? "relevance";
   const [field, setField] = useState<string>(phrase?.field ?? "");
   const ids = [...new Set(filters.entity)];
   const canMap = (yearFrom ?? 1950) <= 2005 && (yearTo ?? 2005) >= 1950;
@@ -17,12 +18,16 @@ export function AdvancedSearch({ filters, initiallyOpen = false }: { filters: Pa
     from: ids.length === 2 ? ids[0] : undefined,
     to: ids.length === 2 ? ids[1] : undefined,
   });
+  const summaryParts = [
+    phrase ? (phrase.field === "metadata" ? "Title or description" : phrase.field) : null,
+    effectiveSort !== "relevance" ? `${effectiveSort} first` : null,
+  ].filter(Boolean);
   return (
     <div className={`container ${styles.tools}`}>
-      <details className={styles.advanced} open={initiallyOpen || !!phrase}>
+      <details className={styles.advanced} open={initiallyOpen || !!phrase || effectiveSort !== "relevance"}>
         <summary>
           Advanced search
-          {phrase && <span> · {phrase.field === "metadata" ? "Title or description" : phrase.field} · {phrase.sort}</span>}
+          {summaryParts.length > 0 && <span> · {summaryParts.join(" · ")}</span>}
         </summary>
         <div className={styles.fields}>
           <label>Search in
@@ -33,8 +38,8 @@ export function AdvancedSearch({ filters, initiallyOpen = false }: { filters: Pa
               <option value="description">Exact phrase · description only</option>
             </select>
           </label>
-          <label>Phrase order
-            <select form="archive-query" name="sort" disabled={!field} defaultValue={phrase?.sort ?? "relevance"}>
+          <label>Sort order
+            <select form="archive-query" name="sort" defaultValue={effectiveSort}>
               <option value="relevance">Relevance</option>
               <option value="oldest">Oldest first</option>
               <option value="newest">Newest first</option>
@@ -55,7 +60,7 @@ export function AdvancedSearch({ filters, initiallyOpen = false }: { filters: Pa
           <button form="archive-query" type="submit">Apply search</button>
           <Link prefetch={false} href="/search">Reset search</Link>
         </div>
-        <p>Enter a phrase above without quotes. Case is ignored, punctuation and spacing are literal. Relevance places title matches first. Date ordering applies to phrase searches only.</p>
+        <p>Enter a phrase above without quotes. Case is ignored, punctuation and spacing are literal. Relevance places title matches first. Oldest and newest sort all matching records by event date (undated last).</p>
       </details>
       <div className={styles.graphJump}>
         {!canMap ? <small>Graph coverage runs from 1950 to 2005.</small> : <>

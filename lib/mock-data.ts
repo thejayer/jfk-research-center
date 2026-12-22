@@ -57,6 +57,11 @@ import { ocrCoverageSentence } from "./corpus-coverage";
 import { computeDealeyPlazaBounds } from "./dealey-plaza-bounds";
 import { addMediaAssetsToCooccurrenceGraph } from "./media-graph";
 import {
+  DOCUMENT_TYPE_LABELS,
+  formatReleaseSetLabel,
+  normalizeDocumentType,
+} from "./search-document-types";
+import {
   denseSearchFacetYears,
   rankedFacetValues,
   searchFacetCountScope,
@@ -311,6 +316,9 @@ const DOCUMENT_SEEDS: DocumentSeed[] = [
     digitalObjectUrl: "https://catalog.archives.gov/OpaAPI/media/193887/content",
     hasOcr: true,
     pageCount: 888,
+    pagesReleased: 888,
+    withholdingStatus: "Released in full",
+    releaseSet: "primary-source",
     chunkCount: 842,
     ocrExcerpt:
       "The Commission has found no evidence that either Lee Harvey Oswald or Jack Ruby was part of any conspiracy, domestic or foreign, to assassinate President Kennedy.",
@@ -338,6 +346,9 @@ const DOCUMENT_SEEDS: DocumentSeed[] = [
     sourceUrl: "https://catalog.archives.gov/id/7582727",
     hasOcr: true,
     pageCount: 686,
+    pagesReleased: 686,
+    withholdingStatus: "Released in full",
+    releaseSet: "primary-source",
     chunkCount: 612,
     ocrExcerpt:
       "The Committee believes, on the basis of the evidence available to it, that President Kennedy was probably assassinated as a result of a conspiracy.",
@@ -365,6 +376,9 @@ const DOCUMENT_SEEDS: DocumentSeed[] = [
     sourceUrl: "https://catalog.archives.gov/id/104-10004-10156",
     hasOcr: true,
     pageCount: 124,
+    pagesReleased: 120,
+    withholdingStatus: "Released in part",
+    releaseSet: "2025",
     chunkCount: 118,
     ocrExcerpt:
       "Subject LEE HARVEY OSWALD, former U.S. Marine, is reported to have renounced his U.S. citizenship in Moscow on October 31, 1959. A 201 file is opened on this date.",
@@ -390,6 +404,9 @@ const DOCUMENT_SEEDS: DocumentSeed[] = [
     sourceUrl: "https://catalog.archives.gov/id/104-10015-10048",
     hasOcr: true,
     pageCount: 3,
+    pagesReleased: 3,
+    withholdingStatus: "Redacted",
+    releaseSet: "2022",
     chunkCount: 3,
     ocrExcerpt:
       "ON 1 OCTOBER 1963, AN AMERICAN MALE SPOKE BROKEN RUSSIAN, IDENTIFIED HIMSELF AS LEE OSWALD, STATED HE HAD BEEN AT SOVEMB ON 28 SEPT AND SPOKEN WITH CONSUL KOSTIKOV.",
@@ -415,6 +432,9 @@ const DOCUMENT_SEEDS: DocumentSeed[] = [
     sourceUrl: "https://catalog.archives.gov/id/124-10055-10001",
     hasOcr: true,
     pageCount: 5,
+    pagesReleased: 5,
+    withholdingStatus: "Released in full",
+    releaseSet: "2017-2018",
     chunkCount: 5,
     ocrExcerpt:
       "The thing I am concerned about, and so is Mr. Katzenbach, is having something issued so we can convince the public that Oswald is the real assassin.",
@@ -1558,6 +1578,7 @@ export function documentToCard(d: DocumentSeed | DocumentDetail): DocumentCard {
     date: d.date ?? null,
     dateLabel: d.dateLabel ?? null,
     documentType: d.documentType ?? null,
+    releaseSet: d.releaseSet ?? null,
     hasOcr: d.hasOcr,
   };
 }
@@ -2049,16 +2070,19 @@ export function buildSearchResponse({
       matchesDocument(d, q, effectiveFilters.phrase) && matchesDocumentFilters(d, q, effectiveFilters),
     );
     const phrase = effectiveFilters.phrase;
-    if (phrase) matches.sort((a, b) => {
-      if (q && phrase.sort === "relevance") {
-        const rank = (d: DocumentSeed) => confidenceForDoc(d, q, phrase) === "high" ? 0 : 1;
-        if (rank(a) !== rank(b)) return rank(a) - rank(b);
-      }
-      const ad = a.startDate ?? a.date, bd = b.startDate ?? b.date;
-      if (!!ad !== !!bd) return ad ? -1 : 1;
-      return (ad ?? "").localeCompare(bd ?? "") * (phrase.sort === "oldest" ? 1 : -1)
-        || a.id.localeCompare(b.id);
-    });
+    const effectiveSort = effectiveFilters.sort ?? phrase?.sort ?? "relevance";
+    if (phrase || effectiveSort !== "relevance") {
+      matches.sort((a, b) => {
+        if (q && phrase && effectiveSort === "relevance") {
+          const rank = (d: DocumentSeed) => confidenceForDoc(d, q, phrase) === "high" ? 0 : 1;
+          if (rank(a) !== rank(b)) return rank(a) - rank(b);
+        }
+        const ad = a.startDate ?? a.date, bd = b.startDate ?? b.date;
+        if (!!ad !== !!bd) return ad ? -1 : 1;
+        return (ad ?? "").localeCompare(bd ?? "") * (effectiveSort === "oldest" ? 1 : -1)
+          || a.id.localeCompare(b.id);
+      });
+    }
     results = matches.slice(offset, offset + limit).map<SearchResult>((d) => ({
       kind: "document",
       document: phrase ? { ...documentToCard(d), snippet: d.description ?? null } : documentToCard(d),
@@ -2135,6 +2159,19 @@ function buildMockSearchFacets(
     countDocuments("topic"),
     (document) => document.topics,
   );
+  const releaseSetCounts = countBy(
+    countDocuments("releaseSet"),
+    (document) => document.releaseSet ?? null,
+  );
+  const releaseSets = rankedFacetValues(releaseSetCounts, filters.releaseSets ?? []);
+  const releaseSetLabels = Object.fromEntries(
+    releaseSets.map((value) => [value, formatReleaseSetLabel(value)]),
+  );
+  const documentTypeCounts = countBy(
+    countDocuments("documentType"),
+    (document) => normalizeDocumentType(document.documentType),
+  );
+  const documentTypes = rankedFacetValues(documentTypeCounts, filters.documentTypes ?? []);
   const confidenceCounts = query
     ? countBy(
         countDocuments("confidence"),
@@ -2159,6 +2196,12 @@ function buildMockSearchFacets(
       Object.entries(ENTITY_TABLE).map(([id, entity]) => [id, entity.name]),
     ),
     entityCounts,
+    releaseSets,
+    releaseSetLabels,
+    releaseSetCounts,
+    documentTypes,
+    documentTypeLabels: { ...DOCUMENT_TYPE_LABELS },
+    documentTypeCounts,
     confidence: rankedFacetValues(
       confidenceCounts,
       filters.confidence ?? [],
@@ -3190,6 +3233,18 @@ function matchesDocumentFilters(
   }
   if (filters.topics?.length && !d.topics.some((t) => filters.topics!.includes(t))) {
     return false;
+  }
+  if (
+    filters.releaseSets?.length &&
+    (!d.releaseSet || !filters.releaseSets.includes(d.releaseSet))
+  ) {
+    return false;
+  }
+  if (filters.documentTypes?.length) {
+    const normalized = normalizeDocumentType(d.documentType);
+    if (!normalized || !filters.documentTypes.includes(normalized)) {
+      return false;
+    }
   }
 
   if (filters.confidence?.length) {

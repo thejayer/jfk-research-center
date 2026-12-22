@@ -44,10 +44,12 @@ describe("buildSearchResponse", () => {
     expect(response.total).toBe(0);
     expect(response.results).toEqual([]);
     expect(response.filters.countScope).toBe("corpus");
-    expect(response.filters.years).toHaveLength(56);
+    expect(response.filters.years).toHaveLength(92);
     expect(
       Object.values(response.filters.agencyCounts).some((count) => count > 0),
     ).toBe(true);
+    expect(response.filters.releaseSets).toContain("2025");
+    expect(response.filters.documentTypes).toContain("memorandum");
     expect(response.filters.confidence).toEqual([]);
   });
 

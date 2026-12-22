@@ -163,8 +163,10 @@ export function YearRangeFacet({
               height: 36,
               display: "flex",
               alignItems: "flex-end",
-              gap: 1,
+              gap: 0,
               marginBottom: 4,
+              overflow: "hidden",
+              minWidth: 0,
             }}
           >
             {filters.years.map((y) => {
@@ -176,7 +178,8 @@ export function YearRangeFacet({
                 <div
                   key={y}
                   style={{
-                    flex: 1,
+                    flex: "1 1 0",
+                    minWidth: 0,
                     height: h,
                     background: inRange
                       ? "var(--accent)"

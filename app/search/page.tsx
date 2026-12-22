@@ -1,14 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fetchCorpusManifest, fetchMediaIndex, fetchSearch } from "@/lib/api-client";
+import {
+  fetchCaseTimeline,
+  fetchCorpusManifest,
+  fetchMediaIndex,
+  fetchOpenQuestionsIndex,
+  fetchSearch,
+} from "@/lib/api-client";
 import {
   emptyFilters,
   parseSearchParams,
   buildSearchUrl,
   SEARCH_PAGE_SIZE,
 } from "@/lib/search";
-import type { MediaAsset, SearchResponse } from "@/lib/api-types";
+import type {
+  CaseTimelineEvent,
+  MediaAsset,
+  OpenQuestionsTopicCard,
+  SearchResponse,
+} from "@/lib/api-types";
 import { searchMediaAssets } from "@/lib/media-assets";
+import {
+  filterOpenQuestionsForSearch,
+  filterTimelineEventsForSearch,
+} from "@/lib/search-groups";
+import { timelineEventPacketHref } from "@/lib/timeline-source-bridge";
 import type { SearchGroup } from "@/lib/constants";
 import { AdvancedSearch } from "@/components/search/advanced-search";
 import { SearchBar } from "@/components/search/search-bar";
@@ -26,7 +42,7 @@ import {
   searchEmptyBody,
   searchModeCoverageSentence,
 } from "@/lib/corpus-coverage";
-import { formatNumber } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
 import { MediaAssetCard } from "@/components/media/media-asset-card";
 import styles from "@/components/search/search-workspace.module.css";
@@ -56,6 +72,9 @@ export default async function SearchPage({
   // Semantic mode is top-k-capped by Vertex VECTOR_SEARCH; offset ignored.
   const offset = effectiveMode === "semantic" ? 0 : (page - 1) * SEARCH_PAGE_SIZE;
   const returnHref = buildSearchUrl(q, effectiveMode, filters, page, group);
+  const trimmedQuery = q.trim();
+  const hasSearchCriteria =
+    Boolean(trimmedQuery) || hasSelectedFilters(filters);
   const mediaIndexPromise = fetchMediaIndex().catch(() => ({ assets: [] }));
   const manifestPromise = fetchCorpusManifest();
   let response: SearchResponse | null = null;
@@ -63,7 +82,6 @@ export default async function SearchPage({
     response = await fetchSearch(q, effectiveMode, filters, offset);
   } catch {
     const manifest = await manifestPromise.catch(() => null);
-    const trimmedQuery = q.trim();
     return (
       <div className={styles.page}>
         <div className={styles.commandBand}>
@@ -82,9 +100,19 @@ export default async function SearchPage({
       </div>
     );
   }
-  const [manifest, mediaIndex] = await Promise.all([
+  const timelinePromise =
+    hasSearchCriteria && group === "timeline"
+      ? fetchCaseTimeline().catch(() => null)
+      : Promise.resolve(null);
+  const openQuestionsPromise =
+    hasSearchCriteria && group === "questions"
+      ? fetchOpenQuestionsIndex().catch(() => null)
+      : Promise.resolve(null);
+  const [manifest, mediaIndex, timelineIndex, openQuestionsIndex] = await Promise.all([
     manifestPromise,
     mediaIndexPromise,
+    timelinePromise,
+    openQuestionsPromise,
   ]);
   const triage = buildSearchTriage(response.results);
   const mediaResults = searchMediaAssets(mediaIndex.assets, {
@@ -92,10 +120,34 @@ export default async function SearchPage({
     entities: filters.entity,
     topics: filters.topic,
   });
-  const groupCounts = buildSearchGroupCounts(response, mediaResults.length);
-  const trimmedQuery = q.trim();
-  const hasSearchCriteria =
-    Boolean(trimmedQuery) || hasSelectedFilters(filters);
+  const timelineResults = timelineIndex
+    ? filterTimelineEventsForSearch(timelineIndex.events, {
+        q,
+        entities: filters.entity,
+        topics: filters.topic,
+        graphMatch: filters.graphMatch,
+        yearFrom: filters.yearFrom,
+        yearTo: filters.yearTo,
+      })
+    : [];
+  const questionResults = openQuestionsIndex
+    ? filterOpenQuestionsForSearch(openQuestionsIndex.topics, {
+        q,
+        topics: filters.topic,
+        entities: filters.entity,
+        entityLabels: response.filters.entityLabels,
+      })
+    : [];
+  const timelineUnavailable =
+    hasSearchCriteria && group === "timeline" && timelineIndex === null;
+  const questionsUnavailable =
+    hasSearchCriteria && group === "questions" && openQuestionsIndex === null;
+  const groupCounts = buildSearchGroupCounts(
+    response,
+    mediaResults.length,
+    timelineIndex ? timelineResults.length : undefined,
+    openQuestionsIndex ? questionResults.length : undefined,
+  );
 
   return (
     <div className={styles.page}>
@@ -143,7 +195,11 @@ export default async function SearchPage({
       </div>
 
       {effectiveMode === "document" && (
-        <AdvancedSearch key={returnHref + (params.advanced === "1" ? ":advanced" : "")} filters={filters} initiallyOpen={params.advanced === "1"} />
+        <AdvancedSearch
+          key={returnHref + (params.advanced === "1" ? ":advanced" : "")}
+          filters={filters}
+          initiallyOpen={params.advanced === "1"}
+        />
       )}
       {!hasSearchCriteria && (
         <div className={`container ${styles.scopeWrap}`}>
@@ -186,7 +242,7 @@ export default async function SearchPage({
                 manifest={manifest}
                 hasSearchCriteria={hasSearchCriteria}
               />
-              {(q || hasSelectedFilters(filters)) && (
+              {hasSearchCriteria && (
                 <SearchGroupTabs
                   q={q}
                   mode={effectiveMode}
@@ -196,7 +252,7 @@ export default async function SearchPage({
                 />
               )}
               {response.total > 0 && effectiveMode === "document" && (
-                <SearchTriageStrip triage={triage} />
+                <SearchTriageStrip triage={triage} total={response.total} />
               )}
 
               {group !== "results" ? (
@@ -206,7 +262,12 @@ export default async function SearchPage({
                   mode={effectiveMode}
                   filters={filters}
                   searchFilters={response.filters}
+                  hasSearchCriteria={hasSearchCriteria}
                   mediaResults={mediaResults}
+                  timelineResults={timelineResults}
+                  timelineUnavailable={timelineUnavailable}
+                  questionResults={questionResults}
+                  questionsUnavailable={questionsUnavailable}
                   semanticDisabled={semanticDisabled}
                 />
               ) : response.total === 0 ? (
@@ -235,7 +296,7 @@ export default async function SearchPage({
                       ) : null,
                     )}
                   </div>
-                  {hasSearchCriteria && (
+                  {response.total > SEARCH_PAGE_SIZE && (
                     <PaginationControls
                       q={q}
                       mode={effectiveMode}
@@ -257,7 +318,7 @@ export default async function SearchPage({
                       />
                     ) : null,
                   )}
-                  {q && effectiveMode === "mention" && (
+                  {effectiveMode === "mention" && response.total > SEARCH_PAGE_SIZE && (
                     <PaginationControls
                       q={q}
                       mode={effectiveMode}
@@ -306,6 +367,8 @@ function buildSearchTriage(
 function buildSearchGroupCounts(
   response: import("@/lib/api-types").SearchResponse,
   mediaCount: number,
+  timelineCount?: number,
+  questionsCount?: number,
 ) {
   return {
     results: response.total,
@@ -316,6 +379,8 @@ function buildSearchGroupCounts(
       (count) => count > 0,
     ).length,
     media: mediaCount,
+    timeline: timelineCount,
+    questions: questionsCount,
   };
 }
 
@@ -454,12 +519,14 @@ function SearchGroupTabs({
     {
       value: "timeline",
       label: "Timeline",
-      detail: "Chronology routes for this query",
+      count: counts.timeline,
+      detail: "Chronology filtered by query, entities, topics, and years",
     },
     {
       value: "questions",
       label: "Questions",
-      detail: "Open-question routes",
+      count: counts.questions,
+      detail: "Open-question dossiers filtered by query, topics, and entities",
     },
   ];
 
@@ -504,7 +571,12 @@ function SearchGroupedPanel({
   mode,
   filters,
   searchFilters,
+  hasSearchCriteria,
   mediaResults,
+  timelineResults,
+  timelineUnavailable,
+  questionResults,
+  questionsUnavailable,
   semanticDisabled,
 }: {
   q: string;
@@ -512,7 +584,12 @@ function SearchGroupedPanel({
   mode: import("@/lib/search").SearchMode;
   filters: import("@/lib/search").ParsedSearch["filters"];
   searchFilters: import("@/lib/api-types").SearchFilters;
+  hasSearchCriteria: boolean;
   mediaResults: MediaAsset[];
+  timelineResults: CaseTimelineEvent[];
+  timelineUnavailable: boolean;
+  questionResults: OpenQuestionsTopicCard[];
+  questionsUnavailable: boolean;
   semanticDisabled: boolean;
 }) {
   if (group === "entities") {
@@ -559,91 +636,269 @@ function SearchGroupedPanel({
     return <MediaGroupPanel q={q} mediaResults={mediaResults} />;
   }
 
-  const query = q.trim();
-  const cards =
-    group === "timeline"
-      ? [
-          {
-            href: `/timeline?view=list`,
-            title: "Open the full case timeline",
-            detail: "Use the list view to scan chronology, categories, and source anchors.",
-          },
-          {
-            href: `/timeline?view=dallas`,
-            title: "Read the Dallas weekend sequence",
-            detail: "Focus on the compact Nov. 22-25 chronology.",
-          },
-          {
-            href: buildSearchUrl(query, "mention", filters),
-            title: query ? `Find OCR mentions of ${query}` : "Find OCR mentions",
-            detail: "Use source passages as the bridge back into chronology.",
-          },
-        ]
-      : [
-          {
-            href: "/open-questions",
-            title: "Browse open questions",
-            detail: "Review unresolved threads, tensions, and supporting records.",
-          },
-          semanticDisabled
-            ? {
-                href: buildSearchUrl(query, "document", filters),
-                title: query
-                  ? `Search document records for ${query}`
-                  : "Search document records",
-                detail: "Semantic search is paused while cost controls are active.",
-              }
-            : {
-                href: buildSearchUrl(query, "semantic", filters),
-                title: query
-                  ? `Find semantically related records for ${query}`
-                  : "Find semantically related records",
-                detail: "Use semantic mode when exact words are not enough.",
-              },
-          {
-            href: "/established-facts",
-            title: "Balance against established facts",
-            detail: "Read settled findings alongside open threads.",
-          },
-        ];
+  if (group === "timeline") {
+    return (
+      <TimelineGroupPanel
+        q={q}
+        events={timelineResults}
+        mode={mode}
+        filters={filters}
+        hasSearchCriteria={hasSearchCriteria}
+        unavailable={timelineUnavailable}
+      />
+    );
+  }
 
   return (
+    <QuestionsGroupPanel
+      q={q}
+      items={questionResults}
+      filters={filters}
+      hasSearchCriteria={hasSearchCriteria}
+      unavailable={questionsUnavailable}
+      semanticDisabled={semanticDisabled}
+    />
+  );
+}
+
+function TimelineGroupPanel({
+  q,
+  events,
+  mode,
+  filters,
+  hasSearchCriteria,
+  unavailable,
+}: {
+  q: string;
+  events: CaseTimelineEvent[];
+  mode: import("@/lib/search").SearchMode;
+  filters: import("@/lib/search").ParsedSearch["filters"];
+  hasSearchCriteria: boolean;
+  unavailable: boolean;
+}) {
+  const query = q.trim();
+  const visible = events.slice(0, 24);
+  const hasChronologyFilters =
+    filters.entity.length > 0 ||
+    filters.topic.length > 0 ||
+    filters.yearFrom !== null ||
+    filters.yearTo !== null;
+  const hasUnsupportedFilters =
+    filters.agency.length > 0 ||
+    filters.releaseSet.length > 0 ||
+    filters.documentType.length > 0 ||
+    filters.confidence.length > 0;
+  return (
     <section
-      aria-label={`${formatGroupLabel(group)} search routes`}
+      aria-label="Timeline search results"
       className={styles.panel}
     >
       <div className="eyebrow" style={{ marginBottom: 8 }}>
-        {formatGroupLabel(group)}
+        Timeline
       </div>
-      <h2
-        className={styles.panelTitle}
-      >
-        {group === "timeline"
-          ? "Move from search into chronology."
-          : "Move from search into unresolved threads."}
-      </h2>
-      <div className={styles.routeGrid}>
-        {cards.map((card) => (
-          <Link
-            prefetch={false}
-            key={card.href}
-            href={card.href}
-            className={styles.routeCard}
-          >
-            <span className={styles.routeTitle}>
-              {card.title}
-            </span>
-            <span className="muted" style={{ fontSize: "0.82rem", lineHeight: 1.45 }}>
-              {card.detail}
-            </span>
-          </Link>
-        ))}
+      <div className={styles.mediaHeader}>
+        <h2 className={styles.panelTitle} style={{ marginBottom: 0 }}>
+          {!hasSearchCriteria
+            ? "Search the case timeline"
+            : query
+              ? `Timeline events matching ${query}`
+              : hasChronologyFilters
+                ? "Timeline events matching chronology filters"
+                : "Timeline events"}
+        </h2>
+        <Link
+          prefetch={false}
+          href="/timeline?view=list"
+          style={{ color: "var(--link)", fontSize: "0.9rem", fontWeight: 650 }}
+        >
+          Open full timeline
+        </Link>
       </div>
-      {mode !== "document" && (
-        <p className="muted" style={{ marginTop: 14, fontSize: "0.82rem" }}>
-          This lane keeps your query and filters shareable while pointing to the
-          research surface that best fits the selected object type.
+      {hasUnsupportedFilters && (
+        <p className="muted" style={{ margin: "0 0 12px", fontSize: "0.86rem", lineHeight: 1.5 }}>
+          Agency, release set, document type, and confidence filters apply to archival records only and do not filter timeline events.
         </p>
+      )}
+      {!hasSearchCriteria ? (
+        <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+          Enter a search query or apply entity, topic, or year filters to filter timeline events, or open the full timeline.
+        </p>
+      ) : unavailable ? (
+        <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+          Timeline events are temporarily unavailable.
+        </p>
+      ) : visible.length === 0 ? (
+        <div style={{ display: "grid", gap: 12 }}>
+          <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+            No timeline events matched this query and chronology filters.
+          </p>
+          <div className={styles.routeGrid}>
+            <Link prefetch={false} href="/timeline?view=list" className={styles.routeCard}>
+              <span className={styles.routeTitle}>Open the full case timeline</span>
+              <span className="muted" style={{ fontSize: "0.82rem", lineHeight: 1.45 }}>
+                Scan chronology, categories, and source anchors in list view.
+              </span>
+            </Link>
+            <Link prefetch={false} href="/timeline?view=dallas" className={styles.routeCard}>
+              <span className={styles.routeTitle}>Read the Dallas weekend sequence</span>
+              <span className="muted" style={{ fontSize: "0.82rem", lineHeight: 1.45 }}>
+                Focus on the compact Nov. 22–25 chronology.
+              </span>
+            </Link>
+            {mode !== "mention" && query && (
+              <Link
+                prefetch={false}
+                href={buildSearchUrl(query, "mention", filters)}
+                className={styles.routeCard}
+              >
+                <span className={styles.routeTitle}>Find OCR mentions of {query}</span>
+                <span className="muted" style={{ fontSize: "0.82rem", lineHeight: 1.45 }}>
+                  Check verified passages for chronological clues.
+                </span>
+              </Link>
+            )}
+          </div>
+        </div>
+      ) : (
+        <ol
+          className={styles.facetGrid}
+          style={{ listStyle: "none", margin: 0, padding: 0 }}
+        >
+          {visible.map((event) => (
+            <li key={event.id}>
+              <Link
+                prefetch={false}
+                href={timelineEventPacketHref(event)}
+                className={styles.facetCard}
+              >
+                <span className="muted num" style={{ fontSize: "0.76rem" }}>
+                  {formatDate(event.date) ?? event.date} · {event.category}
+                </span>
+                <span className={styles.facetTitle}>{event.title}</span>
+                <span className="muted" style={{ fontSize: "0.82rem", lineHeight: 1.45 }}>
+                  {event.description.length > 140
+                    ? `${event.description.slice(0, 140).trimEnd()}…`
+                    : event.description}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function QuestionsGroupPanel({
+  q,
+  items,
+  filters,
+  hasSearchCriteria,
+  unavailable,
+  semanticDisabled,
+}: {
+  q: string;
+  items: OpenQuestionsTopicCard[];
+  filters: import("@/lib/search").ParsedSearch["filters"];
+  hasSearchCriteria: boolean;
+  unavailable: boolean;
+  semanticDisabled: boolean;
+}) {
+  const query = q.trim();
+  const hasDossierFilters =
+    filters.topic.length > 0 || filters.entity.length > 0;
+  const hasUnsupportedFilters =
+    filters.agency.length > 0 ||
+    filters.releaseSet.length > 0 ||
+    filters.documentType.length > 0 ||
+    filters.confidence.length > 0 ||
+    filters.yearFrom !== null ||
+    filters.yearTo !== null;
+  return (
+    <section
+      aria-label="Open questions search results"
+      className={styles.panel}
+    >
+      <div className="eyebrow" style={{ marginBottom: 8 }}>
+        Open questions
+      </div>
+      <div className={styles.mediaHeader}>
+        <h2 className={styles.panelTitle} style={{ marginBottom: 0 }}>
+          {!hasSearchCriteria
+            ? "Search open-question dossiers"
+            : query
+              ? `Open-question dossiers matching ${query}`
+              : hasDossierFilters
+                ? "Open-question dossiers matching topic and entity filters"
+                : "Open-question dossiers"}
+        </h2>
+        <Link
+          prefetch={false}
+          href="/open-questions"
+          style={{ color: "var(--link)", fontSize: "0.9rem", fontWeight: 650 }}
+        >
+          Browse all open questions
+        </Link>
+      </div>
+      {hasUnsupportedFilters && (
+        <p className="muted" style={{ margin: "0 0 12px", fontSize: "0.86rem", lineHeight: 1.5 }}>
+          Agency, year, release set, document type, and confidence filters apply to archival records only and do not filter open-question dossiers.
+        </p>
+      )}
+      {!hasSearchCriteria ? (
+        <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+          Enter a search query or apply topic or entity filters to filter open-question dossiers, or browse all open questions.
+        </p>
+      ) : unavailable ? (
+        <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+          Open-question dossiers are temporarily unavailable.
+        </p>
+      ) : items.length === 0 ? (
+        <div style={{ display: "grid", gap: 12 }}>
+          <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+            No open-question dossiers matched this search.
+            {semanticDisabled ? " Semantic search is paused while cost controls are active." : ""}
+          </p>
+          <div className={styles.routeGrid}>
+            <Link prefetch={false} href="/open-questions" className={styles.routeCard}>
+              <span className={styles.routeTitle}>Browse all open questions</span>
+              <span className="muted" style={{ fontSize: "0.82rem", lineHeight: 1.45 }}>
+                Review unresolved threads, tensions, and supporting records.
+              </span>
+            </Link>
+            <Link prefetch={false} href="/established-facts" className={styles.routeCard}>
+              <span className={styles.routeTitle}>Balance against established facts</span>
+              <span className="muted" style={{ fontSize: "0.82rem", lineHeight: 1.45 }}>
+                Read settled findings alongside open threads.
+              </span>
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <ol
+          className={styles.facetGrid}
+          style={{ listStyle: "none", margin: 0, padding: 0 }}
+        >
+          {items.map((card) => (
+            <li key={card.slug}>
+              <Link
+                prefetch={false}
+                href={card.href}
+                className={styles.facetCard}
+              >
+                <span className="muted num" style={{ fontSize: "0.76rem" }}>
+                  {formatNumber(card.questionCount)} threads · {formatNumber(card.sourceDocCount)} docs
+                </span>
+                <span className={styles.facetTitle}>{card.title}</span>
+                <span className="muted" style={{ fontSize: "0.82rem", lineHeight: 1.45 }}>
+                  {card.summary.length > 140
+                    ? `${card.summary.slice(0, 140).trimEnd()}…`
+                    : card.summary}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
       )}
     </section>
   );
@@ -807,27 +1062,29 @@ function formatGroupLabel(group: SearchGroup): string {
 
 function SearchTriageStrip({
   triage,
+  total,
 }: {
   triage: ReturnType<typeof buildSearchTriage>;
+  total: number;
 }) {
   const items = [
     {
-      label: "Visible OCR",
+      label: "OCR (this page)",
       value: `${triage.ocrCount}/${triage.visibleCount}`,
     },
     {
-      label: "High confidence",
+      label: "High confidence (this page)",
       value: `${triage.highConfidenceCount}`,
     },
     {
-      label: "Top agencies",
+      label: "Top agencies (this page)",
       value:
         triage.agencies.length > 0
           ? triage.agencies.map(([agency, count]) => `${agency} ${count}`).join(" / ")
           : "Mixed",
     },
     {
-      label: "Dense years",
+      label: "Dense years (this page)",
       value:
         triage.years.length > 0
           ? triage.years.map(([year, count]) => `${year} ${count}`).join(" / ")
@@ -837,7 +1094,7 @@ function SearchTriageStrip({
 
   return (
     <section
-      aria-label="Search result triage"
+      aria-label={`This page summary (${triage.visibleCount} of ${formatNumber(total)} matching records)`}
       className={styles.triage}
     >
       {items.map((item) => (
@@ -1105,7 +1362,11 @@ function SearchEmptyPanel({
         {hasFilters && (
           <Link
             prefetch={false}
-            href={buildSearchUrl(trimmedQuery, mode, { ...emptyFilters(), phrase: filters.phrase })}
+            href={buildSearchUrl(trimmedQuery, mode, {
+              ...emptyFilters(),
+              phrase: filters.phrase,
+              sort: filters.sort,
+            })}
             style={{
               display: "inline-flex",
               marginTop: 16,
@@ -1247,6 +1508,8 @@ function hasSelectedFilters(filters: import("@/lib/search").ParsedSearch["filter
     filters.agency.length > 0 ||
     filters.entity.length > 0 ||
     filters.topic.length > 0 ||
+    filters.releaseSet.length > 0 ||
+    filters.documentType.length > 0 ||
     filters.confidence.length > 0 ||
     filters.yearFrom !== null ||
     filters.yearTo !== null

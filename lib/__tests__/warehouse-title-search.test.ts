@@ -427,6 +427,37 @@ describe("warehouse title search routing", () => {
     expect(bqQuery.mock.calls[0][0].query).not.toContain("FALSE");
   });
 
+  it("keeps sorted title-shaped queries on the single-job title path", async () => {
+    const { fetchSearch } = await import("../warehouse");
+    bqQuery.mockResolvedValueOnce([[
+      group({
+        agency: "CIA",
+        start_year: 1963,
+        selected_count: 3,
+        page_rows: [
+          titleRow("undated", "CIA", null, 0),
+          titleRow("newer", "CIA", "1964-02-01", 0),
+          titleRow("older", "CIA", "1963-11-22", 2),
+        ],
+      }),
+    ]]);
+    const result = await fetchSearch({
+      query: "MEMORANDUM: OSWALD",
+      mode: "document",
+      filters: { sort: "oldest" },
+    });
+    expect(bqQuery).toHaveBeenCalledTimes(1);
+    const sql = bqQuery.mock.calls[0][0].query;
+    expect(sql).toContain("@titleNorm");
+    expect(sql).not.toContain("search_ocr_document_tokens");
+    expect(sql).toMatch(/ASC NULLS LAST/);
+    expect(result.results.map((r) => (r.kind === "document" ? r.document.id : ""))).toEqual([
+      "older",
+      "newer",
+      "undated",
+    ]);
+  });
+
   it.each([
     { query: "oswald", mode: "document" },
     { query: "memo: oswald", mode: "document" },

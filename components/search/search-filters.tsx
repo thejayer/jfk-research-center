@@ -8,7 +8,7 @@ import type { SearchMode } from "@/lib/search";
 import { YearRangeFacet } from "./year-range-facet";
 import styles from "./search-workspace.module.css";
 
-type FilterKey = "agency" | "entity" | "topic" | "confidence";
+type FilterKey = "agency" | "entity" | "topic" | "releaseSet" | "documentType" | "confidence";
 type GroupKey = FilterKey | "eventDate";
 
 export function SearchFilters({
@@ -26,6 +26,8 @@ export function SearchFilters({
     eventDate: true,
     entity: false,
     topic: false,
+    releaseSet: (params?.getAll("releaseSet").length ?? 0) > 0,
+    documentType: (params?.getAll("documentType").length ?? 0) > 0,
     confidence: false,
   });
 
@@ -174,32 +176,50 @@ type Group = {
   countFor?: (v: string, f: FacetData) => number | undefined;
 };
 
+function own<T>(record: Record<string, T>, key: string): T | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
 const FILTER_GROUPS: Group[] = [
   {
     key: "agency",
     label: "Agency",
     fromFilters: (f) => f.agencies,
-    countFor: (v, f) => f.agencyCounts[v],
+    countFor: (v, f) => own(f.agencyCounts, v),
   },
   {
     key: "entity",
     label: "Entity",
     fromFilters: (f) => f.entities,
-    renderValue: (v, f) => f.entityLabels[v] ?? v,
-    countFor: (v, f) => f.entityCounts[v],
+    renderValue: (v, f) => own(f.entityLabels, v) ?? v,
+    countFor: (v, f) => own(f.entityCounts, v),
   },
   {
     key: "topic",
     label: "Topic",
     fromFilters: (f) => f.topics,
-    renderValue: (v, f) => f.topicLabels[v] ?? v,
-    countFor: (v, f) => f.topicCounts[v],
+    renderValue: (v, f) => own(f.topicLabels, v) ?? v,
+    countFor: (v, f) => own(f.topicCounts, v),
+  },
+  {
+    key: "releaseSet",
+    label: "Release set",
+    fromFilters: (f) => f.releaseSets,
+    renderValue: (v, f) => own(f.releaseSetLabels, v) ?? v,
+    countFor: (v, f) => own(f.releaseSetCounts, v),
+  },
+  {
+    key: "documentType",
+    label: "Document type",
+    fromFilters: (f) => f.documentTypes,
+    renderValue: (v, f) => own(f.documentTypeLabels, v) ?? v,
+    countFor: (v, f) => own(f.documentTypeCounts, v),
   },
   {
     key: "confidence",
     label: "Confidence",
     fromFilters: (f) => f.confidence as string[],
-    countFor: (v, f) => f.confidenceCounts[v as keyof typeof f.confidenceCounts],
+    countFor: (v, f) => own(f.confidenceCounts as Record<string, number>, v),
   },
 ];
 

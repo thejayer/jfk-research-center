@@ -19,6 +19,7 @@ import { SaveResearchButton } from "@/components/research/save-research-button";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
 import { SourceReliabilityBadge } from "@/components/research/source-reliability-badge";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { ReportErrorLink } from "@/components/corrections/report-error-link";
 import { notFoundMetadata, publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -227,6 +228,9 @@ export default async function TimelineEventPage({ params }: Props) {
               It does not add new factual claims or infer source support beyond
               the event metadata already present in the timeline.
             </p>
+            <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+              <ReportErrorLink surface="timeline_event" targetId={event.id} />
+            </div>
           </div>
         </aside>
       </div>

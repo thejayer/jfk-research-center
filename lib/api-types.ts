@@ -28,6 +28,7 @@ export type DocumentCard = {
   date?: string | null;
   dateLabel?: string | null;
   documentType?: string | null;
+  releaseSet?: string | null;
   hasOcr?: boolean;
 };
 
@@ -47,6 +48,8 @@ export type DocumentDetail = DocumentCard & {
   digitalObjectUrl?: string | null;
   thumbnailUrl?: string | null;
   pageCount?: number | null;
+  pagesReleased?: number | null;
+  withholdingStatus?: string | null;
   chunkCount?: number | null;
   ocrExcerpt?: string | null;
   ocrPages?: OcrPage[];
@@ -189,23 +192,34 @@ export type SearchFilters = {
   entities: string[];
   entityLabels: Record<string, string>;
   entityCounts: Record<string, number>;
+  releaseSets: string[];
+  releaseSetLabels: Record<string, string>;
+  releaseSetCounts: Record<string, number>;
+  documentTypes: string[];
+  documentTypeLabels: Record<string, string>;
+  documentTypeCounts: Record<string, number>;
   confidence: ConfidenceLevel[];
   confidenceCounts: Partial<Record<ConfidenceLevel, number>>;
 };
 
+export type SearchSort = "relevance" | "oldest" | "newest";
+
 /** Filter values applied to a search — shape used by fetchSearch. */
 export type PhraseSearch = {
   field: "title" | "description" | "metadata";
-  sort: "relevance" | "oldest" | "newest";
+  sort: SearchSort;
 };
 
 export type SearchFilterInput = {
   phrase?: PhraseSearch;
+  sort?: SearchSort;
   agencies?: string[];
   yearFrom?: number | null;
   yearTo?: number | null;
   topics?: string[];
   entities?: string[];
+  releaseSets?: string[];
+  documentTypes?: string[];
   /** Require every selected entity at graph confidence (medium or high). */
   graphMatch?: boolean;
   confidence?: ConfidenceLevel[];

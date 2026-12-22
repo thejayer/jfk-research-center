@@ -1,23 +1,25 @@
 import type { SearchFilterInput, SearchFacetCountScope } from "./api-types";
 
-export const SEARCH_FACET_YEAR_BOUNDS = { min: 1950, max: 2005 } as const;
+export const SEARCH_FACET_YEAR_BOUNDS = { min: 1935, max: 2026 } as const;
 
 export type SearchFacetGroup =
   | "agency"
   | "year"
   | "entity"
   | "topic"
+  | "releaseSet"
+  | "documentType"
   | "confidence";
 
 export type FacetedSearchMode = "document" | "mention" | "semantic";
 
-/** Confidence is a document-match property, not a passage/vector property. */
+/** Confidence and document sorting are document-mode properties. */
 export function searchFiltersForMode(
   mode: FacetedSearchMode,
   filters: SearchFilterInput,
 ): SearchFilterInput {
   if (mode === "document") return filters;
-  const { phrase: _phrase, ...rest } = filters;
+  const { phrase: _phrase, sort: _sort, ...rest } = filters;
   return { ...rest, confidence: [] };
 }
 
@@ -51,6 +53,8 @@ export function hasSearchFilterInput(filters: SearchFilterInput): boolean {
     !!filters.agencies?.length ||
     !!filters.entities?.length ||
     !!filters.topics?.length ||
+    !!filters.releaseSets?.length ||
+    !!filters.documentTypes?.length ||
     !!filters.confidence?.length ||
     typeof filters.yearFrom === "number" ||
     typeof filters.yearTo === "number"
@@ -70,6 +74,10 @@ export function withoutFacetGroup(
       return { ...filters, entities: [] };
     case "topic":
       return { ...filters, topics: [] };
+    case "releaseSet":
+      return { ...filters, releaseSets: [] };
+    case "documentType":
+      return { ...filters, documentTypes: [] };
     case "confidence":
       return { ...filters, confidence: [] };
   }
@@ -87,10 +95,11 @@ export function rankedFacetValues(
         .map(([value]) => value),
       ...selected,
     ]),
-  ).sort(
-    (a, b) =>
-      (counts[b] ?? 0) - (counts[a] ?? 0) || a.localeCompare(b),
-  );
+  ).sort((a, b) => {
+    const countA = Object.hasOwn(counts, a) ? counts[a]! : 0;
+    const countB = Object.hasOwn(counts, b) ? counts[b]! : 0;
+    return countB - countA || a.localeCompare(b);
+  });
 }
 
 export function denseSearchFacetYears(): string[] {

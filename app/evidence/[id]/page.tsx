@@ -10,6 +10,7 @@ import { formatDate, formatNumber } from "@/lib/format";
 import { recordIdentifier } from "@/lib/record-identifier";
 import { normalizeHttpUrl } from "@/lib/safe-url";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
+import { ReportErrorLink } from "@/components/corrections/report-error-link";
 import { notFoundMetadata, publicPageMetadata } from "@/lib/seo";
 import styles from "@/components/evidence/evidence-workspace.module.css";
 
@@ -146,6 +147,9 @@ export default async function EvidenceItemPage({
             Detail pages connect object evidence back to custody movement,
             official testimony, archival records, and related research paths.
           </p>
+          <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+            <ReportErrorLink surface="evidence_item" targetId={data.id} />
+          </div>
         </aside>
       </header>
 

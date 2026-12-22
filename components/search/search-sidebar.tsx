@@ -146,7 +146,7 @@ function countActiveFilters(
 ): number {
   if (!params) return 0;
   let n = 0;
-  for (const key of ["agency", "entity", "topic", "confidence"]) {
+  for (const key of ["agency", "entity", "topic", "releaseSet", "documentType", "confidence"]) {
     n += params.getAll(key).length;
   }
   if (params.get("yearFrom") || params.get("yearTo")) n += 1;
