@@ -144,6 +144,8 @@ body {
 
 html {
   color-scheme: light;
+  scroll-padding-top: calc(var(--header-height, 64px) + 24px);
+  scroll-padding-bottom: 64px;
 }
 
 [data-theme="dark"] html,
@@ -284,6 +286,12 @@ mark {
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 0.72rem;
+}
+
+.theme-toggle-btn {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
 }
 
 .research-tray-backdrop {

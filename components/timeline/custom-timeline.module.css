@@ -39,6 +39,7 @@
   gap: 20px;
   border-top: 1px solid var(--border);
   padding: 22px 0;
+  scroll-margin-top: calc(var(--header-height, 64px) + 24px);
 }
 .sequence h3 { font-family: var(--font-serif); margin: 6px 0; font-size: 1.35rem; }
 .sequence p { max-width: 74ch; margin: 0; }
@@ -61,7 +62,7 @@
 .pair label { display: grid; gap: 4px; margin: 14px 0; }
 .pair summary { cursor: pointer; margin: 12px 0; }
 .tools, .pin { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
-.pin { cursor: pointer; min-height: 40px; gap: 7px; }
+.pin { cursor: pointer; min-height: 40px; gap: 7px; scroll-margin-top: calc(var(--header-height, 64px) + 24px); }
 .pin input { width: 18px; height: 18px; }
 .pair select, .pair button, .tools button {
   font: inherit;
