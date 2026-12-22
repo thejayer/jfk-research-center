@@ -1,0 +1,51 @@
+name: JFK staging storage check
+on:
+  push:
+    branches: [research/jfk-staging-check]
+    paths: [".github/workflows/jfk-staging-storage.yml"]
+permissions: {}
+jobs:
+  verify:
+    if: github.repository == 'thejayer/jfk-research-center' && github.actor == 'thejayer' && github.ref == 'refs/heads/research/jfk-staging-check' && contains(github.event.head_commit.message, '[verify-private-storage]')
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: jfk-vault
+          workload_identity_provider: projects/690906762945/locations/global/workloadIdentityPools/github/providers/thejayer-jfk-research-center
+          service_account: jfk-deployer@jfk-vault.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: jfk-vault
+      - name: Verify isolated staging object with and without authorization
+        shell: bash
+        run: |
+          set -euo pipefail
+          bucket=jfk-private-archive-690906762945-pilot
+          key="usage/staging-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.jsonl.gz"
+          gcloud storage buckets describe "gs://$bucket" --raw --format=json | jq -e '
+            (.projectNumber | tostring) == "690906762945" and
+            .iamConfiguration.publicAccessPrevention == "enforced" and
+            .iamConfiguration.uniformBucketLevelAccess.enabled == true and
+            any(.lifecycle.rule[]; .action.type == "Delete" and .condition.age == 2 and .condition.matchesPrefix == ["usage/"])'
+          cd "$RUNNER_TEMP"
+          printf '{"id":"synthetic-staging-only","chunks":[]}\n' | gzip -n > staging.jsonl.gz
+          gcloud storage cp --if-generation-match=0 --content-type=application/gzip --cache-control=private,no-store staging.jsonl.gz "gs://$bucket/$key"
+          generation=$(gcloud storage objects describe "gs://$bucket/$key" --format='value(generation)')
+          [[ "$generation" =~ ^[0-9]+$ ]]
+          trap 'gcloud storage rm --if-generation-match="$generation" "gs://$bucket/$key"' EXIT
+          status=$(curl --max-time 15 --silent --show-error -o /dev/null -w '%{http_code}' "https://storage.googleapis.com/$bucket/$key")
+          [[ "$status" == 403 || "$status" == 401 ]]
+          gcloud storage cp "gs://$bucket/$key#$generation" retrieved.jsonl.gz
+          cmp staging.jsonl.gz retrieved.jsonl.gz
+          echo "Synthetic private download matched. Anonymous HTTP $status."
+      - name: Check for a visible dedicated JFK staging project
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcloud projects list --filter='projectId~^jfk-.*stag' --format='value(projectId)' > "$RUNNER_TEMP/stage-projects"
+          echo "JFK staging project count: $(wc -l < "$RUNNER_TEMP/stage-projects")"
