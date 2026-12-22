@@ -74,7 +74,12 @@ it("rejects cross-site, missing, unverified and uninvited sessions before storag
 
 it.each(["agent@agentmail.to", "owner@example.org"])("serves verified invited %s a pinned private object", async email => {
   vi.mocked(readUserSession).mockResolvedValue({ ...invited, email });
-  expect(await instructions().text()).toContain(config.hash);
+  const guide = await instructions().text();
+  expect(guide).toContain(config.hash);
+  expect(guide).toContain("skip sign-up and download");
+  expect(guide).toContain("ask the researcher");
+  expect(guide).not.toContain(config.bucket);
+  expect(guide).not.toContain(sha(uid));
   const result = await POST(request());
   expect(result.status).toBe(200);
   expect(result.headers.get("cache-control")).toBe("private, no-store");
