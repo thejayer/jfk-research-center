@@ -23,7 +23,7 @@ export function ScopeBanner({ manifest }: { manifest: CorpusManifest }) {
       aria-label="Corpus scope"
       style={{
         margin: "0 auto",
-        maxWidth: "var(--container-max, 1100px)",
+        maxWidth: "var(--content-max, 1200px)",
         padding: "10px 16px",
         fontSize: "0.86rem",
         lineHeight: 1.5,

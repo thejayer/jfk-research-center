@@ -16,7 +16,7 @@ export function EntitySources({ sources }: { sources: EntitySource[] }) {
         padding: 0,
         listStyle: "none",
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
         gap: 12,
       }}
     >

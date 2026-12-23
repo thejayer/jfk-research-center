@@ -52,6 +52,15 @@ export default function CrossfirePanel({
       ),
   );
   const [showCones, setShowCones] = useState(false);
+  const [isStackedTable, setIsStackedTable] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 680px)");
+    const sync = () => setIsStackedTable(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const selections = useMemo<HypothesisSelection[]>(
     () =>
@@ -322,7 +331,7 @@ export default function CrossfirePanel({
       {solvedRays.length > 0 ? (
         <>
           <div
-            tabIndex={0}
+            tabIndex={isStackedTable ? undefined : 0}
             role="region"
             aria-labelledby={tableCaptionId}
             className={styles.tableWrapper}

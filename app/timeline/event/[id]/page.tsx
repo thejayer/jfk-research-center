@@ -153,7 +153,7 @@ export default async function TimelineEventPage({ params }: Props) {
         </aside>
       </header>
 
-      <div style={contentGridStyle}>
+      <div className="timeline-event-layout">
         <div style={{ minWidth: 0 }}>
           <section id="source-trail" aria-labelledby="source-trail-title">
             <SectionHeading
@@ -565,13 +565,6 @@ const statStyle: CSSProperties = {
   borderRadius: "var(--radius-sm)",
   padding: 11,
   background: "color-mix(in srgb, var(--text) 3%, var(--surface))",
-};
-
-const contentGridStyle: CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
-  gap: 30,
-  alignItems: "start",
 };
 
 const sourceGridStyle: CSSProperties = {

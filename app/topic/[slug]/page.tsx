@@ -191,7 +191,7 @@ export default async function TopicPage({
         <section
           id="entities"
           aria-label="Related entities"
-          style={{ marginTop: 44, scrollMarginTop: 24 }}
+          style={{ marginTop: 44, scrollMarginTop: "calc(var(--header-height) + 20px)" }}
         >
           <SectionHeading
             eyebrow="Entities"

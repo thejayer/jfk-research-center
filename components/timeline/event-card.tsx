@@ -56,7 +56,6 @@ export function EventCard({
       style={{
         ...surfaceCardStyle,
         padding: "12px 16px 14px",
-        scrollMarginTop: "calc(var(--header-height, 64px) + 80px)",
         listStyle: as === "li" ? "none" : undefined,
       }}
     >

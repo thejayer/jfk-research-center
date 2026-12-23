@@ -289,7 +289,7 @@ export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}
               />
             )}
           </div>
-          <div className={styles.navMenu}>
+          <div className={`${styles.navMenu} ${styles.navMenuWide}`}>
             <button
               type="button"
               className={styles.menuTrigger}

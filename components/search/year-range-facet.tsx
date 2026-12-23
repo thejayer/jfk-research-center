@@ -313,7 +313,7 @@ export function YearRangeFacet({
             aria-label="Filter by exact year range"
             style={{
               display: "grid",
-              gridTemplateColumns: "1fr 1fr auto",
+              gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto",
               gap: 6,
               alignItems: "end",
               marginTop: 10,

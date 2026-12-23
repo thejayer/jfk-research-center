@@ -6,23 +6,8 @@ export function SiteFooter({
   showLegalLinks = false,
 }: { showLegalLinks?: boolean } = {}) {
   return (
-    <footer
-      style={{
-        borderTop: "1px solid var(--border)",
-        marginTop: 96,
-        padding: "48px 0",
-        background: "var(--surface)",
-      }}
-    >
-      <div
-        className="container"
-        style={{
-          display: "grid",
-          gap: 32,
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-          alignItems: "start",
-        }}
-      >
+    <footer className="site-footer">
+      <div className="container site-footer-grid">
         <div>
           <div
             style={{

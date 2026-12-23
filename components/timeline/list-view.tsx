@@ -75,19 +75,7 @@ export function ListView({
 
       <nav
         aria-labelledby="timeline-decade-nav-title"
-        style={{
-          position: "sticky",
-          top: 64,
-          zIndex: 20,
-          background: "color-mix(in srgb, var(--bg) 92%, transparent)",
-          backdropFilter: "saturate(1.2) blur(8px)",
-          WebkitBackdropFilter: "saturate(1.2) blur(8px)",
-          padding: "13px 0 14px",
-          marginBottom: 24,
-          borderBottom: "1px solid var(--border)",
-          display: "grid",
-          gap: 10,
-        }}
+        className="timeline-decade-nav"
       >
         <div
           style={{
@@ -109,14 +97,7 @@ export function ListView({
             Events / source-backed entries
           </div>
         </div>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit, minmax(min(100%, 124px), 1fr))",
-            gap: 8,
-          }}
-        >
+        <div className="timeline-decade-grid">
           {decadeSummaries.map((summary) => (
             <a
               key={summary.decade}

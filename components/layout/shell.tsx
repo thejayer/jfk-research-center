@@ -29,7 +29,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <header style={{ position: "sticky", top: 0, zIndex: 40 }}>
           {gateOn ? <SiteHeader showSignIn /> : <SiteHeader />}
         </header>
-        <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>{children}</main>
+        <main id="main-content" tabIndex={-1} style={{ flex: 1, minWidth: 0 }}>{children}</main>
         <SiteFooter showLegalLinks={gateOn} />
       </LoginGateRuntimeProvider>
       <KeyboardShortcuts />
@@ -68,7 +68,10 @@ async function MastheadStrip() {
           overflow: "hidden",
         }}
       >
-        <span className="masthead-collection-label">
+        <span
+          className="masthead-collection-label"
+          style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}
+        >
           <span className="masthead-collection-label-long">
             JFK Assassination Records Collection / U.S. National Archives
           </span>
@@ -112,6 +115,12 @@ async function MastheadStrip() {
           display: none;
         }
 
+        @media (max-width: 960px) {
+          .masthead-release-note {
+            display: none;
+          }
+        }
+
         @media (max-width: 720px) {
           .masthead-collection-label-long {
             display: none;
@@ -119,10 +128,6 @@ async function MastheadStrip() {
 
           .masthead-collection-label-short {
             display: inline;
-          }
-
-          .masthead-release-note {
-            display: none;
           }
         }
       `}</style>

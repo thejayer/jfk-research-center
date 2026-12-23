@@ -32,17 +32,12 @@ export function EntityEvidenceTrail({
         overflow: "hidden",
       }}
     >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr) minmax(260px, 0.45fr)",
-        }}
-        className="entity-evidence-trail"
-      >
+      <div className="entity-evidence-trail">
         <div style={{ padding: "20px 22px" }}>
           <div
             style={{
               display: "flex",
+              flexWrap: "wrap",
               justifyContent: "space-between",
               gap: 16,
               alignItems: "center",
@@ -87,7 +82,7 @@ export function EntityEvidenceTrail({
             <ol
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))",
                 gap: 12,
                 listStyle: "none",
                 margin: 0,
@@ -130,7 +125,7 @@ export function EntityEvidenceTrail({
             <ol
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))",
                 gap: 12,
                 listStyle: "none",
                 margin: 0,
