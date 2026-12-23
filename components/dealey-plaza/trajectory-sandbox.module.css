@@ -62,6 +62,14 @@
   padding: 16px;
 }
 
+.crossfireSkeleton {
+  border: 1px solid var(--border);
+  border-top: 0;
+  background: var(--surface);
+  padding: 18px 16px;
+  min-height: 120px;
+}
+
 .planHeader {
   display: flex;
   justify-content: space-between;
@@ -504,6 +512,10 @@
 .intersectionStatus[data-state="Misses cone"] {
   border-color: color-mix(in srgb, #d97706 42%, var(--border));
   color: #b45309;
+}
+
+:global([data-theme="dark"]) .intersectionStatus[data-state="Misses cone"] {
+  color: var(--cat-operational);
 }
 
 .intersectionDetail {

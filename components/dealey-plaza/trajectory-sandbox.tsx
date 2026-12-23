@@ -50,6 +50,7 @@ import {
   TRAJECTORY_PRESETS,
   type TrajectoryPreset,
 } from "@/lib/trajectory-presets";
+import type { ComparisonRay } from "@/lib/trajectory-hypotheses";
 import {
   buildTrajectoryPlanBounds,
   compareTrajectoryToPlanePoint,
@@ -77,6 +78,20 @@ const PlazaScene = dynamic(() => import("./plaza-scene"), {
   loading: PlazaSceneSkeleton,
 });
 
+const CrossfirePanel = dynamic(() => import("./crossfire-panel"), {
+  ssr: false,
+  loading: () => (
+    <section
+      className={styles.crossfireSkeleton}
+      aria-label="Hypothesized shooter positions"
+    >
+      <span className={styles.panelNote}>
+        Loading hypothesized shooter positions…
+      </span>
+    </section>
+  ),
+});
+
 type ControlSpec = {
   key: keyof TrajectoryPoint;
   label: string;
@@ -85,10 +100,12 @@ type ControlSpec = {
   step?: number;
 };
 
+// Matches HYPOTHESIS_ORIGIN_BOUNDS in lib/trajectory-hypotheses.ts without
+// pulling that module into this route's First Load JS bundle.
 const ORIGIN_CONTROLS: ControlSpec[] = [
-  { key: "x", label: "Origin east/west", min: -80, max: 20 },
-  { key: "y", label: "Origin height", min: 20, max: 90 },
-  { key: "z", label: "Origin north/south", min: 0, max: 80 },
+  { key: "x", label: "Origin east/west", min: -170, max: 260 },
+  { key: "y", label: "Origin height", min: -30, max: 115 },
+  { key: "z", label: "Origin north/south", min: -520, max: 100 },
 ];
 
 const TARGET_CONTROLS: ControlSpec[] = [
@@ -158,6 +175,7 @@ export function TrajectorySandbox({
   const [sceneError, setSceneError] = useState(false);
   const [showRay, setShowRay] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
+  const [comparisonRays, setComparisonRays] = useState<ComparisonRay[]>([]);
   const initialPreset = TRAJECTORY_PRESETS[0] ?? null;
   const initialFrame =
     TRAJECTORY_FRAME_MARKS.find((mark) => mark.frame === 225) ??
@@ -250,6 +268,7 @@ export function TrajectorySandbox({
         ...PLAN_LANDMARK_POINTS,
         origin,
         target,
+        ...comparisonRays.flatMap((ray) => [ray.origin, ray.target]),
         ...TRAJECTORY_FRAME_MARKS.map((frame) => frame.target),
         ...frameComparisons.flatMap(({ comparison }) =>
           comparison.intersection?.isWithinSegment
@@ -257,7 +276,7 @@ export function TrajectorySandbox({
             : [],
         ),
       ]),
-    [frameComparisons, origin, target],
+    [comparisonRays, frameComparisons, origin, target],
   );
   const uncertaintyRadiusFeet =
     Math.tan((uncertaintyDegrees * Math.PI) / 180) * solution.lineDistanceFeet;
@@ -321,6 +340,7 @@ export function TrajectorySandbox({
             origin={origin}
             target={target}
             uncertaintyDegrees={uncertaintyDegrees}
+            comparisonRays={comparisonRays}
             onError={setSceneError}
             cameraActionsRef={cameraActions}
           />
@@ -346,12 +366,32 @@ export function TrajectorySandbox({
           </ul>
           <p>All reconstruction meshes and lettering are original procedural geometry. Archival photographs are reference links, not imported textures. Lighting is illustrative; this scene is not survey-grade or a forensic reconstruction. Historical camera choices indicate a vicinity, not a calibrated lens or authenticated observer position.</p>
         </details>
+        <CrossfirePanel
+          activeFrame={frameScrubberValue}
+          onComparisonRaysChange={setComparisonRays}
+          onSelectView={changeView}
+          onLoadPrimaryRay={({
+            origin: nextOrigin,
+            target: nextTarget,
+            uncertaintyDegrees: nextUncertainty,
+            targetFrame,
+          }) => {
+            setOrigin(nextOrigin);
+            setTarget(nextTarget);
+            setUncertaintyDegrees(nextUncertainty);
+            setShowRay(true);
+            const sample = buildTrajectoryFrameSample(targetFrame);
+            setActiveFrameSample(sample);
+            if (sample) setFrameScrubberValue(sample.frame);
+          }}
+        />
         <PlanView
           origin={origin}
           target={target}
           activeFrameId={activeFrameId}
           frameSample={activeFrameSample}
           frameComparisons={frameComparisons}
+          comparisonRays={comparisonRays}
           bounds={planBounds}
         />
         <HistoricalImageOverlay
@@ -984,6 +1024,7 @@ function PlanView({
   activeFrameId,
   frameSample,
   frameComparisons,
+  comparisonRays,
   bounds,
 }: {
   origin: TrajectoryPoint;
@@ -994,6 +1035,7 @@ function PlanView({
     frame: TrajectoryFrameMark;
     comparison: TrajectoryPlanePointComparison;
   }>;
+  comparisonRays: readonly ComparisonRay[];
   bounds: ReturnType<typeof buildTrajectoryPlanBounds>;
 }) {
   const originPoint = projectPlanPoint(origin, bounds);
@@ -1062,6 +1104,37 @@ function PlanView({
           x2={targetPoint.x}
           y2={targetPoint.y}
         />
+        {comparisonRays.map((ray) => {
+          const rayOrigin = projectPlanPoint(ray.origin, bounds);
+          const rayTarget = projectPlanPoint(ray.target, bounds);
+          return (
+            <g key={ray.id}>
+              <line
+                x1={rayOrigin.x}
+                y1={rayOrigin.y}
+                x2={rayTarget.x}
+                y2={rayTarget.y}
+                stroke={ray.colorHex}
+                strokeWidth="2.2"
+                strokeDasharray="6 3"
+                vectorEffect="non-scaling-stroke"
+              />
+              {renderPlanShape(ray.shape, rayOrigin.x, rayOrigin.y, ray.colorHex)}
+              <text
+                x={rayOrigin.x + 8}
+                y={rayOrigin.y - 7}
+                fill="var(--text)"
+                fontFamily="var(--font-mono)"
+                fontSize="10"
+                paintOrder="stroke"
+                stroke="var(--surface)"
+                strokeWidth="3px"
+              >
+                {ray.shortLabel}
+              </text>
+            </g>
+          );
+        })}
         {frameComparisons.map(({ frame, comparison }) => {
           const framePoint = projectPlanPoint(frame.target, bounds);
           const crossing = comparison.intersection?.isWithinSegment
@@ -1119,6 +1192,86 @@ function PlanView({
       </svg>
     </section>
   );
+}
+
+function renderPlanShape(
+  shape: ComparisonRay["shape"],
+  cx: number,
+  cy: number,
+  colorHex: string,
+) {
+  switch (shape) {
+    case "diamond":
+      return (
+        <polygon
+          points={`${cx},${cy - 6} ${cx + 6},${cy} ${cx},${cy + 6} ${cx - 6},${cy}`}
+          fill={colorHex}
+          stroke="var(--surface)"
+          strokeWidth="1.4"
+        />
+      );
+    case "square":
+      return (
+        <rect
+          x={cx - 5}
+          y={cy - 5}
+          width="10"
+          height="10"
+          fill={colorHex}
+          stroke="var(--surface)"
+          strokeWidth="1.4"
+        />
+      );
+    case "triangle":
+      return (
+        <polygon
+          points={`${cx},${cy - 6} ${cx + 6},${cy + 5} ${cx - 6},${cy + 5}`}
+          fill={colorHex}
+          stroke="var(--surface)"
+          strokeWidth="1.4"
+        />
+      );
+    case "hexagon":
+      return (
+        <polygon
+          points={`${cx},${cy - 6} ${cx + 5.2},${cy - 3} ${cx + 5.2},${cy + 3} ${cx},${cy + 6} ${cx - 5.2},${cy + 3} ${cx - 5.2},${cy - 3}`}
+          fill={colorHex}
+          stroke="var(--surface)"
+          strokeWidth="1.3"
+        />
+      );
+    case "cross":
+      return (
+        <path
+          d={`M${cx - 2},${cy - 6} H${cx + 2} V${cy - 2} H${cx + 6} V${cy + 2} H${cx + 2} V${cy + 6} H${cx - 2} V${cy + 2} H${cx - 6} V${cy - 2} H${cx - 2} Z`}
+          fill={colorHex}
+          stroke="var(--surface)"
+          strokeWidth="1.1"
+        />
+      );
+    case "ring":
+      return (
+        <circle
+          cx={cx}
+          cy={cy}
+          r="5"
+          fill="var(--surface)"
+          stroke={colorHex}
+          strokeWidth="3"
+        />
+      );
+    default:
+      return (
+        <circle
+          cx={cx}
+          cy={cy}
+          r="5.5"
+          fill={colorHex}
+          stroke="var(--surface)"
+          strokeWidth="1.4"
+        />
+      );
+  }
 }
 
 function FrameIntersectionRow({

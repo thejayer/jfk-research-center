@@ -10,6 +10,7 @@ import {
   type PlazaView,
 } from "./plaza-1963-views";
 import type { TrajectoryPoint } from "@/lib/trajectory";
+import type { ComparisonRay } from "@/lib/trajectory-hypotheses";
 import styles from "./trajectory-sandbox.module.css";
 
 type CriticState = {
@@ -42,6 +43,7 @@ export type PlazaSceneProps = {
   origin: TrajectoryPoint;
   target: TrajectoryPoint;
   uncertaintyDegrees: number;
+  comparisonRays?: readonly ComparisonRay[];
   onError: (failed: boolean) => void;
   cameraActionsRef: MutableRefObject<PlazaCameraActions | null>;
 };
@@ -54,6 +56,7 @@ export default function PlazaScene({
   origin,
   target,
   uncertaintyDegrees,
+  comparisonRays,
   onError,
   cameraActionsRef,
 }: PlazaSceneProps) {
@@ -65,6 +68,7 @@ export default function PlazaScene({
     target: THREE.Mesh;
     ray: THREE.Line;
     cone: THREE.Mesh;
+    comparisonGroup: THREE.Group;
   } | null>(null);
 
   /**
@@ -229,7 +233,17 @@ export default function PlazaScene({
     );
     scene.add(cone);
 
-    objectsRef.current = { origin: originMesh, target: targetMesh, ray, cone };
+    const comparisonGroup = new THREE.Group();
+    comparisonGroup.name = "comparison-rays";
+    scene.add(comparisonGroup);
+
+    objectsRef.current = {
+      origin: originMesh,
+      target: targetMesh,
+      ray,
+      cone,
+      comparisonGroup,
+    };
 
     const resize = () => {
       const rect = mount.getBoundingClientRect();
@@ -318,6 +332,65 @@ export default function PlazaScene({
     showRay,
     lowPower,
   ]);
+
+  useEffect(() => {
+    const objects = objectsRef.current;
+    if (!objects) return;
+
+    const { comparisonGroup } = objects;
+    for (const child of [...comparisonGroup.children]) {
+      child.traverse(disposeSceneObject);
+    }
+    comparisonGroup.clear();
+
+    for (const ray of comparisonRays ?? []) {
+      const o = toVector(ray.origin);
+      const t = toVector(ray.target);
+      const originMarker = markerMesh(ray.colorInt, 2.5);
+      originMarker.position.copy(o);
+      const targetMarker = markerMesh(ray.colorInt, 1.8);
+      targetMarker.position.copy(t);
+      const line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([o, t]),
+        new THREE.LineBasicMaterial({ color: ray.colorInt }),
+      );
+      comparisonGroup.add(originMarker, targetMarker, line);
+
+      if (ray.showCone) {
+        const direction = t.clone().sub(o);
+        const lineDistance = direction.length();
+        if (lineDistance > 1e-4) {
+          const coneRadius = Math.max(
+            0.6,
+            Math.tan((ray.uncertaintyDegrees * Math.PI) / 180) * lineDistance,
+          );
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry(4.8, 34, 32, 1, true),
+            new THREE.MeshBasicMaterial({
+              color: ray.colorInt,
+              transparent: true,
+              opacity: 0.14,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+            }),
+          );
+          cone.position.copy(o.clone().lerp(t, 0.5));
+          cone.scale.set(
+            coneRadius / 4.8,
+            Math.max(lineDistance / 34, 0.01),
+            coneRadius / 4.8,
+          );
+          cone.quaternion.setFromUnitVectors(
+            new THREE.Vector3(0, 1, 0),
+            direction.normalize(),
+          );
+          comparisonGroup.add(cone);
+        }
+      }
+    }
+
+    cameraActionsRef.current?.render();
+  }, [cameraActionsRef, comparisonRays, lowPower]);
 
   return <div ref={mountRef} className={styles.sceneMount} />;
 }

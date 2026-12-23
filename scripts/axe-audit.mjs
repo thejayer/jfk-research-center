@@ -68,6 +68,7 @@ const ROUTES = [
   },
   { name: "graph", path: "/graph", viewports: ["desktop"] },
   { name: "dealey-plaza", path: "/dealey-plaza", viewports: ["desktop"] },
+  { name: "trajectory", path: "/dealey-plaza/trajectory" },
   { name: "evidence", path: "/evidence", viewports: ["desktop"] },
   { name: "corrections", path: "/corrections", viewports: ["desktop"] },
   {
@@ -136,6 +137,7 @@ try {
     "corrections",
     "entity",
     "glossary",
+    "trajectory",
   ]);
 
   for (const viewport of VIEWPORTS) {
@@ -296,6 +298,11 @@ try {
           }
           if (mode === "local-mock" && route.name === "topic" && viewport.name === "desktop") {
             scenario.assertions.push(await topicTabsAssertion(page));
+          }
+          if (mode === "local-mock" && route.name === "trajectory") {
+            scenario.assertions.push(
+              await trajectoryCrossfireAssertion(page, viewport),
+            );
           }
         } catch (error) {
           scenario.error = messageOf(error);
@@ -919,6 +926,78 @@ async function topicTabsAssertion(page) {
       panelVisible,
       allAriaControlsValidBefore,
       allAriaControlsValidAfter,
+    },
+  };
+}
+
+async function trajectoryCrossfireAssertion(page, viewport) {
+  const options = { timeout: 10000 };
+  const heading = page.getByRole("heading", {
+    name: "Hypothesized shooter positions & crossfire",
+  });
+  await heading.waitFor({ state: "visible", ...options });
+
+  const filesBundle = page.getByRole("button", {
+    name: "Files / Chicago Outfit",
+  });
+  await filesBundle.click(options);
+  const bundlePressed =
+    (await filesBundle.getAttribute("aria-pressed")) === "true";
+
+  const table = page.getByRole("table", {
+    name: "Geometry comparison for active hypothesized positions",
+  });
+  await table.waitFor({ state: "visible", ...options });
+  const twoRows = (await table.locator("tbody tr").count()) === 2;
+  const bundleLabels = await table.locator("tbody th").allTextContents();
+  const hasFilesAndDalTex =
+    bundleLabels.some((t) => t.includes("Knoll Fence (Files)")) &&
+    bundleLabels.some((t) => t.includes("Dal-Tex 2F"));
+
+  await page
+    .getByRole("checkbox", {
+      name: /South Knoll \/ Parking Lot \(Fiester \/ Plumlee\)/,
+    })
+    .check(options);
+  const threeRows = (await table.locator("tbody tr").count()) === 3;
+
+  const dalTexCard = page
+    .locator("article")
+    .filter({ hasText: "Dal-Tex Building, 2nd Floor (Nicoletti / Dal-Tex)" })
+    .first();
+  await dalTexCard.getByRole("button", { name: "Camera POV" }).click(options);
+  const url = new URL(page.url());
+  const viewParamOk = url.searchParams.get("view") === "daltex2nd";
+  const selectVal = await page
+    .getByLabel("Reconstruction viewpoint")
+    .inputValue();
+  const selectUpdated = selectVal === "daltex2nd";
+
+  const layout = await responsiveAssertions(page);
+  const layoutOk = layout.every((check) => check.passed);
+
+  await page.getByRole("button", { name: "Clear overlay" }).click(options);
+  await table.waitFor({ state: "hidden", ...options });
+
+  return {
+    name: "trajectory-crossfire-overlay",
+    passed:
+      bundlePressed &&
+      twoRows &&
+      hasFilesAndDalTex &&
+      threeRows &&
+      viewParamOk &&
+      selectUpdated &&
+      layoutOk,
+    details: {
+      viewport: viewport.name,
+      bundlePressed,
+      twoRows,
+      hasFilesAndDalTex,
+      threeRows,
+      viewParamOk,
+      selectVal,
+      layout,
     },
   };
 }
