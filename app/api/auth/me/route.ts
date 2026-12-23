@@ -1,5 +1,9 @@
 import { type NextRequest } from "next/server";
-import { gatedAuthRoute, noStoreJson } from "@/lib/login-gate";
+import {
+  applyLoginPrivateCacheHeaders,
+  gatedAuthRoute,
+  noStoreJson,
+} from "@/lib/login-gate";
 import {
   readUserSession,
   USER_SESSION_COOKIE_NAME,
@@ -15,7 +19,7 @@ async function getMe(req: NextRequest) {
   if (!session) {
     return noStoreJson({ error: "unauthenticated" }, 401);
   }
-  return noStoreJson(
+  const res = noStoreJson(
     {
       uid: session.uid,
       email: session.email,
@@ -23,6 +27,8 @@ async function getMe(req: NextRequest) {
     },
     200,
   );
+  applyLoginPrivateCacheHeaders(res.headers);
+  return res;
 }
 
 const methods = gatedAuthRoute({ GET: getMe });
