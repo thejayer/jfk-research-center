@@ -48,6 +48,7 @@ export function SiteFooter({
           <FooterLink href="/about/methodology">Methodology</FooterLink>
           <FooterLink href="/about/editorial-policy">Editorial policy</FooterLink>
           <FooterLink href="/about/roadmap">Roadmap</FooterLink>
+          <FooterLink href="/corrections">Corrections</FooterLink>
           <div
             className="muted"
             style={{ fontSize: "0.85rem", lineHeight: 1.55, marginTop: 6 }}

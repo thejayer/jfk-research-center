@@ -110,11 +110,6 @@ const EXPLORE_GROUPS: NavGroup[] = [
         description:
           "Where records contradict each other, leave gaps, or stay redacted.",
       },
-    ],
-  },
-  {
-    title: "Project",
-    items: [
       {
         label: "Research paths",
         href: "/research-paths",
@@ -125,20 +120,40 @@ const EXPLORE_GROUPS: NavGroup[] = [
         href: "/research/brief",
         description: "Build an exportable brief from saved tray items.",
       },
+    ],
+  },
+  {
+    title: "Project",
+    items: [
+      {
+        label: "About",
+        href: "/about",
+        description: "Archive overview, scope, and governance pages.",
+      },
       {
         label: "Methodology",
         href: "/about/methodology",
         description: "How the archive handles sources and uncertainty.",
       },
       {
+        label: "Editorial policy",
+        href: "/about/editorial-policy",
+        description: "Neutrality posture, source allowlist, and AI disclosure.",
+      },
+      {
         label: "Roadmap",
         href: "/about/roadmap",
-        description: "What is planned next for the research center.",
+        description: "What is shipped, in progress, and planned next.",
       },
       {
         label: "Releases",
         href: "/releases",
         description: "Release notes and newly available records.",
+      },
+      {
+        label: "Corrections",
+        href: "/corrections",
+        description: "Report factual errors in bios, metadata, or summaries.",
       },
     ],
   },
@@ -164,22 +179,10 @@ const MOBILE_GROUPS: NavGroup[] = [
       { label: "Glossary", href: "/glossary" },
       { label: "Official media", href: "/media" },
       { label: "Bibliography", href: "/bibliography" },
-      { label: "Research paths", href: "/research-paths" },
-      { label: "Research brief", href: "/research/brief" },
     ],
   },
   { ...EXPLORE_GROUPS[1], items: EXPLORE_GROUPS[1].items.filter(item => item.href !== "/timeline?view=custom") },
-  {
-    title: "Project",
-    items: [
-      { label: "About", href: "/about" },
-      { label: "Methodology", href: "/about/methodology" },
-      { label: "Editorial policy", href: "/about/editorial-policy" },
-      { label: "Roadmap", href: "/about/roadmap" },
-      { label: "Releases", href: "/releases" },
-      { label: "Corrections", href: "/corrections" },
-    ],
-  },
+  EXPLORE_GROUPS[2],
 ];
 
 export function SiteHeader({ showSignIn = false }: { showSignIn?: boolean } = {}) {
