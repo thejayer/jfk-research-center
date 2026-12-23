@@ -36,6 +36,9 @@ export const SITEMAP_STATIC_PATHS = [
   "/media",
   "/research-paths",
   "/research/brief",
+  "/docs",
+  "/docs/api",
+  "/docs/ai-agents",
 ] as const;
 
 /**

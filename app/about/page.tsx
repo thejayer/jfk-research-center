@@ -40,9 +40,9 @@ const RELATED_ITEMS: AboutNavItem[] = [
     detail: "Report factual errors in records, bios, or summaries.",
   },
   {
-    href: "/api/docs",
-    label: "Public API reference",
-    detail: "Read-only v1 endpoints and OpenAPI schema.",
+    href: "/docs",
+    label: "Documentation & API",
+    detail: "Public API v1 reference, AI agent policy, and /llms.txt.",
   },
 ];
 

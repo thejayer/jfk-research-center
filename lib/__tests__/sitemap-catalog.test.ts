@@ -64,6 +64,9 @@ describe("public sitemap catalog", () => {
       "/dealey-plaza",
       "/glossary",
       "/releases",
+      "/docs",
+      "/docs/api",
+      "/docs/ai-agents",
     ] as const) {
       expect(urls.has(publicSitemapUrl(path))).toBe(true);
     }

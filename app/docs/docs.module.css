@@ -1,0 +1,599 @@
+.page {
+  padding-block: 20px clamp(48px, 6vw, 72px);
+}
+
+.breadcrumb {
+  margin-bottom: 24px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 28px);
+  align-items: end;
+  padding-bottom: 30px;
+  border-bottom: 1px solid var(--border);
+}
+
+.heroWithAside {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+}
+
+@media (max-width: 900px) {
+  .heroWithAside {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.heroCopy {
+  max-width: 74ch;
+  min-width: 0;
+}
+
+.heroEyebrow {
+  color: var(--text-muted);
+}
+
+.heroTitle {
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 1.45rem + 1.5vw, 3rem);
+  letter-spacing: 0;
+  margin: 8px 0 14px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.heroLead {
+  font-size: 1.04rem;
+  line-height: 1.62;
+  max-width: 64ch;
+}
+
+.heroLead code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.panelEyebrow {
+  margin-bottom: 10px;
+}
+
+.navList {
+  display: flex;
+  flex-direction: column;
+}
+
+.navLink {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  color: var(--text);
+  padding: 10px 0;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+  text-decoration: none;
+  transition: color var(--motion);
+}
+
+.navLink:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.navLink:hover,
+.navLink:focus-visible {
+  text-decoration: none;
+}
+
+.navLink:hover .navLabel,
+.navLink:focus-visible .navLabel {
+  color: var(--link);
+}
+
+.navLinkBody {
+  min-width: 0;
+}
+
+.navLabel {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+  transition: color var(--motion);
+}
+
+.navDetail {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  line-height: 1.38;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.statCard {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.statValue {
+  font-size: 1.2rem;
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.statLabel {
+  margin-top: 6px;
+}
+
+.statHint {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  line-height: 1.42;
+}
+
+.cardsSection {
+  margin-top: 38px;
+}
+
+.cardsHeading {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  margin: 0 0 16px;
+  letter-spacing: 0;
+}
+
+.cardGrid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  min-height: 176px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--motion), box-shadow var(--motion);
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+  text-decoration: none;
+}
+
+.card:hover .cardTitle,
+.card:focus-visible .cardTitle {
+  color: var(--link);
+}
+
+.cardBody {
+  min-width: 0;
+}
+
+.cardEyebrow {
+  display: block;
+  color: var(--text-muted);
+}
+
+.cardTitle {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  letter-spacing: 0;
+  line-height: 1.18;
+  transition: color var(--motion);
+}
+
+.cardDesc {
+  display: block;
+  margin-top: 10px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.proseColumn {
+  max-width: 82ch;
+  min-width: 0;
+  margin-top: 10px;
+}
+
+.section {
+  margin-top: 36px;
+  min-width: 0;
+  /* Additive with html scroll-padding-top (88px) -> 100px from viewport top */
+  scroll-margin-top: 12px;
+}
+
+.sectionHeading {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  margin: 0 0 12px;
+  letter-spacing: 0;
+}
+
+.subHeading {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  margin: 22px 0 8px;
+  letter-spacing: 0;
+}
+
+.sectionBody {
+  font-size: 1rem;
+  line-height: 1.72;
+  color: var(--text);
+  min-width: 0;
+}
+
+.sectionBody > * + * {
+  margin-top: 1em;
+}
+
+.sectionBody a,
+.kvValue a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sectionBody ul,
+.sectionBody ol {
+  margin: 0;
+  padding-left: 1.45rem;
+  line-height: 1.7;
+}
+
+.sectionBody li + li {
+  margin-top: 0.45em;
+}
+
+.sectionBody code,
+.endpointMeta code,
+.kvKey code,
+.kvValue code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.codeBlock {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.sectionBody .codeBlock code {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+.kvTable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.kvRow {
+  display: grid;
+  grid-template-columns: minmax(140px, 210px) minmax(0, 1fr);
+  gap: 10px 16px;
+  align-items: baseline;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .kvRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+
+.kvKey {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kvValue {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.callout {
+  padding: 14px 16px;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 0.94rem;
+  line-height: 1.6;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.endpointList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.endpointCard {
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
+  scroll-margin-top: 12px;
+}
+
+.endpointHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+
+.endpointTitle {
+  margin: 0;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.endpointTitle span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.endpointBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.endpointSummary {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  color: var(--text);
+}
+
+.endpointDesc {
+  margin: 0 0 12px;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.endpointMeta {
+  margin: 0 0 12px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.endpointMeta strong {
+  color: var(--text);
+}
+
+.paramList {
+  display: grid;
+  grid-template-columns: minmax(140px, max-content) minmax(0, 1fr);
+  column-gap: 16px;
+  row-gap: 8px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+@media (max-width: 640px) {
+  .paramList {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 4px;
+  }
+
+  .paramDef {
+    margin-bottom: 8px;
+  }
+
+  .paramDef:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.paramTerm {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.paramMeta {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.paramDef {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.endpointTry {
+  margin-top: 10px;
+  font-size: 0.88rem;
+}
+
+/* Badges: tint kept <= 10% so all light/dark pairs stay >= 4.86:1 on --surface */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.badgeMethod {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border-strong);
+  font-family: var(--font-mono);
+}
+
+.badgeKeyRequired {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.badgeAnonymous {
+  background: color-mix(in srgb, var(--link) 8%, transparent);
+  color: var(--link);
+  border-color: color-mix(in srgb, var(--link) 36%, transparent);
+}
+
+.badgeVertex {
+  background: color-mix(in srgb, var(--cat-operational) 10%, transparent);
+  color: var(--cat-operational);
+  border-color: color-mix(in srgb, var(--cat-operational) 40%, transparent);
+}
+
+.badgeNeutral {
+  background: color-mix(in srgb, var(--text-muted) 10%, transparent);
+  color: var(--text-muted);
+  border-color: var(--border-strong);
+}
+
+.inlineLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 12px;
+  font-size: 0.92rem;
+}
+
+.backLinkWrap {
+  margin-top: 44px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+@media (forced-colors: active) {
+  .badge,
+  .codeBlock,
+  .callout {
+    border-color: ButtonText;
+    color: CanvasText;
+    background: Canvas;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navLink,
+  .navLabel,
+  .card,
+  .cardTitle {
+    transition: none;
+  }
+}

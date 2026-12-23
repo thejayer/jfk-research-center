@@ -1,4 +1,10 @@
 import { preflight } from "@/lib/api-v1";
+import {
+  PUBLIC_API_DOCS,
+  buildCurlExample,
+  formatMiddlewareThrottle,
+  formatRateWindow,
+} from "@/lib/public-api-docs";
 import { authPublicOrigin } from "@/lib/public-site-url";
 
 export const dynamic = "force-dynamic";
@@ -6,8 +12,7 @@ export const OPTIONS = preflight;
 
 export async function GET() {
   const origin = authPublicOrigin();
-  const base = `${origin}/api/v1`;
-  return new Response(renderHtml(base, origin), {
+  return new Response(renderHtml(origin), {
     status: 200,
     headers: {
       "content-type": "text/html; charset=utf-8",
@@ -16,113 +21,58 @@ export async function GET() {
   });
 }
 
-type Endpoint = {
-  method: "GET";
-  path: string;
-  summary: string;
-  params?: Array<{ name: string; note: string }>;
-  exampleUrl: (base: string) => string;
-};
-
-const ENDPOINTS: Endpoint[] = [
-  {
-    method: "GET",
-    path: "/documents",
-    summary: "List / search documents",
-    params: [
-      { name: "q", note: "full-text query (title + description + OCR)" },
-      { name: "topic", note: "repeatable, topic slug" },
-      { name: "entity", note: "repeatable, entity id" },
-      { name: "agency", note: "repeatable, agency name" },
-      { name: "confidence", note: "repeatable: high|medium|low" },
-      { name: "yearFrom", note: "inclusive start year (YYYY)" },
-      { name: "yearTo", note: "inclusive end year (YYYY)" },
-      { name: "limit", note: "1–200 (default 50)" },
-    ],
-    exampleUrl: (b) =>
-      `${b}/documents?q=mexico+city&topic=mexico-city&yearFrom=1963&yearTo=1964&limit=10`,
-  },
-  {
-    method: "GET",
-    path: "/documents/{naid}",
-    summary: "Fetch a single document by NARA record id (NAID).",
-    exampleUrl: (b) => `${b}/documents/104-10535-10001`,
-  },
-  {
-    method: "GET",
-    path: "/entities",
-    summary: "List curated entities (people, orgs, places, concepts).",
-    exampleUrl: (b) => `${b}/entities`,
-  },
-  {
-    method: "GET",
-    path: "/entities/{id}",
-    summary: "Fetch a single entity by slug.",
-    exampleUrl: (b) => `${b}/entities/oswald`,
-  },
-  {
-    method: "GET",
-    path: "/topics",
-    summary: "List the curated topic catalog.",
-    exampleUrl: (b) => `${b}/topics`,
-  },
-  {
-    method: "GET",
-    path: "/topics/{slug}",
-    summary: "Fetch a single topic by slug.",
-    exampleUrl: (b) => `${b}/topics/warren-commission`,
-  },
-  {
-    method: "GET",
-    path: "/timeline",
-    summary: "Case-wide timeline events, filterable by date range and category.",
-    params: [
-      { name: "from", note: "inclusive ISO date (YYYY-MM-DD)" },
-      { name: "to", note: "inclusive ISO date (YYYY-MM-DD)" },
-      {
-        name: "category",
-        note: "repeatable: biographical|operational|investigation|release|death",
-      },
-    ],
-    exampleUrl: (b) =>
-      `${b}/timeline?from=1963-11-22&to=1963-11-25&category=investigation`,
-  },
-  {
-    method: "GET",
-    path: "/search/semantic",
-    summary:
-      "Vector search over OCR chunks (Vertex text-embedding-005, cosine). Returns top-K chunks with similarity scores in [0,1]. Hits Vertex per call — expect single-digit-cents cost and ~1 s latency.",
-    params: [
-      { name: "q", note: "natural-language query (required)" },
-      { name: "limit", note: "1–50 (default 20)" },
-    ],
-    exampleUrl: (b) =>
-      `${b}/search/semantic?q=${encodeURIComponent("Oswald Mexico City Cuban consulate")}&limit=5`,
-  },
-];
-
-function renderHtml(base: string, origin: string): string {
-  const rows = ENDPOINTS.map(
-    (e) => `
+function renderHtml(origin: string): string {
+  const rows = PUBLIC_API_DOCS.map((doc) => {
+    const isAnonymous = doc.policy.currentAccess === "anonymous";
+    const rate = isAnonymous
+      ? formatRateWindow(doc.policy.anonymousLimit)
+      : formatRateWindow(doc.policy.keyedLimit);
+    const mwRate = doc.middlewareThrottle
+      ? formatMiddlewareThrottle(doc.middlewareThrottle)
+      : null;
+    const badgeClass = isAnonymous
+      ? "badge badge-anon"
+      : doc.policy.costClass === "vertex"
+        ? "badge badge-vertex"
+        : "badge badge-key";
+    const accessLabel = isAnonymous ? "Anonymous" : "Key required";
+    const curl = buildCurlExample(origin, doc);
+    return `
     <article class="endpoint">
       <header>
-        <span class="method">${e.method}</span>
-        <code class="path">${esc(e.path)}</code>
+        <span class="method">${esc(doc.method)}</span>
+        <code class="path">${esc(doc.relativePath)}</code>
+        <span class="${badgeClass}">${esc(accessLabel)}</span>
+        <span class="badge badge-muted">${esc(doc.policy.costClass)}</span>
+        <span class="badge badge-muted">${esc(rate)}</span>
+        ${mwRate ? `<span class="badge badge-vertex">${esc(`IP burst: ${mwRate}`)}</span>` : ""}
       </header>
-      <p>${esc(e.summary)}</p>
+      <p class="summary"><strong>${esc(doc.summary)}</strong> — ${esc(doc.description)}</p>
+      <p class="meta">Response: <code>${esc(doc.responseShape)}</code>${doc.policy.killSwitch ? ` · Kill switch: <code>${esc(doc.policy.killSwitch)}</code>` : ""}${doc.middlewareThrottle ? ` · Middleware: ${esc(`${mwRate} ${doc.middlewareThrottle.scopeNote}`)} (plain-text 403/429 without CORS headers)` : ""}</p>
       ${
-        e.params && e.params.length > 0
-          ? `<dl>${e.params.map((p) => `<dt><code>${esc(p.name)}</code></dt><dd>${esc(p.note)}</dd>`).join("")}</dl>`
+        doc.params.length > 0
+          ? `<dl>${doc.params
+              .map((p) => {
+                const tags: string[] = [p.location, p.type];
+                if (p.required) tags.push("required");
+                if (p.repeatable) tags.push("repeatable");
+                return `<dt><code>${esc(p.name)}</code> <span class="param-meta">${esc(tags.join(" · "))}</span></dt><dd>${esc(p.note)}</dd>`;
+              })
+              .join("")}</dl>`
           : ""
       }
       <div class="example">
-        <div class="example-label">Example</div>
-        <code class="example-url">GET ${esc(e.exampleUrl(base))}</code>
-        <a class="example-link" href="${esc(e.exampleUrl(base))}" target="_blank" rel="noopener">try →</a>
+        <div class="example-label">curl</div>
+        <pre class="example-url"><code>${esc(curl)}</code></pre>
+        ${
+          isAnonymous
+            ? `<a class="example-link" href="${esc(origin)}/api/v1/openapi.json" target="_blank" rel="noopener noreferrer">Open JSON →</a>`
+            : ""
+        }
       </div>
     </article>
-  `,
-  ).join("");
+  `;
+  }).join("");
 
   return `<!doctype html>
 <html lang="en">
@@ -132,14 +82,16 @@ function renderHtml(base: string, origin: string): string {
   <title>JFK Research Center — API v1</title>
   <style>
     :root {
-      --bg: #fbf8f4;
-      --surface: #ffffff;
-      --text: #1a1815;
-      --text-muted: #6c655d;
-      --border: #e7e1d9;
-      --border-strong: #cfc6ba;
-      --accent: #6d2f2f;
-      --accent-soft: #e7d7d3;
+      --bg: #f7f6f1;
+      --surface: #fffefa;
+      --surface-2: #eeefeb;
+      --text: #172938;
+      --text-muted: #535f68;
+      --border: rgba(33, 30, 26, 0.14);
+      --border-strong: rgba(33, 30, 26, 0.24);
+      --accent: #80372f;
+      --link: #124f73;
+      --warn: #8a5a1c;
       --radius: 8px;
       --font-serif: "Source Serif 4", Georgia, serif;
       --font-sans: "Inter", system-ui, sans-serif;
@@ -147,14 +99,16 @@ function renderHtml(base: string, origin: string): string {
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #141210;
-        --surface: #1d1a17;
-        --text: #e8e3dc;
-        --text-muted: #8a8378;
-        --border: #2a2623;
-        --border-strong: #3a342f;
+        --bg: #101c26;
+        --surface: #172631;
+        --surface-2: #203440;
+        --text: #ece6dd;
+        --text-muted: #bbc4ca;
+        --border: rgba(241, 236, 229, 0.14);
+        --border-strong: rgba(241, 236, 229, 0.26);
         --accent: #c68b84;
-        --accent-soft: #3a2a29;
+        --link: #8cb1d1;
+        --warn: #d4a05e;
       }
     }
     * { box-sizing: border-box; }
@@ -166,15 +120,15 @@ function renderHtml(base: string, origin: string): string {
       line-height: 1.55;
     }
     .container {
-      max-width: 860px;
+      max-width: 900px;
       margin: 0 auto;
-      padding: 40px 24px 96px;
+      padding: 40px 20px 80px;
     }
     h1 {
       font-family: var(--font-serif);
-      font-size: 2.2rem;
-      letter-spacing: -0.02em;
-      margin: 0 0 6px;
+      font-size: clamp(1.9rem, 1.5rem + 1vw, 2.4rem);
+      letter-spacing: 0;
+      margin: 6px 0 8px;
     }
     .eyebrow {
       font-size: 0.72rem;
@@ -184,27 +138,29 @@ function renderHtml(base: string, origin: string): string {
       color: var(--text-muted);
     }
     .lede {
-      max-width: 64ch;
+      max-width: 68ch;
       color: var(--text);
-      margin: 14px 0 36px;
+      margin: 12px 0 24px;
     }
     .links {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 40px;
+      margin-bottom: 32px;
     }
     .links a {
       display: inline-block;
-      padding: 6px 14px;
+      padding: 7px 14px;
       border: 1px solid var(--border-strong);
       border-radius: 999px;
       color: var(--text);
       text-decoration: none;
       font-size: 0.88rem;
+      background: var(--surface);
     }
     .links a:hover {
-      background: var(--surface);
+      border-color: var(--link);
+      color: var(--link);
     }
     .endpoint {
       padding: 22px 0;
@@ -212,9 +168,10 @@ function renderHtml(base: string, origin: string): string {
     }
     .endpoint header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 6px;
+      gap: 8px;
+      margin-bottom: 8px;
     }
     .method {
       font-family: var(--font-mono);
@@ -222,38 +179,74 @@ function renderHtml(base: string, origin: string): string {
       font-weight: 600;
       padding: 2px 7px;
       border-radius: 4px;
-      background: var(--accent-soft);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .badge-key {
       color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+    }
+    .badge-anon {
+      color: var(--link);
+      background: color-mix(in srgb, var(--link) 8%, transparent);
+      border-color: color-mix(in srgb, var(--link) 36%, transparent);
+    }
+    .badge-vertex {
+      color: var(--warn);
+      background: color-mix(in srgb, var(--warn) 10%, transparent);
+      border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+    }
+    .badge-muted {
+      color: var(--text-muted);
+      background: color-mix(in srgb, var(--text-muted) 10%, transparent);
+      border-color: var(--border-strong);
     }
     .path {
       font-family: var(--font-mono);
       font-size: 0.98rem;
+      font-weight: 600;
       color: var(--text);
+      overflow-wrap: anywhere;
     }
-    .endpoint p { margin: 4px 0 12px; max-width: 60ch; }
+    .summary { margin: 4px 0 8px; max-width: 72ch; }
+    .meta { margin: 0 0 12px; font-size: 0.86rem; color: var(--text-muted); }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+    }
     dl {
       display: grid;
-      grid-template-columns: max-content 1fr;
-      column-gap: 14px;
-      row-gap: 4px;
-      margin: 6px 0 14px;
+      grid-template-columns: minmax(140px, max-content) minmax(0, 1fr);
+      column-gap: 16px;
+      row-gap: 6px;
+      margin: 8px 0 14px;
       font-size: 0.88rem;
     }
-    dt {
-      font-family: var(--font-mono);
-      color: var(--text);
+    @media (max-width: 600px) {
+      dl { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+      dd { margin-bottom: 8px; }
     }
-    dd {
-      margin: 0;
-      color: var(--text-muted);
-    }
+    dt { color: var(--text); }
+    .param-meta { font-size: 0.72rem; color: var(--text-muted); }
+    dd { margin: 0; color: var(--text-muted); }
     .example {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
+      align-items: center;
       gap: 10px;
       padding: 12px 14px;
-      background: var(--surface);
+      background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       font-size: 0.84rem;
@@ -266,15 +259,18 @@ function renderHtml(base: string, origin: string): string {
       color: var(--text-muted);
     }
     .example-url {
+      margin: 0;
       font-family: var(--font-mono);
-      word-break: break-all;
-      flex: 1 1 auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      flex: 1 1 240px;
       min-width: 0;
     }
     .example-link {
-      color: var(--accent);
+      color: var(--link);
       text-decoration: none;
-      font-weight: 500;
+      font-weight: 600;
+      white-space: nowrap;
     }
     .example-link:hover { text-decoration: underline; }
   </style>
@@ -284,14 +280,20 @@ function renderHtml(base: string, origin: string): string {
     <div class="eyebrow">JFK Research Center</div>
     <h1>API v1</h1>
     <p class="lede">
-      Read-only HTTP endpoints over the curated JFK Assassination Records
-      collection. Warehouse and Vertex endpoints return JSON and require
-      an API key via <code>Authorization: Bearer &lt;key&gt;</code> or
-      <code>X-JFKRC-API-Key</code>. CORS stays open so browser clients
-      can send those headers. The OpenAPI spec at
-      <code>/api/v1/openapi.json</code> remains readable without a key.
+      Read-only HTTP endpoints served from <code>${esc(origin)}/api/v1</code>.
+      Warehouse and Vertex endpoints return JSON and require an API key via
+      <code>Authorization: Bearer &lt;key&gt;</code> or
+      <code>X-JFKRC-API-Key</code>. CORS stays open on route handlers so
+      browser clients can send those headers. Upstream middleware also applies per-IP burst limits and
+      blocked-UA checks on <code>/api/v1/documents*</code> and
+      <code>/api/v1/search/semantic</code>, returning plain-text
+      <code>403</code>/<code>429</code> without CORS headers.
+      <code>GET /api/v1/openapi.json</code> stays anonymous so the contract is
+      readable without a key.
     </p>
     <div class="links">
+      <a href="${esc(origin)}/docs/api">Full documentation</a>
+      <a href="${esc(origin)}/docs/ai-agents">AI agents guide</a>
       <a href="${esc(origin)}/api/v1/openapi.json">OpenAPI spec (JSON)</a>
       <a href="${esc(origin)}/">Back to site</a>
     </div>

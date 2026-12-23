@@ -199,7 +199,7 @@ export const ROADMAP: RoadmapItem[] = [
   },
   {
     surface: "/api/v1/*",
-    href: "/api/docs",
+    href: "/docs/api",
     label: "Public API v1",
     status: "shipped",
     phase: "Phase 5-E",
@@ -262,11 +262,10 @@ export const ROADMAP: RoadmapItem[] = [
   {
     surface: "/docs",
     label: "Developer & AI agent documentation (/docs)",
-    status: "in_progress",
+    status: "shipped",
     phase: "Phase 5-E follow-up",
     description:
-      "Dedicated documentation hub covering Public API v1, citation rules, agent integration, and the plain-text /llms.txt agent instructions endpoint.",
-    trackingUrl: "https://github.com/thejayer/jfk-research-center/issues",
+      "Documentation hub covering Public API v1 (/docs/api), AI agent policy, citation rules, offline CLI/stdio MCP tools (/docs/ai-agents), and the plain-text /llms.txt agent instructions endpoint.",
   },
   {
     surface: "/compare",

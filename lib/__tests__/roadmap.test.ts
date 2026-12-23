@@ -30,23 +30,26 @@ describe("ROADMAP", () => {
       return found!;
     };
 
-    expect(resolveRoadmapHref(bySurface("/api/v1/*"))).toBe("/api/docs");
+    expect(resolveRoadmapHref(bySurface("/api/v1/*"))).toBe("/docs/api");
     expect(resolveRoadmapHref(bySurface("/compare"))).toBeNull();
     expect(resolveRoadmapHref(bySurface("/admin/corrections"))).toBeNull();
     expect(resolveRoadmapHref(bySurface("/document/[id]"))).toBeNull();
     expect(resolveRoadmapHref(bySurface("/entity/[slug]"))).toBeNull();
     expect(resolveRoadmapHref(bySurface("/topic/[slug]"))).toBeNull();
     expect(resolveRoadmapHref(bySurface("/ask"))).toBeNull();
-    expect(resolveRoadmapHref(bySurface("/docs"))).toBeNull();
+    expect(resolveRoadmapHref(bySurface("/docs"))).toBe("/docs");
     expect(
       resolveRoadmapHref(bySurface("BigQuery public dataset mirror")),
     ).toBeNull();
     expect(resolveRoadmapHref(bySurface("API keys + rate limits"))).toBeNull();
   });
 
-  it("reflects current shipped status for /about and /timeline", () => {
+  it("reflects current shipped status for /about, /docs, and /timeline", () => {
     const about = ROADMAP.find((item) => item.surface === "/about");
     expect(about?.status).toBe("shipped");
+
+    const docs = ROADMAP.find((item) => item.surface === "/docs");
+    expect(docs?.status).toBe("shipped");
 
     const timeline = ROADMAP.find((item) => item.surface === "/timeline");
     expect(timeline?.status).toBe("shipped");
