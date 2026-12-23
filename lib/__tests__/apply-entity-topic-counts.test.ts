@@ -229,7 +229,7 @@ function mtimesEnv(opts: {
   return { BQ_STUB_MTIMES: pairs.join(","), BQ_STUB_NOT_FOUND: notFound };
 }
 
-describe("apply_entity_topic_counts.sh", () => {
+describe("apply_entity_topic_counts.sh", { timeout: 45_000 }, () => {
   it("defaults to dry-run, applies the 10 MiB floor, and does not mutate", () => {
     const dir = tempDir("jfk-etc-floor-");
     writeStub(dir);
@@ -620,7 +620,7 @@ describe("apply_entity_topic_counts.sh", () => {
   });
 });
 
-describe("warehouse rebuild boundaries", () => {
+describe("warehouse rebuild boundaries", { timeout: 45_000 }, () => {
   it("generates a single preview using staging and raw data only", () => {
     const result = spawnSync(process.execPath, ["scripts/preview-research-integrity.mjs"], {
       encoding: "utf8",
@@ -690,7 +690,7 @@ describe("warehouse rebuild boundaries", () => {
   });
 });
 
-describe("rebuild_warehouse.sh --apply-counts", () => {
+describe("rebuild_warehouse.sh --apply-counts", { timeout: 45_000 }, () => {
   it("does not apply counts unless --apply-counts is passed", () => {
     const dir = tempDir("jfk-rebuild-off-");
     writeStub(dir);

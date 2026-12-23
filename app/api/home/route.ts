@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { fetchHome } from "@/lib/warehouse";
 import {
-  warehouseRequestContextFromHeaders,
+  warehouseRequestContextForDirectRoute,
   withWarehouseRequestContext,
 } from "@/lib/warehouse-request-context";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   try {
     const data = await withWarehouseRequestContext(
-      warehouseRequestContextFromHeaders(req.headers, "api_home"),
+      warehouseRequestContextForDirectRoute(req.headers, "api_home"),
       () => fetchHome(),
     );
     return NextResponse.json(data, {

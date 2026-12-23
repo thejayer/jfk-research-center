@@ -84,6 +84,8 @@ describe("warehouse request context", () => {
       "app/api/entities/route.ts",
       "app/api/established-facts/route.ts",
       "app/api/evidence/route.ts",
+      "app/api/evidence/[id]/route.ts",
+      "app/api/home/route.ts",
       "app/api/timeline/route.ts",
       "app/api/v1/entities/route.ts",
       "app/api/v1/entities/[id]/route.ts",
