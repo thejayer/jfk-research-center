@@ -8,6 +8,7 @@ import {
   ocrSearchLimitationSentence,
 } from "@/lib/corpus-coverage";
 import { formatNumber } from "@/lib/format";
+import { publicPageMetadata } from "@/lib/seo";
 import {
   AboutHero,
   AboutNav,
@@ -16,7 +17,7 @@ import {
   StatGrid,
   type AboutNavItem,
 } from "../about-components";
-import { publicPageMetadata } from "@/lib/seo";
+import styles from "../about.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,12 @@ const NAV_ITEMS: AboutNavItem[] = [
   {
     href: "#models",
     label: "Models",
-    detail: "Where AI summaries come from and how they are disclosed.",
+    detail: "Pre-generated synthesis vs request-time tools.",
+  },
+  {
+    href: "#editorial-posture",
+    label: "Editorial posture",
+    detail: "Neutral framing and source-backed citations.",
   },
   {
     href: "#limitations",
@@ -55,20 +61,29 @@ export default async function MethodologyPage() {
   const pendingLimitation = methodologyPendingLimitation(manifest);
 
   return (
-    <div className="container" style={{ paddingTop: 20, paddingBottom: 80 }}>
+    <div className={`container ${styles.page}`}>
       <Breadcrumb
         items={[
           { label: "Home", href: "/" },
           { label: "About", href: "/about" },
           { label: "Methodology" },
         ]}
-        style={{ marginBottom: 24 }}
+        className={styles.breadcrumb}
       />
-      <AboutHero title="Methodology" aside={<AboutNav items={NAV_ITEMS} />}>
+      <AboutHero
+        title="Methodology"
+        aside={
+          <AboutNav
+            title="On this page"
+            ariaLabel="Methodology sections"
+            items={NAV_ITEMS}
+          />
+        }
+      >
         <p>
           How records enter the site, how OCR and entity references are derived,
-          where AI-generated summaries fit, and where the current collection is
-          incomplete.
+          where AI-generated summaries and embeddings fit, and where the current
+          collection is incomplete.
         </p>
       </AboutHero>
 
@@ -92,7 +107,7 @@ export default async function MethodologyPage() {
         ]}
       />
 
-      <div style={{ maxWidth: "78ch", marginTop: 10 }}>
+      <div className={styles.proseColumn}>
         <AboutSection id="scope" title="Scope and ingest cutoff">
           <p>
             This research tool indexes{" "}
@@ -138,7 +153,10 @@ export default async function MethodologyPage() {
               JFK-OCR
             </a>{" "}
             repository rather than regenerated in-house; this keeps the VM
-            footprint small and defers OCR cost to an upstream provider.
+            footprint small and defers OCR cost to an upstream provider. Where
+            records were updated in the March 2025 unredaction (EO 14176), the
+            newer OCR layer is preferred while preserving prior release history
+            on every document page.
           </p>
           <p>
             OCR text is chunked at 1,200 characters with page labels preserved.
@@ -150,27 +168,44 @@ export default async function MethodologyPage() {
 
         <AboutSection id="models" title="Models">
           <p>
-            AI-generated content uses Google Vertex AI via BigQuery ML remote
-            models:
+            The site separates pre-generated editorial synthesis from
+            request-time retrieval and document tools:
           </p>
-          <ul style={{ paddingLeft: 24, lineHeight: 1.7 }}>
+          <ul>
             <li>
-              <strong>Gemini 2.5 Flash</strong> - short topic summaries
-              (140-200 words).
+              <strong>Pre-generated editorial synthesis</strong> (Vertex AI via
+              BigQuery ML remote models, stored in BigQuery rather than
+              regenerated per page view): <strong>Gemini 2.5 Flash</strong>{" "}
+              produces short topic summaries (140-200 words), and{" "}
+              <strong>Gemini 2.5 Pro</strong> produces long-form topic
+              articles (600-900 words), release addenda, and Open Questions
+              map-reduce synthesis.
             </li>
             <li>
-              <strong>Gemini 2.5 Pro</strong> - long-form topic articles
-              (600-900 words) and Open Questions map-reduce synthesis.
+              <strong>Semantic search</strong> (
+              <code>/search?mode=semantic</code>,{" "}
+              <code>/api/v1/search/semantic</code>): embeds the query at request
+              time with Vertex AI <code>text-embedding-005</code> (
+              <code>RETRIEVAL_QUERY</code>) and runs cosine{" "}
+              <code>VECTOR_SEARCH</code> over pre-embedded OCR chunks when
+              warehouse semantic search is enabled; degrades transparently when
+              unavailable.
+            </li>
+            <li>
+              <strong>Query this record</strong> (on <code>/document/[id]</code>
+              ): deterministic local extractive passage scoring over that
+              record's metadata and the OCR page currently loaded on screen (not
+              the entire multi-page file), with no generative language model
+              call at request time.
             </li>
           </ul>
           <p>
-            Every AI panel on the site displays the model name, generation date,
-            and source-record count inline. Outputs are pre-generated and
-            stored; the app does not call models at request time.
+            Every pre-generated AI panel on the site displays the model name,
+            generation date, and source-record count inline.
           </p>
         </AboutSection>
 
-        <AboutSection title="Editorial posture">
+        <AboutSection id="editorial-posture" title="Editorial posture">
           <p>
             The site surfaces tensions and anomalies visible in the records but
             does not advocate for any theory of the assassination. Open Questions
@@ -180,12 +215,15 @@ export default async function MethodologyPage() {
           <p>
             Entity bios and timeline entries are curated from Warren Commission,
             HSCA, and ARRB materials. Factual errors should be reported via the{" "}
-            <Link prefetch={false} href="/corrections">corrections form</Link>.
+            <Link prefetch={false} href="/corrections">
+              corrections form
+            </Link>
+            .
           </p>
         </AboutSection>
 
         <AboutSection id="limitations" title="Known limitations">
-          <ul style={{ paddingLeft: 24, lineHeight: 1.7 }}>
+          <ul>
             <li>
               {ocrCoverageSentence(manifest)}{" "}
               {ocrSearchLimitationSentence(manifest)}

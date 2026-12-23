@@ -1,0 +1,513 @@
+.page {
+  padding-block: 20px clamp(48px, 6vw, 72px);
+}
+
+.breadcrumb {
+  margin-bottom: 24px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 28px);
+  align-items: end;
+  padding-bottom: 30px;
+  border-bottom: 1px solid var(--border);
+}
+
+.heroWithAside {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+}
+
+@media (max-width: 900px) {
+  .heroWithAside {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.heroCopy {
+  max-width: 74ch;
+  min-width: 0;
+}
+
+.heroEyebrow {
+  color: var(--text-muted);
+}
+
+.heroTitle {
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 1.45rem + 1.5vw, 3rem);
+  letter-spacing: 0;
+  margin: 8px 0 14px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.heroLead {
+  font-size: 1.04rem;
+  line-height: 1.62;
+  max-width: 64ch;
+}
+
+.heroLead code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.panelEyebrow {
+  margin-bottom: 10px;
+}
+
+.navList {
+  display: flex;
+  flex-direction: column;
+}
+
+.navLink {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  color: var(--text);
+  padding: 10px 0;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+  text-decoration: none;
+  transition: color var(--motion);
+}
+
+.navLink:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.navLink:hover,
+.navLink:focus-visible {
+  text-decoration: none;
+}
+
+.navLink:hover .navLabel,
+.navLink:focus-visible .navLabel {
+  color: var(--link);
+}
+
+.navLinkBody {
+  min-width: 0;
+}
+
+.navLabel {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+  transition: color var(--motion);
+}
+
+.navDetail {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  line-height: 1.38;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.statCard {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.statValue {
+  font-size: 1.2rem;
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.statLabel {
+  margin-top: 6px;
+}
+
+.statHint {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  line-height: 1.42;
+}
+
+.coverageNote {
+  margin-top: 16px;
+  max-width: 72ch;
+  line-height: 1.6;
+}
+
+.proseColumn {
+  max-width: 78ch;
+  margin-top: 10px;
+}
+
+.section {
+  margin-top: 34px;
+  /* Additive with html scroll-padding-top (88px) -> 100px below sticky header */
+  scroll-margin-top: 12px;
+}
+
+.sectionHeading {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  margin: 0 0 12px;
+  letter-spacing: 0;
+}
+
+.sectionBody {
+  font-size: 1rem;
+  line-height: 1.72;
+  color: var(--text);
+}
+
+.sectionBody > * + * {
+  margin-top: 1em;
+}
+
+.sectionBody ul,
+.sectionBody ol {
+  margin: 0;
+  padding-left: 1.45rem;
+  line-height: 1.7;
+}
+
+.sectionBody li + li {
+  margin-top: 0.45em;
+}
+
+.sectionBody code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.cardsSection {
+  margin-top: 38px;
+}
+
+.cardsHeading {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  margin: 0 0 16px;
+  letter-spacing: 0;
+}
+
+.cardGrid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  min-height: 176px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--motion), box-shadow var(--motion);
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+  text-decoration: none;
+}
+
+.card:hover .cardTitle,
+.card:focus-visible .cardTitle {
+  color: var(--link);
+}
+
+.cardBody {
+  min-width: 0;
+}
+
+.cardEyebrow {
+  display: block;
+  color: var(--text-muted);
+}
+
+.cardTitle {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  letter-spacing: 0;
+  line-height: 1.18;
+  transition: color var(--motion);
+}
+
+.cardDesc {
+  display: block;
+  margin-top: 10px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.statusOverviewList {
+  display: flex;
+  flex-direction: column;
+}
+
+.statusOverviewLink {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  transition: color var(--motion);
+}
+
+.statusOverviewLink:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.statusOverviewLink:hover,
+.statusOverviewLink:focus-visible {
+  text-decoration: none;
+}
+
+.statusOverviewLink:hover .statusOverviewLabel,
+.statusOverviewLink:focus-visible .statusOverviewLabel {
+  color: var(--link);
+}
+
+.statusOverviewLabelWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.statusOverviewLabel {
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  line-height: 1.25;
+  transition: color var(--motion);
+}
+
+.statusOverviewCount {
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.dotShipped {
+  background: var(--accent);
+}
+
+.dotInProgress {
+  background: var(--cat-operational);
+}
+
+.dotPlanned {
+  background: var(--text-muted);
+}
+
+.roadmapSection {
+  margin-top: 40px;
+  /* Additive with html scroll-padding-top (88px) -> 100px below sticky header */
+  scroll-margin-top: 12px;
+}
+
+.roadmapGroupHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.roadmapGroupHeading {
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  letter-spacing: 0;
+  margin: 0;
+}
+
+.roadmapGroupCount {
+  font-size: 0.85rem;
+}
+
+.roadmapList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.roadmapCard {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.roadmapMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.roadmapPhase {
+  font-size: 0.78rem;
+}
+
+.roadmapItemTitle {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  letter-spacing: 0;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.roadmapLink {
+  color: var(--text);
+}
+
+.roadmapLink:hover,
+.roadmapLink:focus-visible {
+  color: var(--link);
+}
+
+.roadmapPath {
+  font-size: 0.82rem;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.roadmapDesc {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  margin: 0;
+  max-width: 68ch;
+}
+
+.roadmapTracking {
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+
+.roadmapTrackingLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Keep tint <= 10% so --accent on --surface stays >= 4.71:1 in dark mode */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.badgeShipped {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.badgeInProgress {
+  background: color-mix(in srgb, var(--cat-operational) 10%, transparent);
+  color: var(--cat-operational);
+  border-color: color-mix(in srgb, var(--cat-operational) 40%, transparent);
+}
+
+.badgePlanned {
+  background: color-mix(in srgb, var(--text-muted) 10%, transparent);
+  color: var(--text-muted);
+  border-color: var(--border-strong);
+}
+
+.backLinkWrap {
+  margin-top: 44px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+@media (forced-colors: active) {
+  .badge {
+    border-color: ButtonText;
+    color: CanvasText;
+    background: Canvas;
+  }
+
+  .statusDot {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navLink,
+  .navLabel,
+  .card,
+  .cardTitle,
+  .statusOverviewLink,
+  .statusOverviewLabel {
+    transition: none;
+  }
+}

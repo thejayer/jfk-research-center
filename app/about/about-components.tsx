@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import styles from "./about.module.css";
 
 export type AboutNavItem = {
   href: string;
@@ -20,104 +21,63 @@ export function AboutHero({
 }) {
   return (
     <header
-      style={{
-        display: "grid",
-        gridTemplateColumns: aside
-          ? "minmax(0, 1fr) minmax(260px, 340px)"
-          : "minmax(0, 1fr)",
-        gap: 28,
-        alignItems: "end",
-        paddingBottom: 30,
-        borderBottom: "1px solid var(--border)",
-      }}
+      className={aside ? `${styles.hero} ${styles.heroWithAside}` : styles.hero}
     >
-      <div style={{ maxWidth: "74ch", minWidth: 0 }}>
-        <div className="eyebrow" style={{ color: "var(--text-muted)" }}>
-          {eyebrow}
-        </div>
-        <h1
-          style={{
-            fontFamily: "var(--font-serif)",
-            fontSize: "clamp(2rem, 1.5rem + 1.5vw, 3rem)",
-            letterSpacing: 0,
-            marginTop: 8,
-            marginBottom: 14,
-            lineHeight: 1.1,
-          }}
-        >
-          {title}
-        </h1>
-        <div
-          className="muted"
-          style={{ fontSize: "1.05rem", lineHeight: 1.62, maxWidth: "64ch" }}
-        >
-          {children}
-        </div>
+      <div className={styles.heroCopy}>
+        <div className={`eyebrow ${styles.heroEyebrow}`}>{eyebrow}</div>
+        <h1 className={styles.heroTitle}>{title}</h1>
+        <div className={`muted ${styles.heroLead}`}>{children}</div>
       </div>
       {aside}
     </header>
   );
 }
 
-export function AboutNav({ items }: { items: AboutNavItem[] }) {
+export function AboutNav({
+  items,
+  title = "Trust pages",
+  ariaLabel,
+}: {
+  items: AboutNavItem[];
+  title?: string;
+  ariaLabel?: string;
+}) {
   return (
-    <nav
-      aria-label="About pages"
-      style={{
-        border: "1px solid var(--border)",
-        borderRadius: "var(--radius-md)",
-        background: "var(--surface)",
-        padding: 18,
-        boxShadow: "var(--shadow-sm)",
-      }}
-    >
-      <div className="eyebrow" style={{ marginBottom: 12 }}>
-        Trust pages
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {items.map((item) => (
-          <Link
-            prefetch={false}
-            key={item.href}
-            href={item.href}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "minmax(0, 1fr) auto",
-              gap: 12,
-              alignItems: "center",
-              color: "var(--text)",
-              padding: "10px 0",
-              borderBottom: "1px solid var(--border)",
-              textDecoration: "none",
-            }}
-          >
-            <span style={{ minWidth: 0 }}>
-              <span
-                style={{
-                  display: "block",
-                  fontFamily: "var(--font-serif)",
-                  fontSize: "1.04rem",
-                  lineHeight: 1.25,
-                  letterSpacing: 0,
-                }}
-              >
-                {item.label}
+    <nav aria-label={ariaLabel ?? title} className={styles.panel}>
+      <div className={`eyebrow ${styles.panelEyebrow}`}>{title}</div>
+      <div className={styles.navList}>
+        {items.map((item) => {
+          const inner = (
+            <>
+              <span className={styles.navLinkBody}>
+                <span className={styles.navLabel}>{item.label}</span>
+                <span className={`muted ${styles.navDetail}`}>
+                  {item.detail}
+                </span>
               </span>
-              <span
-                className="muted"
-                style={{
-                  display: "block",
-                  marginTop: 2,
-                  fontSize: "0.78rem",
-                  lineHeight: 1.35,
-                }}
-              >
-                {item.detail}
-              </span>
-            </span>
-            <ArrowRightIcon />
-          </Link>
-        ))}
+              <ArrowRightIcon />
+            </>
+          );
+
+          if (item.href.startsWith("#") || item.href.startsWith("/api/")) {
+            return (
+              <a key={item.href} href={item.href} className={styles.navLink}>
+                {inner}
+              </a>
+            );
+          }
+
+          return (
+            <Link
+              prefetch={false}
+              key={item.href}
+              href={item.href}
+              className={styles.navLink}
+            >
+              {inner}
+            </Link>
+          );
+        })}
       </div>
     </nav>
   );
@@ -129,39 +89,12 @@ export function StatGrid({
   stats: Array<{ label: string; value: string; hint: string }>;
 }) {
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-        gap: 12,
-        marginTop: 28,
-      }}
-    >
+    <div className={styles.statGrid}>
       {stats.map((stat) => (
-        <div
-          key={stat.label}
-          style={{
-            padding: "14px 16px",
-            border: "1px solid var(--border)",
-            borderRadius: "var(--radius-md)",
-            background: "var(--surface)",
-          }}
-        >
-          <div
-            className="num"
-            style={{ fontSize: "1.2rem", color: "var(--text)", fontWeight: 600 }}
-          >
-            {stat.value}
-          </div>
-          <div className="eyebrow" style={{ marginTop: 6 }}>
-            {stat.label}
-          </div>
-          <p
-            className="muted"
-            style={{ marginTop: 6, fontSize: "0.78rem", lineHeight: 1.4 }}
-          >
-            {stat.hint}
-          </p>
+        <div key={stat.label} className={styles.statCard}>
+          <div className={`num ${styles.statValue}`}>{stat.value}</div>
+          <div className={`eyebrow ${styles.statLabel}`}>{stat.label}</div>
+          <p className={`muted ${styles.statHint}`}>{stat.hint}</p>
         </div>
       ))}
     </div>
@@ -178,38 +111,17 @@ export function AboutSection({
   children: ReactNode;
 }) {
   return (
-    <section id={id} style={{ marginTop: 34, scrollMarginTop: 96 }}>
-      <h2
-        style={{
-          fontFamily: "var(--font-serif)",
-          fontSize: "1.45rem",
-          marginBottom: 10,
-          letterSpacing: 0,
-        }}
-      >
-        {title}
-      </h2>
-      <div style={{ fontSize: "1rem", lineHeight: 1.72, color: "var(--text)" }}>
-        {children}
-      </div>
+    <section id={id} className={styles.section}>
+      <h2 className={styles.sectionHeading}>{title}</h2>
+      <div className={styles.sectionBody}>{children}</div>
     </section>
   );
 }
 
 export function BackLink({ href, label }: { href: string; label: string }) {
   return (
-    <div style={{ marginTop: 44 }}>
-      <Link
-        prefetch={false}
-        href={href}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          fontSize: "0.92rem",
-          fontWeight: 600,
-        }}
-      >
+    <div className={styles.backLinkWrap}>
+      <Link prefetch={false} href={href} className={styles.backLink}>
         <ArrowLeftIcon />
         {label}
       </Link>
