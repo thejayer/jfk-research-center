@@ -273,7 +273,7 @@ export default async function BibliographyPage() {
         aria-label="Citation source types"
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
           gap: 10,
           marginBottom: 42,
         }}
@@ -421,9 +421,6 @@ function CitationCard({
       id={citation.id}
       className="bibliography-entry"
       style={{
-        display: "grid",
-        gridTemplateColumns: "44px minmax(0, 1fr)",
-        gap: 16,
         padding: "18px 20px 18px 18px",
         borderWidth: 1,
         borderStyle: "solid",
@@ -517,17 +514,7 @@ function CitationCard({
           </p>
         )}
 
-        <dl
-          style={{
-            display: "grid",
-            gridTemplateColumns: "minmax(80px, auto) minmax(0, 1fr)",
-            columnGap: 12,
-            rowGap: 7,
-            margin: 0,
-            fontSize: "0.82rem",
-            lineHeight: 1.5,
-          }}
-        >
+        <dl className="bibliography-formats">
           <CitationFormat label="Bluebook" title={citation.title}>{citation.bluebook}</CitationFormat>
           <CitationFormat label="Chicago" title={citation.title}>{citation.chicago}</CitationFormat>
           <CitationFormat label="APA" title={citation.title}>{citation.apa}</CitationFormat>
@@ -569,7 +556,7 @@ function CitationFormat({
           flexWrap: "wrap",
         }}
       >
-        <span style={{ flex: "1 1 220px", minWidth: 0 }}>{children}</span>
+        <span className="bibliography-format-text">{children}</span>
         <CopyCitationButton
           text={children}
           ariaLabel={`Copy ${label} citation for ${title}`}

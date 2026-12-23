@@ -32,6 +32,7 @@ export function TopicEvidenceTrail({
           <div
             style={{
               display: "flex",
+              flexWrap: "wrap",
               justifyContent: "space-between",
               gap: 16,
               alignItems: "center",
@@ -74,7 +75,7 @@ export function TopicEvidenceTrail({
             <ol
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))",
                 gap: 12,
                 listStyle: "none",
                 margin: 0,

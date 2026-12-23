@@ -104,19 +104,10 @@ export function DallasView({ data }: { data: CaseTimelineIndex }) {
                 }}
               >
                 {dayEvents.map((e) => (
-                  <li key={e.id} style={{ display: "flex", gap: 14 }}>
+                  <li key={e.id} className="dallas-event-row">
                     <div
-                      className="num"
+                      className="num dallas-event-time"
                       aria-hidden="true"
-                      style={{
-                        flex: "0 0 auto",
-                        width: 56,
-                        paddingTop: 14,
-                        fontSize: "0.82rem",
-                        color: "var(--text-muted)",
-                        letterSpacing: "0.04em",
-                        textAlign: "right",
-                      }}
                     >
                       {e.timeLocal ?? "—"}
                     </div>

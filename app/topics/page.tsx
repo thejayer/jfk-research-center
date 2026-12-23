@@ -252,7 +252,7 @@ export default async function TopicsPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(2, 1fr)",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
               gap: 8,
             }}
           >
@@ -280,7 +280,7 @@ export default async function TopicsPage() {
         aria-label="Topic themes"
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))",
           gap: 10,
           marginTop: 26,
           marginBottom: 42,
@@ -337,7 +337,7 @@ export default async function TopicsPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
               gap: 16,
             }}
           >
@@ -350,16 +350,13 @@ export default async function TopicsPage() {
 
       <section
         aria-label="Evidence and reading paths"
+        className="cta-banner-grid"
         style={{
           marginTop: 72,
           padding: "28px 30px",
           borderRadius: "var(--radius-md)",
           border: "1px solid var(--border-strong)",
           background: "var(--surface)",
-          display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr) auto",
-          gap: 18,
-          alignItems: "center",
         }}
       >
         <div style={{ minWidth: 0, maxWidth: "68ch" }}>
@@ -492,7 +489,7 @@ function TopicBrowseCard({ item }: { item: TopicBrowseItem }) {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
+          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
           gap: 8,
         }}
       >
@@ -541,7 +538,7 @@ function TopicBrowseCard({ item }: { item: TopicBrowseItem }) {
                 href={document.href}
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr auto",
+                  gridTemplateColumns: "minmax(0, 1fr) auto",
                   gap: 10,
                   color: "var(--text)",
                   textDecoration: "none",

@@ -93,7 +93,7 @@
 
 .categoryNav {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   gap: 8px;
   margin-bottom: 38px;
 }
@@ -740,12 +740,7 @@
 }
 
 @media (max-width: 900px) {
-  .bodyGrid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 860px) {
+  .bodyGrid,
   .indexHeader,
   .itemHeader {
     grid-template-columns: 1fr;

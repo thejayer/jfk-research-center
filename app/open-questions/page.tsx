@@ -122,7 +122,7 @@ export default async function OpenQuestionsIndexPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(3, 1fr)",
+              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
               gap: 10,
             }}
           >
@@ -169,7 +169,7 @@ export default async function OpenQuestionsIndexPage() {
           aria-label="Open question tension types"
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
             gap: 10,
             marginBottom: 36,
           }}
@@ -248,7 +248,7 @@ export default async function OpenQuestionsIndexPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
               gap: 16,
             }}
           >

@@ -607,7 +607,7 @@
   }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1099.98px) {
   .headerGrid {
     grid-template-columns: 1fr;
     padding: 18px 0;
@@ -623,13 +623,14 @@
     font-size: 0.78rem;
   }
 
-  .headerHero {
-    border-radius: var(--radius-md);
-  }
-
   .headerGrid {
     gap: 16px;
     padding: 16px 0;
+  }
+
+  .ocrHeaderCount {
+    text-align: left;
+    max-width: none;
   }
 
   .title {

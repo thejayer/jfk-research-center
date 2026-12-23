@@ -1557,9 +1557,11 @@ export function CaseLinkChart({
           .case-link-stats {
             text-align: left;
           }
-          .case-link-canvas,
-          .case-link-detail {
+          .case-link-canvas {
             min-height: 560px;
+          }
+          .case-link-detail {
+            min-height: auto;
           }
         }
         @media (max-width: 640px) {
@@ -1568,16 +1570,13 @@ export function CaseLinkChart({
           }
           .case-link-type-row {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
           }
           .case-link-path-finder {
             gap: 10px;
           }
           .case-link-canvas {
             min-height: 520px;
-          }
-          .case-link-detail {
-            min-height: auto;
           }
         }
       `}</style>

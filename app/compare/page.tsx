@@ -144,7 +144,7 @@ export default async function ComparePage({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
                 gap: "var(--space-xl)",
               }}
             >
@@ -309,7 +309,7 @@ function VersionRow({
         <dl
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))",
             gap: "var(--space-lg)",
             margin: "0 0 var(--space-2xl)",
           }}

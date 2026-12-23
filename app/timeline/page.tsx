@@ -192,7 +192,7 @@ export default async function TimelinePage({ searchParams }: Props) {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 110px), 1fr))",
               gap: 8,
             }}
           >
@@ -439,15 +439,7 @@ function isTimelineCategory(value: string | undefined): value is CaseTimelineCat
 
 function ViewModeSelector({ current }: { current: View }) {
   return (
-    <nav
-      aria-label="Choose timeline view"
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-        gap: 10,
-        marginTop: 22,
-      }}
-    >
+    <nav aria-label="Choose timeline view" className="timeline-view-selector">
       {(Object.keys(VIEW_COPY) as View[]).map((view) => {
         const copy = VIEW_COPY[view];
         const active = current === view;

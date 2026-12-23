@@ -15,12 +15,12 @@
 .sceneToolbar button, .sceneToolbar select { padding:8px 10px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; cursor:pointer; }
 .sceneToolbar select { max-width:100%; min-width:0; }
 .sceneToolbar button:focus-visible, .sceneToolbar select:focus-visible, .canvas:focus-visible { outline:3px solid var(--accent); outline-offset:-3px; }
-.sceneCaption { position:absolute; top:14px; left:14px; z-index:1; padding:7px 10px; background:#f7f2e4e8; color:#34423b; font-size:.73rem; pointer-events:none; }
+.sceneCaption { position:absolute; top:14px; left:14px; z-index:1; padding:7px 10px; background:color-mix(in srgb, var(--surface) 92%, transparent); color:var(--text); border:1px solid var(--border); font-size:.73rem; pointer-events:none; }
 .sceneFallback { position:absolute; inset:70px 25px auto; z-index:2; padding:24px; background:var(--surface); border:1px solid var(--border); line-height:1.6; }
 .reconstructionNotes { padding:16px; border:1px solid var(--border); background:var(--surface); font-size:.83rem; line-height:1.6; }
 .reconstructionNotes summary { cursor:pointer; font-weight:600; }
 .reconstructionNotice { margin:0; padding:12px 16px; background:var(--surface); border:1px solid var(--border); font-size:.8rem; line-height:1.5; }
-.reconstructionNotes a { color:var(--accent-strong); text-decoration:underline; }
+.reconstructionNotes a { color:var(--accent); text-decoration:underline; }
 
 .scene {
   position: relative;
@@ -315,7 +315,7 @@
 
 .frameRail {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -402,7 +402,7 @@
 .frameNumber {
   font-family: var(--font-mono);
   font-size: 0.85rem;
-  color: var(--accent-strong);
+  color: var(--accent);
 }
 
 .frameLabel {
@@ -447,7 +447,7 @@
 
 .metricGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -487,7 +487,7 @@
 }
 
 .intersectionFrame {
-  color: var(--accent-strong);
+  color: var(--accent);
   font-family: var(--font-mono);
   font-size: 0.82rem;
 }
@@ -528,7 +528,7 @@
 
 .intersectionMetrics {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   color: var(--text-muted);
   font-size: 0.74rem;
@@ -622,7 +622,7 @@
 }
 
 .sourceLink {
-  color: var(--accent-strong);
+  color: var(--accent);
   text-decoration-color: color-mix(in srgb, var(--accent) 42%, transparent);
 }
 
@@ -883,6 +883,12 @@
   white-space: normal;
 }
 
+@media (max-width: 1160px) {
+  .hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1040px) {
   .shell {
     grid-template-columns: 1fr;
@@ -899,15 +905,18 @@
   }
 }
 
+@media (max-width: 860px) {
+  .side {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 720px) {
   .scene {
     min-height: 430px;
     height: 56vh;
   }
 
-  .side {
-    grid-template-columns: 1fr;
-  }
   .hud { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; left:10px; right:10px; bottom:10px; }
 
   .planHeader {

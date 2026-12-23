@@ -98,9 +98,6 @@ export default async function MediaIndexPage({
             The first version stores metadata and official source links. Local
             thumbnails should be added only when an asset is cleared.
           </p>
-          <Link prefetch={false} href="/admin/media" style={adminLinkStyle}>
-            Open rights review queue
-          </Link>
         </aside>
       </header>
 
@@ -384,7 +381,7 @@ const heroGridStyle: CSSProperties = {
 
 const heroTitleStyle: CSSProperties = {
   fontFamily: "var(--font-serif)",
-  fontSize: "2.25rem",
+  fontSize: "clamp(1.85rem, 1.35rem + 1.5vw, 2.25rem)",
   letterSpacing: 0,
   lineHeight: 1.1,
   marginTop: 8,
@@ -407,7 +404,7 @@ const statusPanelStyle: CSSProperties = {
 
 const metricGridStyle: CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "repeat(3, 1fr)",
+  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
   gap: 8,
 };
 
@@ -430,15 +427,9 @@ const metricLabelStyle: CSSProperties = {
   marginTop: 2,
 };
 
-const adminLinkStyle: CSSProperties = {
-  color: "var(--link)",
-  fontWeight: 650,
-  fontSize: "0.9rem",
-};
-
 const rightsGridStyle: CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
   gap: 12,
 };
 
@@ -506,7 +497,7 @@ const inputStyle: CSSProperties = {
   minHeight: 38,
   border: "1px solid var(--border)",
   borderRadius: "var(--radius-sm)",
-  background: "var(--background)",
+  background: "var(--bg)",
   color: "var(--text)",
   padding: "8px 10px",
   font: "inherit",
@@ -514,10 +505,10 @@ const inputStyle: CSSProperties = {
 
 const submitStyle: CSSProperties = {
   minHeight: 38,
-  border: "1px solid var(--accent)",
+  border: "1px solid var(--text)",
   borderRadius: "var(--radius-sm)",
-  background: "var(--accent)",
-  color: "#fff",
+  background: "var(--text)",
+  color: "var(--bg)",
   padding: "8px 12px",
   fontWeight: 700,
   cursor: "pointer",
@@ -560,7 +551,7 @@ const assetGridStyle: CSSProperties = {
   padding: 0,
   margin: 0,
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
   gap: 14,
 };
 

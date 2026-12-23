@@ -54,8 +54,11 @@ const ROUTES = [
   },
   { name: "custom-timeline", path: "/timeline?view=custom" },
   { name: "timeline", path: "/timeline", viewports: ["desktop"] },
+  { name: "timeline-list", path: "/timeline?view=list" },
   { name: "entity", path: "/entity/oswald" },
+  { name: "topics", path: "/topics" },
   { name: "topic", path: "/topic/cia" },
+  { name: "media", path: "/media" },
   {
     name: "open-questions",
     path: "/open-questions",
@@ -64,7 +67,6 @@ const ROUTES = [
   {
     name: "open-question",
     path: "/open-questions/cia",
-    viewports: ["desktop"],
   },
   { name: "graph", path: "/graph", viewports: ["desktop"] },
   { name: "dealey-plaza", path: "/dealey-plaza", viewports: ["desktop"] },
@@ -76,14 +78,13 @@ const ROUTES = [
     path: "/about/methodology",
     viewports: ["desktop"],
   },
-  { name: "bibliography", path: "/bibliography", viewports: ["desktop"] },
+  { name: "bibliography", path: "/bibliography" },
   { name: "glossary", path: "/glossary" },
   { name: "releases", path: "/releases", viewports: ["desktop"] },
   { name: "tensions", path: "/tensions", viewports: ["desktop"] },
   {
     name: "established-facts",
     path: "/established-facts",
-    viewports: ["desktop"],
   },
   { name: "research-paths", path: "/research-paths", viewports: ["desktop"] },
   {
@@ -132,6 +133,8 @@ try {
     "home",
     "queried-search",
     "document",
+    "topics",
+    "media",
     "timeline",
     "open-question",
     "corrections",
@@ -139,15 +142,34 @@ try {
     "glossary",
     "trajectory",
   ]);
+  const RESIZE_SWEEP_ROUTES = new Set([
+    "home",
+    "queried-search",
+    "document",
+    "topics",
+    "media",
+    "bibliography",
+    "open-question",
+    "timeline-list",
+    "established-facts",
+    "trajectory",
+  ]);
+  const RESIZE_WIDTHS = [320, 768, 900, 1024, 1120, 1200];
 
+  const contexts = [];
   for (const viewport of VIEWPORTS) {
-    const context = await browser.newContext({
-      viewport: { width: viewport.width, height: viewport.height },
-      ...(viewport.contextOptions ?? {}),
+    contexts.push({
+      viewport,
+      context: await browser.newContext({
+        viewport: { width: viewport.width, height: viewport.height },
+        ...(viewport.contextOptions ?? {}),
+      }),
     });
+  }
 
-    try {
-      for (const route of ROUTES) {
+  try {
+    for (const route of ROUTES) {
+      for (const { viewport, context } of contexts) {
         if (route.viewports && !route.viewports.includes(viewport.name)) {
           continue;
         }
@@ -312,6 +334,11 @@ try {
               await trajectoryCrossfireAssertion(page, viewport),
             );
           }
+          if (viewport.name === "desktop" && RESIZE_SWEEP_ROUTES.has(route.name)) {
+            scenario.assertions.push(
+              await resizeSweepAssertion(page, route.name, RESIZE_WIDTHS, viewport),
+            );
+          }
         } catch (error) {
           scenario.error = messageOf(error);
         }
@@ -339,7 +366,9 @@ try {
         printScenario(scenario);
         await page.close();
       }
-    } finally {
+    }
+  } finally {
+    for (const { context } of contexts) {
       await context.close();
     }
   }
@@ -452,7 +481,7 @@ async function responsiveAssertions(page) {
 
     const viewportWidth = document.documentElement.clientWidth;
     const chromeRects = Array.from(
-      document.querySelectorAll("header a, header button"),
+      document.querySelectorAll("header:not(main header) a, header:not(main header) button"),
     )
       .filter(visible)
       .map(rectOf);
@@ -515,13 +544,150 @@ async function responsiveAssertions(page) {
     },
     {
       name: "masthead-label-and-status-do-not-collide",
-      passed: layout.mastheadRects.length === 2 && !layout.mastheadCollision,
+      passed:
+        layout.mastheadRects.length === 2 &&
+        !layout.mastheadCollision &&
+        layout.mastheadRects.every(
+          (rect) => rect.left >= -1 && rect.right <= layout.viewportWidth + 1,
+        ),
       details: {
+        viewportWidth: layout.viewportWidth,
         rects: layout.mastheadRects,
         collision: layout.mastheadCollision,
       },
     },
   ];
+}
+
+async function resizeSweepAssertion(page, routeName, widths, originalViewport) {
+  const failures = [];
+  const sweepWidths =
+    routeName === "trajectory"
+      ? Array.from(new Set([...widths, 680])).sort((a, b) => a - b)
+      : widths;
+  const openCrossfireBundle =
+    routeName === "trajectory" && mode === "local-mock";
+
+  try {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    if (openCrossfireBundle) {
+      await page
+        .getByRole("button", { name: "Files / Chicago Outfit" })
+        .click({ timeout: 5000 });
+      await page
+        .getByRole("table", {
+          name: "Geometry comparison for active hypothesized positions",
+        })
+        .waitFor({ state: "visible", timeout: 5000 });
+    }
+    for (const width of sweepWidths) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+      );
+
+      const baseChecks = await responsiveAssertions(page);
+      const baseFailed = baseChecks.filter((check) => !check.passed);
+      if (baseFailed.length > 0) {
+        failures.push({ width, phase: "layout", failedChecks: baseFailed });
+      }
+
+      if (openCrossfireBundle && width <= 680) {
+        const tableCheck = await page.evaluate(() => {
+          const table = document.querySelector("table");
+          const th = table?.querySelector("tbody th");
+          const wrapper = table?.parentElement;
+          if (!table || !th || !wrapper) {
+            return { ok: false, reason: "missing-table" };
+          }
+          const thPos = getComputedStyle(th).position;
+          const tabIndex = wrapper.getAttribute("tabindex");
+          return {
+            ok: thPos !== "sticky" && tabIndex === null,
+            thPos,
+            tabIndex,
+          };
+        });
+        if (!tableCheck.ok) {
+          failures.push({
+            width,
+            phase: "crossfire-table",
+            failedChecks: [
+              {
+                name: "crossfire-mobile-card-header-unpinned",
+                passed: false,
+                details: tableCheck,
+              },
+            ],
+          });
+        }
+      }
+
+      if (routeName === "home") {
+        const inlineNav = width >= 900;
+        const trigger = page
+          .locator(
+            inlineNav
+              ? 'header button:has-text("Explore")'
+              : 'header button[aria-label="Open menu"]',
+          )
+          .first();
+        const menuSelector = inlineNav ? "#explore-nav-menu" : "#primary-mobile-nav";
+        const menu = page.locator(menuSelector);
+        await trigger.click({ timeout: 5000 });
+        await menu.waitFor({ state: "visible", timeout: 5000 });
+        await page.evaluate(
+          () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+        );
+
+        const menuChecks = await responsiveAssertions(page);
+        const menuBox = await menu.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          return {
+            left: rect.left,
+            right: rect.right,
+            bottom: rect.bottom,
+            viewportWidth: document.documentElement.clientWidth,
+            viewportHeight: window.innerHeight,
+          };
+        });
+        const menuInBounds =
+          menuBox.left >= -1 &&
+          menuBox.right <= menuBox.viewportWidth + 1 &&
+          menuBox.bottom <= menuBox.viewportHeight + 1;
+        const menuFailed = menuChecks.filter((check) => !check.passed);
+        if (!menuInBounds) {
+          menuFailed.push({
+            name: "open-menu-within-viewport",
+            passed: false,
+            details: menuBox,
+          });
+        }
+        if (menuFailed.length > 0) {
+          failures.push({ width, phase: inlineNav ? "explore-menu" : "mobile-menu", failedChecks: menuFailed });
+        }
+
+        await page.keyboard.press("Escape");
+        await menu.waitFor({ state: "hidden", timeout: 5000 });
+      }
+    }
+    if (openCrossfireBundle) {
+      await page
+        .getByRole("button", { name: "Clear overlay" })
+        .click({ timeout: 5000 });
+    }
+  } finally {
+    await page.setViewportSize({
+      width: originalViewport.width,
+      height: originalViewport.height,
+    });
+  }
+
+  return {
+    name: "multi-width-resize-sweep",
+    passed: failures.length === 0,
+    details: { widths: sweepWidths, failures },
+  };
 }
 
 async function passageAssertion(page) {

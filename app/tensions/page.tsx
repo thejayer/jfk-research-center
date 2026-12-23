@@ -167,7 +167,7 @@ export default async function TensionMapPage() {
             aria-label="Tension groups"
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
               gap: 10,
               marginTop: 26,
             }}

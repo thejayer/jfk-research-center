@@ -38,6 +38,7 @@ export function DecadeSection({
   return (
     <section
       id={`decade-${decade}`}
+      className="timeline-decade-section"
       style={{ marginBottom: collapsed ? 16 : 56 }}
     >
       <h2

@@ -88,7 +88,7 @@ export default function Loading() {
       <style>{`
         @media (min-width: 920px) {
           .search-loading-layout {
-            grid-template-columns: 280px minmax(0, 1fr) !important;
+            grid-template-columns: 286px minmax(0, 1fr) !important;
             align-items: start;
           }
         }

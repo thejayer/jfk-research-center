@@ -183,7 +183,7 @@ export default async function OpenQuestionsTopicPage({
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(4, 1fr)",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 88px), 1fr))",
               gap: 8,
             }}
           >
@@ -235,7 +235,7 @@ export default async function OpenQuestionsTopicPage({
           aria-label="Question tension types"
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
             gap: 10,
             marginTop: 26,
           }}

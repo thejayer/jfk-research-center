@@ -231,20 +231,13 @@ export default async function EstablishedFactsPage() {
 
       <section
         aria-label="Confidence and topic overview"
-        style={{
-          display: "grid",
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
-          gap: 20,
-          marginTop: 26,
-          marginBottom: 44,
-        }}
+        className="facts-overview-grid"
       >
         <nav
           aria-label="Confidence tiers"
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
             gap: 10,
           }}
         >
@@ -327,13 +320,7 @@ export default async function EstablishedFactsPage() {
 
         <aside
           aria-label="Topics represented"
-          style={{
-            borderLeft: "1px solid var(--border)",
-            paddingLeft: 18,
-            display: "grid",
-            gap: 12,
-            alignContent: "start",
-          }}
+          className="facts-topics-aside"
         >
           <div className="eyebrow">Topics represented</div>
           {data.countsByTopic.map((topic) => (
@@ -343,7 +330,7 @@ export default async function EstablishedFactsPage() {
               href={`/topic/${encodeURIComponent(topic.topicId)}`}
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr auto",
+                gridTemplateColumns: "minmax(0, 1fr) auto",
                 gap: 10,
                 alignItems: "center",
                 color: "var(--text)",

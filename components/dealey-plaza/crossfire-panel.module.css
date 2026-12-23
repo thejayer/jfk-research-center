@@ -403,3 +403,14 @@
   font-size: 0.74rem;
   line-height: 1.45;
 }
+
+@media (max-width: 680px) {
+  .tableWrapper {
+    max-block-size: none;
+    overflow: visible;
+  }
+
+  .comparisonTable tbody th {
+    position: static;
+  }
+}
