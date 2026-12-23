@@ -30,6 +30,7 @@ describe("hypothesized Dealey Plaza shooter positions", () => {
       expect(pos.claimStatus.trim().length).toBeGreaterThan(0);
       expect(pos.attribution.trim().length).toBeGreaterThan(0);
       expect(pos.summary.trim().length).toBeGreaterThan(0);
+      expect(pos.colorCss).toMatch(/^var\(--ray-[a-z-]+,\s*#[0-9a-f]{6}\)$/i);
     }
   });
 
@@ -81,8 +82,9 @@ describe("hypothesized Dealey Plaza shooter positions", () => {
     expect(recordsRoof.plazaOrigin.x).toBeGreaterThan(30);
     expect(recordsRoof.plazaOrigin.y).toBeGreaterThan(90);
 
-    // Elm Street north storm drain sits at curb level near the Triple Underpass.
+    // Elm Street north storm drain sits above road ribbon (-22.126 ft) at curb level near the Triple Underpass.
     expect(stormDrain.plazaOrigin.x).toBeLessThan(-350);
+    expect(stormDrain.plazaOrigin.y).toBeGreaterThan(-22.126);
     expect(stormDrain.plazaOrigin.y).toBeLessThan(-15);
 
     // TSBD SW 6th-floor window sits on the same south facade & elevation as SE bay.

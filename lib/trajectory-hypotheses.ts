@@ -32,6 +32,7 @@ export type ComparisonRay = {
   shortLabel: string;
   name: string;
   colorHex: string;
+  colorCss: string;
   colorInt: number;
   shape: ShooterMarkerShape;
   origin: TrajectoryPoint;
@@ -57,6 +58,7 @@ export type HypothesizedPosition = {
   uncertaintyDegrees: number;
   viewId: PlazaView;
   colorHex: string;
+  colorCss: string;
   colorInt: number;
   shape: ShooterMarkerShape;
 };
@@ -115,6 +117,7 @@ export const HYPOTHESIZED_POSITIONS: readonly HypothesizedPosition[] = [
     uncertaintyDegrees: 2.1,
     viewId: "window",
     colorHex: "#b3422f",
+    colorCss: "var(--ray-tsbd-se, #b3422f)",
     colorInt: 0xb3422f,
     shape: "circle",
   }),
@@ -134,6 +137,7 @@ export const HYPOTHESIZED_POSITIONS: readonly HypothesizedPosition[] = [
     uncertaintyDegrees: 3.5,
     viewId: "filesKnoll",
     colorHex: "#1d6b52",
+    colorCss: "var(--ray-files-knoll, #1d6b52)",
     colorInt: 0x1d6b52,
     shape: "diamond",
   }),
@@ -145,7 +149,7 @@ export const HYPOTHESIZED_POSITIONS: readonly HypothesizedPosition[] = [
     summary:
       "Second-floor west bay of the Dal-Tex Building facing Houston Street across from the TSBD. Provides a markedly flatter downward angle along Elm Street than the TSBD sixth floor. Included strictly as a geometric comparison; no physical evidence places a shooter there.",
     attribution:
-      "James Files interviews & FBI Dallas 89-DL-60165 (placing Charles Nicoletti on 2nd floor); Josiah Thompson, Six Seconds in Dallas (1967); Jim Marrs, Crossfire (1989)",
+      "James Files interviews (1994; transcript in FBI Dallas file 89-DL-60165, Vol. 4 — FBI deemed Files's allegations uncorroborated and not credible); Josiah Thompson, Six Seconds in Dallas (1967); Jim Marrs, Crossfire (1989)",
     weaponLabel: "Centerfire rifle ref.",
     muzzleVelocityFps: 2600,
     plazaOrigin: { x: 38, y: 20.75, z: -279.5 },
@@ -153,6 +157,7 @@ export const HYPOTHESIZED_POSITIONS: readonly HypothesizedPosition[] = [
     uncertaintyDegrees: 3.0,
     viewId: "daltex2nd",
     colorHex: "#8b5a14",
+    colorCss: "var(--ray-daltex, #8b5a14)",
     colorInt: 0x8b5a14,
     shape: "square",
   }),
@@ -160,9 +165,9 @@ export const HYPOTHESIZED_POSITIONS: readonly HypothesizedPosition[] = [
     id: "fiester-south-knoll",
     shortLabel: "South Knoll",
     name: "South Knoll / Parking Lot (Fiester / Plumlee)",
-    claimStatus: "Forensic reconstruction claim / visual estimate",
+    claimStatus: "Disputed forensic claim / visual estimate",
     summary:
-      "South knoll embankment overlooking the south parking lot and south end of the Triple Underpass. Sherry Fiester's blood-spatter and head-orientation reconstruction projected the Z313 head-shot cone toward this south-side sector rather than the north grassy knoll; Tosh Plumlee's 1992 account likewise describes a sound from the south side.",
+      "South knoll embankment overlooking the south parking lot and south end of the Triple Underpass. Sherry Fiester's blood-spatter and head-orientation reconstruction projected the Z313 head-shot cone toward this south-side sector rather than the north grassy knoll; Tosh Plumlee's 1992 account likewise describes a sound from the south side. Neither the Warren Commission nor the HSCA adopted a south-knoll shot; included strictly for geometric comparison.",
     attribution:
       "Sherry Fiester, Enemy of the Truth (2012); Tosh Plumlee 1992 Dealey Plaza account",
     weaponLabel: "Centerfire rifle ref.",
@@ -172,6 +177,7 @@ export const HYPOTHESIZED_POSITIONS: readonly HypothesizedPosition[] = [
     uncertaintyDegrees: 4.0,
     viewId: "southKnoll",
     colorHex: "#6b3fa0",
+    colorCss: "var(--ray-south-knoll, #6b3fa0)",
     colorInt: 0x6b3fa0,
     shape: "triangle",
   }),
@@ -191,6 +197,7 @@ export const HYPOTHESIZED_POSITIONS: readonly HypothesizedPosition[] = [
     uncertaintyDegrees: 3.5,
     viewId: "recordsRoof",
     colorHex: "#1f5f8b",
+    colorCss: "var(--ray-records-roof, #1f5f8b)",
     colorInt: 0x1f5f8b,
     shape: "hexagon",
   }),
@@ -205,11 +212,12 @@ export const HYPOTHESIZED_POSITIONS: readonly HypothesizedPosition[] = [
       "Secondary conspiracy literature (variously attributing a curb-level frontal shot; disputed by other researchers)",
     weaponLabel: "Curb-level frontal ref.",
     muzzleVelocityFps: 2165,
-    plazaOrigin: { x: -395, y: -22.8, z: -78 },
+    plazaOrigin: { x: -395, y: -22.0, z: -78 },
     defaultFrame: 313,
     uncertaintyDegrees: 4.5,
     viewId: "stormDrain",
     colorHex: "#9c2f6b",
+    colorCss: "var(--ray-storm-drain, #9c2f6b)",
     colorInt: 0x9c2f6b,
     shape: "cross",
   }),
@@ -229,6 +237,7 @@ export const HYPOTHESIZED_POSITIONS: readonly HypothesizedPosition[] = [
     uncertaintyDegrees: 2.5,
     viewId: "depository",
     colorHex: "#3f6d3a",
+    colorCss: "var(--ray-tsbd-sw, #3f6d3a)",
     colorInt: 0x3f6d3a,
     shape: "ring",
   }),
@@ -318,6 +327,7 @@ export function buildSolvedComparisonRays(
       shortLabel: pos.shortLabel,
       name: pos.name,
       colorHex: pos.colorHex,
+      colorCss: pos.colorCss,
       colorInt: pos.colorInt,
       shape: pos.shape,
       origin: pos.origin,

@@ -12,14 +12,21 @@ import {
   type ComparisonRay,
   type HypothesisSelection,
   type ShooterMarkerShape,
+  type SolvedComparisonRay,
 } from "@/lib/trajectory-hypotheses";
 import styles from "./crossfire-panel.module.css";
+
+const EMPTY_SOLVED_RAYS: SolvedComparisonRay[] = [];
 
 export type CrossfirePanelProps = {
   activeFrame: number;
   onComparisonRaysChange: (rays: ComparisonRay[]) => void;
   onSelectView: (view: PlazaView) => void;
   onLoadPrimaryRay: (payload: {
+    id: string;
+    name: string;
+    summary: string;
+    attribution: string;
     origin: TrajectoryPoint;
     target: TrajectoryPoint;
     uncertaintyDegrees: number;
@@ -55,9 +62,15 @@ export default function CrossfirePanel({
     [selectedIds, frameOverrides],
   );
 
+  const hasFollow = selections.some((sel) => sel.frame === "follow");
+  const effectiveScrubberFrame = hasFollow ? activeFrame : 0;
+
   const solvedRays = useMemo(
-    () => buildSolvedComparisonRays(selections, activeFrame, showCones),
-    [selections, activeFrame, showCones],
+    () =>
+      selections.length === 0
+        ? EMPTY_SOLVED_RAYS
+        : buildSolvedComparisonRays(selections, effectiveScrubberFrame, showCones),
+    [selections, effectiveScrubberFrame, showCones],
   );
 
   useEffect(() => {
@@ -200,6 +213,7 @@ export default function CrossfirePanel({
               key={pos.id}
               className={styles.positionCard}
               data-active={active}
+              aria-labelledby={`hypothesis-name-${pos.id}`}
             >
               <div className={styles.cardHeader}>
                 <label className={styles.cardCheckLabel}>
@@ -213,10 +227,10 @@ export default function CrossfirePanel({
                   />
                   <ShooterShapeIcon
                     shape={pos.shape}
-                    colorHex={pos.colorHex}
+                    colorCss={pos.colorCss}
                     className={styles.markerSvg}
                   />
-                  <span>{pos.name}</span>
+                  <span id={`hypothesis-name-${pos.id}`}>{pos.name}</span>
                 </label>
               </div>
 
@@ -254,6 +268,7 @@ export default function CrossfirePanel({
                   <button
                     type="button"
                     className={styles.actionButton}
+                    aria-label={`Camera POV for ${pos.name}`}
                     onClick={() => onSelectView(pos.viewId)}
                   >
                     Camera POV
@@ -261,9 +276,14 @@ export default function CrossfirePanel({
                   <button
                     type="button"
                     className={styles.actionButton}
+                    aria-label={`Load in primary ray: ${pos.name}`}
                     onClick={() => {
                       const resolved = resolveFrameTarget(targetFrame);
                       onLoadPrimaryRay({
+                        id: pos.id,
+                        name: pos.name,
+                        summary: pos.summary,
+                        attribution: pos.attribution,
                         origin: pos.origin,
                         target: resolved.target,
                         uncertaintyDegrees: pos.uncertaintyDegrees,
@@ -330,7 +350,7 @@ export default function CrossfirePanel({
                       <span className={styles.rowHeaderInner}>
                         <ShooterShapeIcon
                           shape={ray.shape}
-                          colorHex={ray.colorHex}
+                          colorCss={ray.colorCss}
                           className={styles.markerSvg}
                         />
                         <span>{ray.shortLabel}</span>
@@ -374,11 +394,11 @@ export default function CrossfirePanel({
 
 function ShooterShapeIcon({
   shape,
-  colorHex,
+  colorCss,
   className,
 }: {
   shape: ShooterMarkerShape;
-  colorHex: string;
+  colorCss: string;
   className?: string;
 }) {
   return (
@@ -389,24 +409,24 @@ function ShooterShapeIcon({
       focusable="false"
     >
       {shape === "circle" ? (
-        <circle cx="8" cy="8" r="5.5" fill={colorHex} stroke="var(--surface)" strokeWidth="1.5" />
+        <circle cx="8" cy="8" r="5.5" fill={colorCss} stroke="var(--surface)" strokeWidth="1.5" />
       ) : shape === "diamond" ? (
-        <polygon points="8,1.5 14.5,8 8,14.5 1.5,8" fill={colorHex} stroke="var(--surface)" strokeWidth="1.3" />
+        <polygon points="8,1.5 14.5,8 8,14.5 1.5,8" fill={colorCss} stroke="var(--surface)" strokeWidth="1.3" />
       ) : shape === "square" ? (
-        <rect x="2.5" y="2.5" width="11" height="11" fill={colorHex} stroke="var(--surface)" strokeWidth="1.4" />
+        <rect x="2.5" y="2.5" width="11" height="11" fill={colorCss} stroke="var(--surface)" strokeWidth="1.4" />
       ) : shape === "triangle" ? (
-        <polygon points="8,1.8 14.5,13.8 1.5,13.8" fill={colorHex} stroke="var(--surface)" strokeWidth="1.3" />
+        <polygon points="8,1.8 14.5,13.8 1.5,13.8" fill={colorCss} stroke="var(--surface)" strokeWidth="1.3" />
       ) : shape === "hexagon" ? (
-        <polygon points="8,1.5 13.8,4.8 13.8,11.2 8,14.5 2.2,11.2 2.2,4.8" fill={colorHex} stroke="var(--surface)" strokeWidth="1.2" />
+        <polygon points="8,1.5 13.8,4.8 13.8,11.2 8,14.5 2.2,11.2 2.2,4.8" fill={colorCss} stroke="var(--surface)" strokeWidth="1.2" />
       ) : shape === "cross" ? (
         <path
           d="M6.2,1.8 H9.8 V6.2 H14.2 V9.8 H9.8 V14.2 H6.2 V9.8 H1.8 V6.2 H6.2 Z"
-          fill={colorHex}
+          fill={colorCss}
           stroke="var(--surface)"
           strokeWidth="1.1"
         />
       ) : (
-        <circle cx="8" cy="8" r="5" fill="var(--surface)" stroke={colorHex} strokeWidth="3" />
+        <circle cx="8" cy="8" r="5" fill="var(--surface)" stroke={colorCss} strokeWidth="3" />
       )}
     </svg>
   );

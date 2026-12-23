@@ -48,6 +48,8 @@ export type PlazaSceneProps = {
   cameraActionsRef: MutableRefObject<PlazaCameraActions | null>;
 };
 
+const DEFAULT_MAX_POLAR_ANGLE = Math.PI * 0.49;
+
 export default function PlazaScene({
   view,
   lowPower,
@@ -76,8 +78,8 @@ export default function PlazaScene({
    * lights, landmarks, ray, and cone; controls render on demand while
    * resize keeps the canvas fit to its panel. Cleanup removes the renderer DOM
    * node and disposes geometries/materials found by scene.traverse. The camera
-   * uses the selected historical vicinity. The cone is built pointing +Y, so orientation is
-   * later set from +Y into the current ray direction.
+   * uses the selected historical vicinity. ConeGeometry has its apex at +Y and
+   * open base at -Y, so orientation aligns -Y along the origin-to-target vector.
    */
   useEffect(() => {
     const mount = mountRef.current;
@@ -128,7 +130,7 @@ export default function PlazaScene({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.minDistance = 5;
     controls.maxDistance = 1300;
-    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.maxPolarAngle = DEFAULT_MAX_POLAR_ANGLE;
     controls.enableDamping = false;
     // Static landmark bounds are computed only for an explicitly requested critic.
     const critic: CriticState | null =
@@ -190,6 +192,16 @@ export default function PlazaScene({
       if (critic) critic.view = v;
       camera.position.set(preset.eye[0], preset.eye[1], preset.eye[2]);
       controls.target.set(preset.at[0], preset.at[1], preset.at[2]);
+      const offset = new THREE.Vector3().subVectors(camera.position, controls.target);
+      const radius = offset.length();
+      const presetPolar =
+        radius > 1e-6
+          ? Math.acos(THREE.MathUtils.clamp(offset.y / radius, -1, 1))
+          : DEFAULT_MAX_POLAR_ANGLE;
+      controls.maxPolarAngle = Math.min(
+        Math.PI * 0.95,
+        Math.max(DEFAULT_MAX_POLAR_ANGLE, presetPolar + 0.01),
+      );
       controls.update();
       render();
     };
@@ -298,31 +310,15 @@ export default function PlazaScene({
     objects.ray.geometry.dispose();
     objects.ray.geometry = new THREE.BufferGeometry().setFromPoints([o, t]);
 
-    const midpoint = o.clone().lerp(t, 0.5);
-    const direction = t.clone().sub(o);
-    const lineDistance = direction.length();
-    const coneRadius = Math.max(
-      0.6,
-      Math.tan((uncertaintyDegrees * Math.PI) / 180) * lineDistance,
-    );
-    objects.cone.position.copy(midpoint);
-    objects.cone.scale.set(
-      coneRadius / 4.8,
-      Math.max(lineDistance / 34, 0.01),
-      coneRadius / 4.8,
-    );
-    // Y-up convention: ConeGeometry points along +Y before this rotation.
-    objects.cone.quaternion.setFromUnitVectors(
-      new THREE.Vector3(0, 1, 0),
-      direction.normalize(),
-    );
+    const lineDistance = orientCone(objects.cone, o, t, uncertaintyDegrees);
     for (const object of [
       objects.origin,
       objects.target,
       objects.ray,
-      objects.cone,
-    ])
+    ]) {
       object.visible = showRay;
+    }
+    objects.cone.visible = showRay && lineDistance > 1e-4;
     cameraActionsRef.current?.render();
   }, [
     cameraActionsRef,
@@ -357,13 +353,7 @@ export default function PlazaScene({
       comparisonGroup.add(originMarker, targetMarker, line);
 
       if (ray.showCone) {
-        const direction = t.clone().sub(o);
-        const lineDistance = direction.length();
-        if (lineDistance > 1e-4) {
-          const coneRadius = Math.max(
-            0.6,
-            Math.tan((ray.uncertaintyDegrees * Math.PI) / 180) * lineDistance,
-          );
+        if (o.distanceTo(t) > 1e-4) {
           const cone = new THREE.Mesh(
             new THREE.ConeGeometry(4.8, 34, 32, 1, true),
             new THREE.MeshBasicMaterial({
@@ -374,16 +364,7 @@ export default function PlazaScene({
               depthWrite: false,
             }),
           );
-          cone.position.copy(o.clone().lerp(t, 0.5));
-          cone.scale.set(
-            coneRadius / 4.8,
-            Math.max(lineDistance / 34, 0.01),
-            coneRadius / 4.8,
-          );
-          cone.quaternion.setFromUnitVectors(
-            new THREE.Vector3(0, 1, 0),
-            direction.normalize(),
-          );
+          orientCone(cone, o, t, ray.uncertaintyDegrees);
           comparisonGroup.add(cone);
         }
       }
@@ -393,6 +374,37 @@ export default function PlazaScene({
   }, [cameraActionsRef, comparisonRays, lowPower]);
 
   return <div ref={mountRef} className={styles.sceneMount} />;
+}
+
+const CONE_BASE_DIRECTION = new THREE.Vector3(0, -1, 0);
+
+function orientCone(
+  cone: THREE.Mesh,
+  origin: THREE.Vector3,
+  target: THREE.Vector3,
+  uncertaintyDegrees: number,
+): number {
+  const direction = target.clone().sub(origin);
+  const lineDistance = direction.length();
+  if (lineDistance <= 1e-4) return 0;
+
+  const coneRadius = Math.max(
+    0.6,
+    Math.tan((uncertaintyDegrees * Math.PI) / 180) * lineDistance,
+  );
+  cone.position.copy(origin.clone().lerp(target, 0.5));
+  cone.scale.set(
+    coneRadius / 4.8,
+    Math.max(lineDistance / 34, 0.01),
+    coneRadius / 4.8,
+  );
+  // ConeGeometry places its apex at +Y and open base at -Y, so aligning -Y
+  // with origin -> target puts the apex at the shooter and widens toward target.
+  cone.quaternion.setFromUnitVectors(
+    CONE_BASE_DIRECTION,
+    direction.normalize(),
+  );
+  return lineDistance;
 }
 
 function markerMesh(color: number, radius: number): THREE.Mesh {

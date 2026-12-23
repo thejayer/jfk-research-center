@@ -62,16 +62,23 @@
 }
 
 .bundleButton[aria-pressed="true"] {
-  border-color: var(--accent-strong);
+  border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 16%, var(--surface));
   font-weight: 600;
 }
 
-.utilityButton:hover,
-.bundleButton:hover,
-.actionButton:hover,
-.frameSelect:hover {
+.utilityButton:hover:not(:disabled),
+.bundleButton:hover:not(:disabled),
+.actionButton:hover:not(:disabled),
+.frameSelect:hover:not(:disabled) {
   border-color: var(--accent);
+}
+
+.utilityButton:disabled,
+.bundleButton:disabled,
+.actionButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .bundleButton:focus-visible,
@@ -80,7 +87,7 @@
 .frameSelect:focus-visible,
 .checkboxInput:focus-visible,
 .tableWrapper:focus-visible {
-  outline: 2px solid var(--accent-strong);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -112,7 +119,7 @@
 
 .positionList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 10px;
   margin-bottom: 18px;
 }
@@ -127,7 +134,7 @@
 }
 
 .positionCard[data-active="true"] {
-  border-color: var(--accent-strong);
+  border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 6%, var(--surface));
 }
 
