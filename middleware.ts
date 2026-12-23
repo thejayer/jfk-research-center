@@ -230,7 +230,6 @@ async function loginEnabledPublicResponse(
   if (
     kind === "document-html" ||
     kind === "document-api" ||
-    kind === "document-emails" ||
     kind === "api-gated" ||
     kind === "html-gated"
   ) {

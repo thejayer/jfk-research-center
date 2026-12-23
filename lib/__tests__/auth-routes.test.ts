@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { NO_STORE_CACHE_CONTROL } from "../html-cache-control";
+import {
+  LOGIN_PRIVATE_CACHE_CONTROL,
+  LOGIN_VARY_COOKIE,
+} from "../login-gate";
 import { USER_SESSION_COOKIE_NAME, USER_SESSION_MAX_AGE_SEC } from "../user-session";
 
 const auth = vi.hoisted(() => ({
@@ -290,6 +294,7 @@ describe("auth routes with the login gate on", () => {
       jsonRequest("https://jfk.local/api/auth/me", { method: "GET" }),
     );
     expect(missing.status).toBe(401);
+    expect(missing.headers.get("cache-control")).toBe(NO_STORE_CACHE_CONTROL);
 
     const bad = await getMe(
       jsonRequest("https://jfk.local/api/auth/me", {
@@ -298,6 +303,7 @@ describe("auth routes with the login gate on", () => {
       }),
     );
     expect(bad.status).toBe(401);
+    expect(bad.headers.get("cache-control")).toBe(NO_STORE_CACHE_CONTROL);
   });
 
   it("returns the signed-in profile from /me", async () => {
@@ -313,6 +319,8 @@ describe("auth routes with the login gate on", () => {
       }),
     );
     expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe(LOGIN_PRIVATE_CACHE_CONTROL);
+    expect(res.headers.get("vary")).toBe(LOGIN_VARY_COOKIE);
     await expect(res.json()).resolves.toEqual({
       uid: "user-1",
       email: "a@example.com",

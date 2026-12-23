@@ -155,8 +155,7 @@ export type LoginGateKind =
   | "html-gated"
   | "api-gated"
   | "document-html"
-  | "document-api"
-  | "document-emails";
+  | "document-api";
 
 function pathMatchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
@@ -207,11 +206,6 @@ export function isKeyedPublicApiPath(pathname: string): boolean {
   return pathMatchesPrefix(normalized, "/api/v1");
 }
 
-export function isDocumentEmailsApiPath(pathname: string): boolean {
-  const normalized = stripTrailingSlash(pathname);
-  return /^\/api\/document\/[^/]+\/emails(?:\/|$)/.test(normalized);
-}
-
 export function classifyLoginGatePath(pathname: string): LoginGateKind {
   const normalized = stripTrailingSlash(pathname);
   if (
@@ -222,7 +216,6 @@ export function classifyLoginGatePath(pathname: string): LoginGateKind {
   }
   if (isAuthExemptPath(normalized)) return "auth";
   if (isKeyedPublicApiPath(normalized)) return "v1";
-  if (isDocumentEmailsApiPath(normalized)) return "document-emails";
   if (pathMatchesPrefix(normalized, "/api/document")) return "document-api";
   if (pathMatchesPrefix(normalized, "/document")) return "document-html";
   if (
@@ -244,9 +237,9 @@ export function classifyLoginGatePath(pathname: string): LoginGateKind {
 
 /**
  * Middleware only verifies the session cookie where it must 302/401
- * itself (search/compare/graph). Document HTML/JSON and emails skip
- * that round trip; those handlers call `readUserSession` (React
- * `cache()`) and fail closed.
+ * itself (search/compare/graph). Document HTML/JSON skip that round
+ * trip; those handlers call `readUserSession` (React `cache()`) and
+ * fail closed.
  */
 export function loginPathNeedsUserSession(kind: LoginGateKind): boolean {
   return kind === "html-gated" || kind === "api-gated";

@@ -9,7 +9,6 @@ import {
   isAuthExemptPath,
   isAuthUiPassthroughMethod,
   isAuthUiPath,
-  isDocumentEmailsApiPath,
   isKeyedPublicApiPath,
   LOGIN_PRIVATE_CACHE_CONTROL,
   LOGIN_UNAUTHORIZED_BODY,
@@ -138,11 +137,11 @@ describe("login gate path classification", () => {
     expect(classifyLoginGatePath("/api/document/wc-report-1964")).toBe(
       "document-api",
     );
-    expect(classifyLoginGatePath("/api/document/wc-report-1964/emails")).toBe(
-      "document-emails",
+    expect(classifyLoginGatePath("/api/document/wc-report-1964/ocr")).toBe(
+      "document-api",
     );
-    expect(isDocumentEmailsApiPath("/api/document/wc-report-1964/emails/")).toBe(
-      true,
+    expect(classifyLoginGatePath("/api/document/wc-report-1964/ocr/")).toBe(
+      "document-api",
     );
     expect(classifyLoginGatePath("/admin")).toBe("admin");
     expect(classifyLoginGatePath("/api/admin/login")).toBe("admin");
@@ -159,7 +158,6 @@ describe("login gate path classification", () => {
     expect(loginPathNeedsUserSession("api-gated")).toBe(true);
     expect(loginPathNeedsUserSession("document-html")).toBe(false);
     expect(loginPathNeedsUserSession("document-api")).toBe(false);
-    expect(loginPathNeedsUserSession("document-emails")).toBe(false);
     expect(loginPathNeedsUserSession("public")).toBe(false);
     expect(loginPathNeedsUserSession("v1")).toBe(false);
     expect(loginPathNeedsUserSession("auth")).toBe(false);

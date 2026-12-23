@@ -272,6 +272,21 @@ describe("login gate against next start (production build)", { timeout: 45_000 }
     expect(ocr.status).toBe(401);
   });
 
+  it("returns private, no-store and Vary: Cookie from signed-in GET /api/auth/me", async () => {
+    const missing = await request("/api/auth/me");
+    expect(missing.status).toBe(401);
+    expect(missing.headers.get("cache-control")).toBe("no-store");
+
+    const res = await request("/api/auth/me", { cookie: sessionCookieHeader() });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(res.headers.get("vary")).toMatch(/Cookie/i);
+    await expect(res.json()).resolves.toMatchObject({
+      uid: expect.any(String),
+      emailVerified: true,
+    });
+  });
+
   it("returns full mentions, OCR reader, and OCR API for a mocked valid session", async () => {
     const cookie = sessionCookieHeader();
     const json = await request(`/api/document/${DOC_ID}`, { cookie });
