@@ -1,0 +1,405 @@
+.panel {
+  border: 1px solid var(--border);
+  border-top: 0;
+  background: var(--surface);
+  padding: 18px 16px;
+}
+
+.header {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.disclaimer {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  max-width: 78ch;
+}
+
+.bundleSection {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.bundleLabel {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bundleBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.bundleButton,
+.utilityButton,
+.actionButton,
+.frameSelect {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 8px 11px;
+  min-block-size: 38px;
+  cursor: pointer;
+}
+
+.bundleButton[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  font-weight: 600;
+}
+
+.utilityButton:hover:not(:disabled),
+.bundleButton:hover:not(:disabled),
+.actionButton:hover:not(:disabled),
+.frameSelect:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.utilityButton:disabled,
+.bundleButton:disabled,
+.actionButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.bundleButton:focus-visible,
+.utilityButton:focus-visible,
+.actionButton:focus-visible,
+.frameSelect:focus-visible,
+.checkboxInput:focus-visible,
+.tableWrapper:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.toolbarOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.checkboxLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  cursor: pointer;
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.checkboxInput {
+  accent-color: var(--accent);
+  inline-size: 1.15em;
+  aspect-ratio: 1;
+  margin: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.positionList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.positionCard {
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 45%, var(--surface));
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.positionCard[data-active="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+
+.cardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cardCheckLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  cursor: pointer;
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.markerSvg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.statusBadge {
+  display: inline-block;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  padding: 3px 6px;
+}
+
+.cardControls {
+  display: grid;
+  gap: 6px;
+}
+
+.frameField {
+  display: grid;
+  gap: 3px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.frameSelect {
+  width: 100%;
+  min-width: 0;
+  color: var(--text);
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.actionButton {
+  font-size: 0.76rem;
+  padding: 6px 9px;
+  min-block-size: 36px;
+}
+
+.details {
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.details summary {
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.detailsBody {
+  margin-top: 6px;
+  display: grid;
+  gap: 4px;
+}
+
+.detailsBody p {
+  margin: 0;
+}
+
+.coordMono {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text);
+}
+
+.tableWrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(460px, 75vh);
+  container-type: inline-size;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.comparisonTable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.8rem;
+  color: var(--text);
+  --col-target: "Target";
+  --col-line: "Line dist.";
+  --col-horiz: "Horizontal";
+  --col-angle: "Elev. angle";
+  --col-azimuth: "Azimuth";
+  --col-flight: "Flight time";
+  --col-cone: "Cone radius";
+}
+
+.tableCaption {
+  text-align: left;
+  padding: 10px 12px;
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  color: var(--text);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.comparisonTable thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--surface);
+}
+
+.comparisonTable th,
+.comparisonTable td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.comparisonTable thead th {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  font-weight: 600;
+  background: var(--surface);
+}
+
+.comparisonTable tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.rowHeaderInner {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.monoCell {
+  font-family: var(--font-mono);
+  font-size: 0.77rem;
+}
+
+@container (width < 620px) {
+  .comparisonTable,
+  .comparisonTable thead,
+  .comparisonTable tbody,
+  .comparisonTable tr,
+  .comparisonTable th,
+  .comparisonTable td {
+    display: block;
+    white-space: normal;
+  }
+
+  .comparisonTable thead {
+    display: none;
+  }
+
+  .comparisonTable tr {
+    border: 1px solid var(--border);
+    margin: 10px;
+    background: var(--surface);
+  }
+
+  .comparisonTable tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 60%, var(--surface));
+  }
+
+  .comparisonTable td {
+    padding: 7px 10px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .comparisonTable td:nth-child(2)::before {
+    content: var(--col-target) ": ";
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.74rem;
+  }
+
+  .comparisonTable td:nth-child(3)::before {
+    content: var(--col-line) ": ";
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.74rem;
+  }
+
+  .comparisonTable td:nth-child(4)::before {
+    content: var(--col-horiz) ": ";
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.74rem;
+  }
+
+  .comparisonTable td:nth-child(5)::before {
+    content: var(--col-angle) ": ";
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.74rem;
+  }
+
+  .comparisonTable td:nth-child(6)::before {
+    content: var(--col-azimuth) ": ";
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.74rem;
+  }
+
+  .comparisonTable td:nth-child(7)::before {
+    content: var(--col-flight) ": ";
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.74rem;
+  }
+
+  .comparisonTable td:nth-child(8)::before {
+    content: var(--col-cone) ": ";
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.74rem;
+  }
+}
+
+.tableNote {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}

@@ -68,6 +68,7 @@ const ROUTES = [
   },
   { name: "graph", path: "/graph", viewports: ["desktop"] },
   { name: "dealey-plaza", path: "/dealey-plaza", viewports: ["desktop"] },
+  { name: "trajectory", path: "/dealey-plaza/trajectory" },
   { name: "evidence", path: "/evidence", viewports: ["desktop"] },
   { name: "corrections", path: "/corrections", viewports: ["desktop"] },
   {
@@ -136,6 +137,7 @@ try {
     "corrections",
     "entity",
     "glossary",
+    "trajectory",
   ]);
 
   for (const viewport of VIEWPORTS) {
@@ -182,6 +184,14 @@ try {
             throw new Error(
               `Route returned status=${status}, h1="${headingText.slice(0, 80)}"`,
             );
+          }
+
+          if (route.name === "trajectory") {
+            await page
+              .getByRole("heading", {
+                name: "Hypothesized shooter positions & crossfire",
+              })
+              .waitFor({ state: "visible", timeout: 15_000 });
           }
 
           const axeResults = await new AxeBuilder({ page })
@@ -296,6 +306,11 @@ try {
           }
           if (mode === "local-mock" && route.name === "topic" && viewport.name === "desktop") {
             scenario.assertions.push(await topicTabsAssertion(page));
+          }
+          if (mode === "local-mock" && route.name === "trajectory") {
+            scenario.assertions.push(
+              await trajectoryCrossfireAssertion(page, viewport),
+            );
           }
         } catch (error) {
           scenario.error = messageOf(error);
@@ -919,6 +934,232 @@ async function topicTabsAssertion(page) {
       panelVisible,
       allAriaControlsValidBefore,
       allAriaControlsValidAfter,
+    },
+  };
+}
+
+async function trajectoryCrossfireAssertion(page, viewport) {
+  const options = { timeout: 10000 };
+  const heading = page.getByRole("heading", {
+    name: "Hypothesized shooter positions & crossfire",
+  });
+  await heading.waitFor({ state: "visible", ...options });
+
+  const filesBundle = page.getByRole("button", {
+    name: "Files / Chicago Outfit",
+  });
+  await filesBundle.click(options);
+  const bundlePressed =
+    (await filesBundle.getAttribute("aria-pressed")) === "true";
+
+  const table = page.getByRole("table", {
+    name: "Geometry comparison for active hypothesized positions",
+  });
+  await table.waitFor({ state: "visible", ...options });
+
+  const checkPlanLabelsInBounds = async () =>
+    page.evaluate(() => {
+      const svg = document.querySelector(
+        'section[aria-label="Linked 2D trajectory plan view"] svg',
+      );
+      if (!svg) return { ok: false, reason: "missing-svg", clipped: [] };
+      const sb = svg.getBoundingClientRect();
+      const clipped = [];
+      for (const el of svg.querySelectorAll("g > text")) {
+        const text = (el.textContent || "").trim();
+        if (!text || /^Z\d+$/.test(text)) continue;
+        const tb = el.getBoundingClientRect();
+        if (
+          tb.left < sb.left - 1.5 ||
+          tb.right > sb.right + 1.5 ||
+          tb.top < sb.top - 1.5 ||
+          tb.bottom > sb.bottom + 1.5
+        ) {
+          clipped.push({
+            text,
+            left: Math.round(tb.left - sb.left),
+            right: Math.round(tb.right - sb.left),
+            svgWidth: Math.round(sb.width),
+          });
+        }
+      }
+      return { ok: clipped.length === 0, clipped };
+    });
+
+  const bundleLabelsInBounds = await checkPlanLabelsInBounds();
+
+  const twoRows = (await table.locator("tbody tr").count()) === 2;
+  const bundleLabels = await table.locator("tbody th").allTextContents();
+  const hasFilesAndDalTex =
+    bundleLabels.some((t) => t.includes("Knoll Fence (Files)")) &&
+    bundleLabels.some((t) => t.includes("Dal-Tex 2F"));
+
+  await page
+    .getByRole("checkbox", {
+      name: /South Knoll \/ Parking Lot \(Fiester \/ Plumlee\)/,
+    })
+    .check(options);
+  const threeRows = (await table.locator("tbody tr").count()) === 3;
+  const threeLabelsInBounds = await checkPlanLabelsInBounds();
+
+  // Light axe scan while bundle + 3-row table are open.
+  const openLightAxe = await new AxeBuilder({ page })
+    .withTags([
+      "wcag2a",
+      "wcag2aa",
+      "wcag21aa",
+      "wcag22aa",
+      "best-practice",
+    ])
+    .analyze();
+  const openLightViolations = openLightAxe.violations.filter(
+    (v) =>
+      v.impact === "serious" ||
+      v.impact === "critical" ||
+      BLOCKING_MODERATE_RULES.has(v.id),
+  );
+
+  // Dark color-contrast scan on desktop while 3-row table is open.
+  let openDarkViolations = [];
+  if (viewport.name === "desktop") {
+    await page.evaluate(async () => {
+      const style = document.createElement("style");
+      style.id = "__axe_no_transition__";
+      style.textContent =
+        "*, *::before, *::after { transition: none !important; animation: none !important; }";
+      document.head.appendChild(style);
+      document.documentElement.setAttribute("data-theme", "dark");
+      void document.documentElement.offsetHeight;
+      await new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(r)),
+      );
+    });
+    const darkAxe = await new AxeBuilder({ page })
+      .withRules(["color-contrast"])
+      .analyze();
+    openDarkViolations = darkAxe.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    );
+    await page.evaluate(async () => {
+      document.documentElement.setAttribute("data-theme", "light");
+      void document.documentElement.offsetHeight;
+      await new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(r)),
+      );
+      document.getElementById("__axe_no_transition__")?.remove();
+    });
+  }
+
+  // Verify keyboard :focus-visible outline is rendered (not IACVT-reset to none).
+  await filesBundle.focus();
+  await page.keyboard.press("Tab");
+  const focusOutline = await page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el) return { ok: false, outlineStyle: "none", outlineWidth: "0px" };
+    const cs = getComputedStyle(el);
+    return {
+      ok: cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2,
+      tag: el.tagName,
+      text: (el.textContent || "").trim().slice(0, 40),
+      outlineStyle: cs.outlineStyle,
+      outlineWidth: cs.outlineWidth,
+      outlineColor: cs.outlineColor,
+    };
+  });
+
+  const dalTexCard = page
+    .locator("article")
+    .filter({ hasText: "Dal-Tex Building, 2nd Floor (Nicoletti / Dal-Tex)" })
+    .first();
+  await dalTexCard.getByRole("button", { name: /Camera POV/ }).click(options);
+  const url = new URL(page.url());
+  const viewParamOk = url.searchParams.get("view") === "daltex2nd";
+  const selectVal = await page
+    .getByLabel("Reconstruction viewpoint")
+    .inputValue();
+  const selectUpdated = selectVal === "daltex2nd";
+
+  // Verify "Load in primary ray" updates status banner without claiming SE bay.
+  await dalTexCard
+    .getByRole("button", { name: /Load in primary ray/ })
+    .click(options);
+  const noticeText = (
+    (await page
+      .locator(
+        'section[aria-label="Dealey Plaza 3D trajectory scene"] > p[role="status"]',
+      )
+      .first()
+      .textContent()) ?? ""
+  ).trim();
+  const primaryRayNoticeOk =
+    noticeText.includes("Dal-Tex Building, 2nd Floor") &&
+    !noticeText.toLowerCase().includes("southeast bay");
+
+  const layout = await responsiveAssertions(page);
+  const layoutOk = layout.every((check) => check.passed);
+
+  let reflow320Ok = true;
+  let reflow320Details = null;
+  if (viewport.name === "mobile") {
+    try {
+      await page.setViewportSize({ width: 320, height: 700 });
+      await page.evaluate(
+        () =>
+          new Promise((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(r)),
+          ),
+      );
+      reflow320Details = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      reflow320Ok =
+        reflow320Details.scrollWidth <= reflow320Details.clientWidth + 1;
+    } finally {
+      await page.setViewportSize({
+        width: viewport.width,
+        height: viewport.height,
+      });
+    }
+  }
+
+  await page.getByRole("button", { name: "Clear overlay" }).click(options);
+  await table.waitFor({ state: "hidden", ...options });
+
+  return {
+    name: "trajectory-crossfire-overlay",
+    passed:
+      bundlePressed &&
+      twoRows &&
+      hasFilesAndDalTex &&
+      threeRows &&
+      bundleLabelsInBounds.ok &&
+      threeLabelsInBounds.ok &&
+      openLightViolations.length === 0 &&
+      openDarkViolations.length === 0 &&
+      focusOutline.ok &&
+      viewParamOk &&
+      selectUpdated &&
+      primaryRayNoticeOk &&
+      layoutOk &&
+      reflow320Ok,
+    details: {
+      viewport: viewport.name,
+      bundlePressed,
+      twoRows,
+      hasFilesAndDalTex,
+      threeRows,
+      bundleLabelsInBounds,
+      threeLabelsInBounds,
+      openLightViolations: openLightViolations.map((v) => v.id),
+      openDarkViolations: openDarkViolations.map((v) => v.id),
+      focusOutline,
+      viewParamOk,
+      selectVal,
+      primaryRayNoticeOk,
+      noticeText: noticeText.slice(0, 120),
+      reflow320Details,
+      layout,
     },
   };
 }

@@ -17,6 +17,13 @@ export const PLAZA_VIEWS = {
   // Camera is still a navigation aid, not a survey instrument. The rifle
   // point used by the ray is the CE 884/883 window, not this eye.
   window: { label: "Sixth-floor window bay", eye: [-23.5, 64, -278], at: [-250, -14, -113] },
+  // Hypothesized/alternative shooter-POV camera aids (visual estimates in feet,
+  // not survey-calibrated positions or endorsements of any theory).
+  filesKnoll: { label: "Files position (knoll fence corner)", eye: [-254, 4.5, -260], at: [-250, -8, -113] },
+  daltex2nd: { label: "Dal-Tex 2nd floor (Houston/Elm)", eye: [36, 21.5, -279.5], at: [-235, -9, -125] },
+  southKnoll: { label: "South Knoll / parking lot", eye: [-338, -5.5, 190], at: [-250, -6, -113] },
+  recordsRoof: { label: "County Records Building roof", eye: [37, 97, -150], at: [-225, -8, -135] },
+  stormDrain: { label: "Elm Street north storm drain", eye: [-395, -21.5, -78], at: [-250, -6, -113] },
 } as const;
 export type PlazaView = keyof typeof PLAZA_VIEWS;
 

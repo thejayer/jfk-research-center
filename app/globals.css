@@ -23,6 +23,15 @@
   --cat-release: #5e4a7a;
   --cat-death: #6d2f2f;
 
+  /* Dealey Plaza crossfire ray palette (light) */
+  --ray-tsbd-se: #b3422f;
+  --ray-files-knoll: #1d6b52;
+  --ray-daltex: #8b5a14;
+  --ray-south-knoll: #6b3fa0;
+  --ray-records-roof: #1f5f8b;
+  --ray-storm-drain: #9c2f6b;
+  --ray-tsbd-sw: #3f6d3a;
+
   --font-serif: "Source Serif 4", "Instrument Serif", "Iowan Old Style", Georgia, "Times New Roman", serif;
   --font-sans: "Inter", "Work Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -119,6 +128,15 @@
   --cat-investigation: #98b384;
   --cat-release: #a496c4;
   --cat-death: #c68b84;
+
+  /* Dealey Plaza crossfire ray palette (dark, >=5.6:1 vs #16242f/#172631) */
+  --ray-tsbd-se: #ef7b68;
+  --ray-files-knoll: #4fd1a5;
+  --ray-daltex: #e6ae57;
+  --ray-south-knoll: #b794f4;
+  --ray-records-roof: #63b3ed;
+  --ray-storm-drain: #f07db4;
+  --ray-tsbd-sw: #86cb7c;
 }
 
 /* --- Reset --- */
