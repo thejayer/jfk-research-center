@@ -107,6 +107,21 @@ function sessionCookieHeader() {
   return `${USER_SESSION_COOKIE_NAME}=${TEST_SESSION}`;
 }
 
+function varyTokens(header: string | null): string[] {
+  return (header ?? "")
+    .split(",")
+    .map((part) => part.trim().toLowerCase())
+    .filter((part) => part.length > 0);
+}
+
+/** Next.js 15 `next start` App Router Vary tokens (order is not load-bearing). */
+const NEXT_PRODUCTION_ROUTER_VARY_TOKENS = [
+  "rsc",
+  "next-router-state-tree",
+  "next-router-prefetch",
+  "next-router-segment-prefetch",
+] as const;
+
 describe("login gate against next start (production build)", { timeout: 45_000 }, () => {
   beforeAll(async () => {
     await ensureMockProductionBuild();
@@ -276,11 +291,18 @@ describe("login gate against next start (production build)", { timeout: 45_000 }
     const missing = await request("/api/auth/me");
     expect(missing.status).toBe(401);
     expect(missing.headers.get("cache-control")).toBe("no-store");
+    // 401 uses noStoreJson (plain no-store, no Cookie). Next still emits
+    // router Vary tokens; do not require Cookie membership on this path.
+    expect(new Set(varyTokens(missing.headers.get("vary")))).toEqual(
+      new Set(NEXT_PRODUCTION_ROUTER_VARY_TOKENS),
+    );
 
     const res = await request("/api/auth/me", { cookie: sessionCookieHeader() });
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("private, no-store");
-    expect(res.headers.get("vary")).toMatch(/Cookie/i);
+    expect(new Set(varyTokens(res.headers.get("vary")))).toEqual(
+      new Set(["cookie", ...NEXT_PRODUCTION_ROUTER_VARY_TOKENS]),
+    );
     await expect(res.json()).resolves.toMatchObject({
       uid: expect.any(String),
       emailVerified: true,
