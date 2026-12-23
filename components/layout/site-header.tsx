@@ -155,6 +155,11 @@ const EXPLORE_GROUPS: NavGroup[] = [
         href: "/corrections",
         description: "Report factual errors in bios, metadata, or summaries.",
       },
+      {
+        label: "Docs & API",
+        href: "/docs",
+        description: "Public API v1 reference, AI agent policy, and /llms.txt.",
+      },
     ],
   },
 ];

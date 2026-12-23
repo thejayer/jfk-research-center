@@ -18,6 +18,7 @@ export function GET() {
   return new Response(["# JFK Research Center | Agent instructions",
     "Respect robots.txt. Do not crawl the site, search, reader, graph, or APIs.",
     "Stop on an access error or rate limit. Never switch accounts to avoid limits.",
+    "Documentation: https://researchjfk.ai/docs/ai-agents (API spec: https://researchjfk.ai/api/v1/openapi.json).",
     ...access, ""].join("\n"), { headers: {
       "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store",
     } });

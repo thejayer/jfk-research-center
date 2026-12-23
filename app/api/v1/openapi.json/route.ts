@@ -19,13 +19,13 @@ export async function GET(req: NextRequest) {
   if (denied) return denied;
 
   const origin = authPublicOrigin();
-  return jsonResponse(buildSpec(`${origin}/api/v1`), {
+  return jsonResponse(buildSpec(`${origin}/api/v1`, origin), {
     cacheSeconds: 3600,
     publicCache: true,
   });
 }
 
-function buildSpec(baseUrl: string) {
+function buildSpec(baseUrl: string, origin: string) {
   return {
     openapi: "3.1.0",
     info: {
@@ -36,6 +36,10 @@ function buildSpec(baseUrl: string) {
       contact: {
         url: "https://github.com/thejayer/jfk-research-center",
       },
+    },
+    externalDocs: {
+      description: "Developer and AI agent documentation",
+      url: `${origin}/docs/api`,
     },
     servers: [{ url: baseUrl }],
     security: [{ ApiKeyAuth: [] }, { ApiKeyHeader: [] }],
