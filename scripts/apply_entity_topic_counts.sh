@@ -39,10 +39,11 @@
 # Freshness:
 #   --skip-if-fresh no-ops when entity_topic_counts exists and is at
 #   least as new as the source maps in sql/52. mtime comes from
-#   `bq show --format=json` lastModifiedTime (epoch ms, free). Not found
-#   => missing/stale. Any other bq error => fail non-zero; never treat
-#   as fresh. --check-freshness is the cost-monitor probe (exit 0 fresh,
-#   10 stale, 11 missing, 1 bq error).
+#   `bq show --format=json` lastModifiedTime (epoch ms, free). BigQuery
+#   "Not found: Table" / "Not found: Dataset" => missing/stale. Any
+#   other bq error (including other messages that contain "not found")
+#   => fail non-zero; never treat as fresh. --check-freshness is the
+#   cost-monitor probe (exit 0 fresh, 10 stale, 11 missing, 1 bq error).
 
 set -euo pipefail
 
@@ -317,8 +318,9 @@ emit_output() {
   fi
 }
 
-# bq show JSON uses lastModifiedTime as an epoch-ms string. Not found
-# is the only error that means missing. Access denied, quota, 5xx, or a
+# bq show JSON uses lastModifiedTime as an epoch-ms string. Only
+# BigQuery "Not found: Table" or "Not found: Dataset" means missing.
+# Access denied, quota, 5xx, credential/file "not found" messages, or a
 # successful show without lastModifiedTime must fail closed (never fresh).
 parse_show_mtime() {
   python3 -c '
@@ -339,8 +341,9 @@ show_table_mtime() {
   local ident="$1"
   local out status ms err_file
   err_file="$(mktemp)" || return 1
-  # Keep -e off for the whole probe. Not found is 11; any other failure
-  # is 1. Callers must inspect the status (never `|| true` into "fresh").
+  # Keep -e off for the whole probe. Not found: Table|Dataset is 11;
+  # any other failure is 1. Callers must inspect the status (never
+  # `|| true` into "fresh").
   set +e
   out="$("$BQ_BIN" show \
     --project_id="$PROJECT" \
@@ -357,7 +360,7 @@ show_table_mtime() {
   fi
   rm -f -- "$err_file"
   if [[ $status -ne 0 ]]; then
-    if printf '%s' "$out" | grep -qi 'not found'; then
+    if printf '%s' "$out" | grep -qiE 'Not found: (Table|Dataset)\b'; then
       echo "NOT_FOUND"
       return 11
     fi
