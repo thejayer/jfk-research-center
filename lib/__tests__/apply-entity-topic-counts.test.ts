@@ -475,6 +475,86 @@ describe("apply_entity_topic_counts.sh", { timeout: 45_000 }, () => {
     expect(fresh.log).not.toContain("INFORMATION_SCHEMA");
   });
 
+  it("maps BigQuery Not found: Table to missing (exit 11 / NOT_FOUND)", () => {
+    const dir = tempDir("jfk-etc-nf-table-");
+    writeStub(dir);
+    const output = path.join(dir, "github-output.txt");
+    const result = runBash(
+      APPLY_SH,
+      ["--check-freshness"],
+      {
+        BQ_STUB_SHOW_FAIL:
+          "Not found: Table jfk-vault:jfk_curated.entity_topic_counts",
+        GITHUB_OUTPUT: output,
+      },
+      dir,
+    );
+    expect(result.status).toBe(11);
+    expect(result.stderr).toMatch(/entity_topic_counts is missing/);
+    expect(readFileSync(output, "utf8")).toContain("status=missing");
+    expect(result.log).not.toContain("--dry_run");
+  });
+
+  it("maps BigQuery Not found: Dataset to missing (exit 11 / NOT_FOUND)", () => {
+    const dir = tempDir("jfk-etc-nf-dataset-");
+    writeStub(dir);
+    const output = path.join(dir, "github-output.txt");
+    const result = runBash(
+      APPLY_SH,
+      ["--check-freshness"],
+      {
+        BQ_STUB_SHOW_FAIL: "Not found: Dataset jfk-vault:jfk_curated",
+        GITHUB_OUTPUT: output,
+      },
+      dir,
+    );
+    expect(result.status).toBe(11);
+    expect(result.stderr).toMatch(/entity_topic_counts is missing/);
+    expect(readFileSync(output, "utf8")).toContain("status=missing");
+    expect(result.log).not.toContain("--dry_run");
+  });
+
+  it("fails closed on auth/file errors that merely contain 'not found'", () => {
+    const credDir = tempDir("jfk-etc-cred-nf-");
+    writeStub(credDir);
+    const credOut = path.join(credDir, "github-output.txt");
+    const cred = runBash(
+      APPLY_SH,
+      ["--check-freshness"],
+      {
+        BQ_STUB_SHOW_FAIL: "Access Denied: user credentials not found",
+        GITHUB_OUTPUT: credOut,
+      },
+      credDir,
+    );
+    expect(cred.status).toBe(1);
+    expect(cred.status).not.toBe(11);
+    expect(cred.stderr).toMatch(/bq show failed|credentials not found/i);
+    expect(cred.stderr).not.toMatch(/entity_topic_counts is missing/);
+    expect(readFileSync(credOut, "utf8")).toContain("status=error");
+    expect(readFileSync(credOut, "utf8")).not.toContain("status=missing");
+    expect(cred.log).not.toContain("--dry_run");
+
+    const fileDir = tempDir("jfk-etc-file-nf-");
+    writeStub(fileDir);
+    const fileOut = path.join(fileDir, "github-output.txt");
+    const fileErr = runBash(
+      APPLY_SH,
+      ["--check-freshness"],
+      {
+        BQ_STUB_SHOW_FAIL: "File not found in environment",
+        GITHUB_OUTPUT: fileOut,
+      },
+      fileDir,
+    );
+    expect(fileErr.status).toBe(1);
+    expect(fileErr.status).not.toBe(11);
+    expect(fileErr.stderr).not.toMatch(/entity_topic_counts is missing/);
+    expect(readFileSync(fileOut, "utf8")).toContain("status=error");
+    expect(readFileSync(fileOut, "utf8")).not.toContain("status=missing");
+    expect(fileErr.log).not.toContain("--dry_run");
+  });
+
   it("fails closed on bq show errors other than Not found (never treats them as fresh)", () => {
     const deniedDir = tempDir("jfk-etc-denied-");
     writeStub(deniedDir);
@@ -785,6 +865,7 @@ describe("entity_topic_counts workflow isolation", () => {
     expect(applySh).toContain("10 MiB");
     expect(applySh).toContain("276 rows");
     expect(applySh).toContain("lastModifiedTime");
+    expect(applySh).toMatch(/grep -qiE 'Not found: \(Table\|Dataset\)\\b'/);
     expect(applySh).toContain("jfk_document_entity_map");
     expect(applySh).not.toContain("INFORMATION_SCHEMA.TABLES");
     expect(applySh).toContain("not atomic");
