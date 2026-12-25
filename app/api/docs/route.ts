@@ -48,7 +48,7 @@ function renderHtml(origin: string): string {
         ${mwRate ? `<span class="badge badge-vertex">${esc(`IP burst: ${mwRate}`)}</span>` : ""}
       </header>
       <p class="summary"><strong>${esc(doc.summary)}</strong> — ${esc(doc.description)}</p>
-      <p class="meta">Response: <code>${esc(doc.responseShape)}</code>${doc.policy.killSwitch ? ` · Kill switch: <code>${esc(doc.policy.killSwitch)}</code>` : ""}${doc.middlewareThrottle ? ` · Middleware: ${esc(`${mwRate} ${doc.middlewareThrottle.scopeNote}`)} (plain-text 403/429 without CORS headers)` : ""}</p>
+      <p class="meta">Response: <code>${esc(doc.responseShape)}</code>${doc.policy.killSwitch ? ` · Kill switch: <code>${esc(doc.policy.killSwitch)}</code>` : ""}${doc.middlewareThrottle ? ` · Middleware: ${esc(`${mwRate} ${doc.middlewareThrottle.scopeNote}`)} (JSON 403/429 with CORS headers; keyed requests skip UA block)` : ""}</p>
       ${
         doc.params.length > 0
           ? `<dl>${doc.params
@@ -283,11 +283,13 @@ function renderHtml(origin: string): string {
       Read-only HTTP endpoints served from <code>${esc(origin)}/api/v1</code>.
       Warehouse and Vertex endpoints return JSON and require an API key via
       <code>Authorization: Bearer &lt;key&gt;</code> or
-      <code>X-JFKRC-API-Key</code>. CORS stays open on route handlers so
-      browser clients can send those headers. Upstream middleware also applies per-IP burst limits and
-      blocked-UA checks on <code>/api/v1/documents*</code> and
-      <code>/api/v1/search/semantic</code>, returning plain-text
-      <code>403</code>/<code>429</code> without CORS headers.
+      <code>X-JFKRC-API-Key</code>. CORS stays open on route handlers and
+      preflight <code>OPTIONS</code> requests so browser clients can send those
+      headers. Upstream middleware also applies per-IP burst limits and
+      unkeyed blocked-UA checks on <code>/api/v1/documents*</code> and
+      <code>/api/v1/search/semantic</code>, returning JSON
+      <code>403</code>/<code>429</code> with CORS headers; requests carrying an
+      API key header skip the middleware UA block.
       <code>GET /api/v1/openapi.json</code> stays anonymous so the contract is
       readable without a key.
     </p>

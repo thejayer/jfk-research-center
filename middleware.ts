@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { CORS_HEADERS } from "@/lib/api-v1";
 import { SESSION_COOKIE_NAME, verifySessionValue } from "@/lib/admin-auth";
 import { clientIpOrUnknown, readTrustedClientIp } from "@/lib/client-ip";
 import {
@@ -63,10 +64,30 @@ const COST_TRAFFIC_CLASSES = new Set<CostRequestSignals["trafficClass"]>([
 const MAX_COST_RATE_LIMIT_BUCKETS = 5000;
 const costRateLimitBuckets = new Map<string, CostRateLimitBucket>();
 
+function isPublicApiV1Path(pathname: string): boolean {
+  return pathname === "/api/v1" || pathname.startsWith("/api/v1/");
+}
+
+function hasPublicApiKeyHeader(req: NextRequest): boolean {
+  const rawApiKey = req.headers?.get("x-jfkrc-api-key")?.trim();
+  if (rawApiKey) return true;
+  const auth = req.headers?.get("authorization")?.trim() ?? "";
+  return /^bearer\s+\S+/i.test(auth);
+}
+
 // Gate /admin/* on a valid session cookie. /admin/login is excluded so the
 // user can reach it unauthenticated; /api/admin/login is similarly excluded.
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const publicApiV1 = isPublicApiV1Path(pathname);
+
+  if (publicApiV1 && req.method === "OPTIONS") {
+    return new NextResponse(null, {
+      status: 204,
+      headers: { ...CORS_HEADERS },
+    });
+  }
+
   const costSensitive = isCostSensitivePath(pathname);
   const userAgent = req.headers?.get("user-agent") ?? null;
   const searchBotVerified = costSensitive
@@ -78,28 +99,42 @@ export async function middleware(req: NextRequest) {
 
   // Emergency cost-control gate: named crawlers, spoofed search-bot UAs,
   // and the high-confidence rotating legacy-mobile campaign get a 403
-  // before route rendering.
-  const blockReason = costSensitive
-    ? readAutomatedTrafficBlockReason(userAgent, undefined, pathname, {
-        searchBotVerified,
-      })
-    : null;
+  // before route rendering. Keyed /api/v1 requests bypass the UA block so
+  // authorized AI agents reach API-key auth and per-key limits.
+  const skipUaBlock = publicApiV1 && hasPublicApiKeyHeader(req);
+  const blockReason =
+    costSensitive && !skipUaBlock
+      ? readAutomatedTrafficBlockReason(userAgent, undefined, pathname, {
+          searchBotVerified,
+        })
+      : null;
   if (blockReason) {
     logCostControlEvent("cost_control_block", req, costSignals, blockReason);
+    const headers: Record<string, string> = {
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex, nofollow",
+      "x-jfk-cost-control": blockReason,
+      ...(costSignals
+        ? { [JFK_REQUEST_ID_HEADER]: costSignals.requestId }
+        : {}),
+    };
+    if (publicApiV1) {
+      return NextResponse.json(
+        { error: "automated access disabled for cost control" },
+        { status: 403, headers: { ...CORS_HEADERS, ...headers } },
+      );
+    }
     return new NextResponse("automated access disabled for cost control", {
       status: 403,
-      headers: {
-        "cache-control": "no-store",
-        "x-robots-tag": "noindex, nofollow",
-        "x-jfk-cost-control": blockReason,
-        ...(costSignals
-          ? { [JFK_REQUEST_ID_HEADER]: costSignals.requestId }
-          : {}),
-      },
+      headers,
     });
   }
 
-  const rateLimitResponse = rateLimitCostSensitiveRequest(req, pathname);
+  const rateLimitResponse = rateLimitCostSensitiveRequest(
+    req,
+    pathname,
+    publicApiV1,
+  );
   if (rateLimitResponse) {
     logCostControlEvent("cost_control_rate_limit", req, costSignals);
     if (costSignals) {
@@ -354,6 +389,7 @@ function logCostControlEvent(
 function rateLimitCostSensitiveRequest(
   req: NextRequest,
   pathname: string,
+  publicApiV1 = false,
 ): NextResponse | null {
   const rule = readCostRateLimitRule(pathname);
   if (!rule) return null;
@@ -372,15 +408,22 @@ function rateLimitCostSensitiveRequest(
   if (bucket.count <= rule.maxRequests) return null;
 
   const retryAfterSeconds = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+  const headers: Record<string, string> = {
+    "cache-control": "no-store",
+    "retry-after": String(retryAfterSeconds),
+    "x-ratelimit-limit": String(rule.maxRequests),
+    "x-ratelimit-remaining": "0",
+    "x-ratelimit-reset": new Date(bucket.resetAt).toISOString(),
+  };
+  if (publicApiV1) {
+    return NextResponse.json(
+      { error: "too many requests for cost-controlled route" },
+      { status: 429, headers: { ...CORS_HEADERS, ...headers } },
+    );
+  }
   return new NextResponse("too many requests for cost-controlled route", {
     status: 429,
-    headers: {
-      "cache-control": "no-store",
-      "retry-after": String(retryAfterSeconds),
-      "x-ratelimit-limit": String(rule.maxRequests),
-      "x-ratelimit-remaining": "0",
-      "x-ratelimit-reset": new Date(bucket.resetAt).toISOString(),
-    },
+    headers,
   });
 }
 

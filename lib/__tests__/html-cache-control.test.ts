@@ -90,6 +90,16 @@ describe("HTML page Cache-Control after the outcome is known", () => {
       cacheControl: PRIVATE_NO_STORE_CACHE_CONTROL,
     });
     expect(
+      decideEntityHtmlCache({
+        fetchStatus: "fulfilled",
+        entity: { ...completeEntity, detailsUnavailable: true },
+      }),
+    ).toEqual({
+      action: "render",
+      kind: "degraded",
+      cacheControl: PRIVATE_NO_STORE_CACHE_CONTROL,
+    });
+    expect(
       decideTopicHtmlCache({
         fetchStatus: "fulfilled",
         topic: { slug: "warren-commission" },

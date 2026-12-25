@@ -108,7 +108,9 @@ export function SearchFilters({
           ? "Counts show documents across the indexed corpus."
           : mode === "semantic"
             ? "Exact-text document counts for this query; semantic results are ranked separately."
-          : "Document counts match this search and the other active filters."}
+            : mode === "mention"
+              ? "Facet counts reflect matching documents; selecting a filter narrows mention results."
+              : "Document counts match this search and the other active filters."}
       </p>
 
       {visibleFilterGroups.map((g, idx) => {

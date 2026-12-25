@@ -4,6 +4,7 @@ import { Badge, ConfidenceBadge } from "@/components/ui/badge";
 import { HighlightedText } from "@/components/ui/highlighted-text";
 import { SourceReliabilityBadge } from "@/components/research/source-reliability-badge";
 import { sourceReliabilityForMentionSource } from "@/lib/source-reliability";
+import { LinkPendingIndicator } from "./link-pending-indicator";
 import styles from "./search-workspace.module.css";
 
 export function MentionSnippet({
@@ -19,6 +20,7 @@ export function MentionSnippet({
     ...(query ? [query] : []),
     ...mention.matchedTerms,
   ];
+  const titleText = mention.documentTitle?.trim() || mention.documentId;
 
   return (
     <article
@@ -46,7 +48,8 @@ export function MentionSnippet({
           href={mention.documentHref}
           style={{ color: "var(--text)", fontWeight: 500 }}
         >
-          {mention.documentTitle}
+          {titleText}
+          <LinkPendingIndicator />
         </Link>
         {mention.pageLabel && (
           <>

@@ -330,6 +330,8 @@ export type EntityResponse = {
   topicCountsUnavailable?: boolean;
   /** True when sql/34 is missing and excerpts fell back to title/description. */
   mentionExcerptsFellBack?: boolean;
+  /** True when sources, facts, or timeline sub-queries failed and returned empty. */
+  detailsUnavailable?: boolean;
 };
 
 export type TopicReleaseAddendum = {

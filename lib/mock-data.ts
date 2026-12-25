@@ -52,6 +52,7 @@ import type {
   DealeyPlazaResponse,
   DealeyPlazaWitness,
 } from "./api-types";
+import { canonicalizeAgencyLabel } from "./agency-aliases";
 import { normalizeArchiveIdentifierQuery } from "./cost-controls";
 import { ocrCoverageSentence } from "./corpus-coverage";
 import { computeDealeyPlazaBounds } from "./dealey-plaza-bounds";
@@ -1600,10 +1601,16 @@ export function listDocuments(): DocumentSeed[] {
   return DOCUMENT_SEEDS;
 }
 
+const MOCK_DOCUMENT_ID_ALIASES: Record<string, string> = {
+  "ps-warren-report": "wc-report-1964",
+};
+
 export function getDocument(id: string): DocumentSeed | null {
+  const normalized = id.trim();
+  const aliased = MOCK_DOCUMENT_ID_ALIASES[normalized.toLowerCase()] ?? normalized;
   return (
-    DOCUMENT_SEEDS.find((d) => d.id === id) ??
-    DOCUMENT_SEEDS.find((d) => d.naid === id) ??
+    DOCUMENT_SEEDS.find((d) => d.id === aliased) ??
+    DOCUMENT_SEEDS.find((d) => d.naid === aliased) ??
     null
   );
 }
@@ -2181,7 +2188,7 @@ function buildMockSearchFacets(
 
   const agencyCounts = countBy(
     countDocuments("agency"),
-    (document) => document.agency ?? null,
+    (document) => (document.agency ? canonicalizeAgencyLabel(document.agency) : null),
   );
   const yearCounts = countBy(
     countDocuments("year"),
@@ -2227,7 +2234,10 @@ function buildMockSearchFacets(
     years: denseSearchFacetYears(),
     yearCounts,
     yearBounds: SEARCH_FACET_YEAR_BOUNDS,
-    agencies: rankedFacetValues(agencyCounts, filters.agencies ?? []),
+    agencies: rankedFacetValues(
+      agencyCounts,
+      (filters.agencies ?? []).map(canonicalizeAgencyLabel),
+    ),
     agencyCounts,
     topics: rankedFacetValues(topicCounts, filters.topics ?? []),
     topicLabels: Object.fromEntries(
@@ -2288,7 +2298,7 @@ function hasMockSearchFilters(filters: SearchFilterInput): boolean {
 
 const CITATION_SEEDS: CitationEntry[] = [
   {
-    id: "wc-report",
+    id: "WC-REPORT",
     type: "WC",
     bluebook: "President's Comm'n on the Assassination of President Kennedy, Report (1964).",
     chicago:
@@ -2399,7 +2409,7 @@ const ESTABLISHED_FACT_SEEDS: EstablishedFact[] = [
     longForm:
       "Employment records and witness testimony place Oswald at the Texas School Book Depository during the period immediately before the assassination.",
     supportingNaids: ["193887"],
-    supportingCitations: ["wc-report"],
+    supportingCitations: ["WC-REPORT"],
     category: "chronology",
     confidence: "Settled",
   },
@@ -2412,7 +2422,7 @@ const ESTABLISHED_FACT_SEEDS: EstablishedFact[] = [
     longForm:
       "Ruby's shooting of Oswald was witnessed publicly, filmed, prosecuted in Texas court, and examined by federal investigators.",
     supportingNaids: ["124-10223-10008"],
-    supportingCitations: ["wc-report"],
+    supportingCitations: ["WC-REPORT"],
     category: "legal",
     confidence: "Settled",
   },
@@ -2686,7 +2696,11 @@ const EVIDENCE_DETAIL_SEEDS: PhysicalEvidenceDetail[] = [
 export function buildPhysicalEvidenceItem(
   id: string,
 ): PhysicalEvidenceDetail | null {
-  return EVIDENCE_DETAIL_SEEDS.find((item) => item.id === id) ?? null;
+  const normalized = id.trim().toUpperCase();
+  return (
+    EVIDENCE_DETAIL_SEEDS.find((item) => item.id.toUpperCase() === normalized) ??
+    null
+  );
 }
 
 type DealeyWitnessSeed = readonly [
@@ -3372,8 +3386,12 @@ function matchesDocumentFilters(
   q: string,
   filters: SearchFilterInput,
 ): boolean {
-  if (filters.agencies?.length && !filters.agencies.includes(d.agency ?? "")) {
-    return false;
+  if (filters.agencies?.length) {
+    const selected = new Set(filters.agencies.map(canonicalizeAgencyLabel));
+    const docAgency = d.agency ? canonicalizeAgencyLabel(d.agency) : "";
+    if (!docAgency || !selected.has(docAgency)) {
+      return false;
+    }
   }
 
   const year = documentYear(d);

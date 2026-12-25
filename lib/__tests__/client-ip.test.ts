@@ -44,7 +44,7 @@ describe("client IP behind a Google load balancer", () => {
     expect(ip).toBe("");
   });
 
-  it("falls back to X-Real-IP when X-Forwarded-For is too short", () => {
+  it("ignores spoofable X-Real-IP when X-Forwarded-For is too short", () => {
     const ip = readTrustedClientIp(
       {
         headers: new Headers({
@@ -54,7 +54,7 @@ describe("client IP behind a Google load balancer", () => {
       },
       { JFK_TRUSTED_PROXY_HOPS: "1" },
     );
-    expect(ip).toBe("203.0.113.20");
+    expect(ip).toBe("");
   });
 
   it("ignores forwarded headers when trusted hops are unset", () => {

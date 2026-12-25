@@ -115,16 +115,12 @@ export default function ApiDocsPage() {
           <div className={styles.sectionBody}>
             <p>
               All v1 endpoints are served from <code>{baseUrl}</code>.
-              Route-handler responses set permissive CORS (
+              Middleware and route-handler responses set permissive CORS (
               <code>Access-Control-Allow-Origin: *</code> for{" "}
               <code>GET, OPTIONS</code>) so authorized browser clients can send
-              API key headers, but permissive CORS is{" "}
-              <strong>not anonymous access</strong>. Note that upstream
-              middleware <code>403</code>/<code>429</code> rejections on{" "}
-              <code>/api/v1/documents</code>,{" "}
-              <code>/api/v1/documents/{`{naid}`}</code>, and{" "}
-              <code>/api/v1/search/semantic</code> return plain text without{" "}
-              <code>Access-Control-Allow-Origin</code>.
+              API key headers, including preflight <code>OPTIONS</code> and
+              middleware <code>403</code>/<code>429</code> JSON errors.
+              Permissive CORS is <strong>not anonymous access</strong>.
             </p>
             <div className={styles.kvTable}>
               {PUBLIC_API_AUTH_HEADERS.map((item) => (
@@ -196,12 +192,16 @@ export default function ApiDocsPage() {
                   <code>/api/v1/documents/{`{naid}`}</code> (shared{" "}
                   <code>20 req / min</code> per IP across both), and{" "}
                   <code>/api/v1/search/semantic</code> (<code>10 req / min</code>{" "}
-                  per IP), even across multiple keys behind the same IP. Blocked
-                  crawler or legacy-mobile User-Agents receive <code>403</code>{" "}
-                  even with a valid key. Middleware <code>403</code>/
-                  <code>429</code> bodies are plain text without CORS headers (
-                  <code>429</code> still sends <code>Retry-After</code> and{" "}
-                  <code>X-RateLimit-*</code>).{" "}
+                  per IP), even across multiple keys behind the same IP. Preflight{" "}
+                  <code>OPTIONS</code> requests return <code>204</code> without
+                  consuming burst quota. Requests carrying{" "}
+                  <code>Authorization: Bearer</code> or{" "}
+                  <code>X-JFKRC-API-Key</code> skip the middleware UA block so
+                  API-key auth runs; unkeyed blocked crawler or legacy-mobile
+                  User-Agents receive JSON <code>403</code> with CORS headers.
+                  Middleware <code>429</code> responses also return JSON with
+                  CORS headers, <code>Retry-After</code>, and{" "}
+                  <code>X-RateLimit-*</code>.{" "}
                   <code>/api/v1/openapi.json</code>,{" "}
                   <code>/api/v1/entities*</code>, <code>/api/v1/topics*</code>,
                   and <code>/api/v1/timeline</code> are exempt from middleware
@@ -288,8 +288,8 @@ export default function ApiDocsPage() {
                       <>
                         {" · "}
                         <strong>Middleware:</strong> {mwWindow}{" "}
-                        {doc.middlewareThrottle.scopeNote} (plain-text 403/429
-                        without CORS headers)
+                        {doc.middlewareThrottle.scopeNote} (JSON 403/429 with
+                        CORS headers; keyed requests skip UA block)
                       </>
                     ) : null}
                     {doc.policy.killSwitch ? (
@@ -334,16 +334,13 @@ export default function ApiDocsPage() {
           <h2 className={styles.sectionHeading}>Status codes &amp; errors</h2>
           <div className={styles.sectionBody}>
             <p>
-              Route-handler errors return JSON in the shape{" "}
+              Route-handler and middleware errors return JSON in the shape{" "}
               <code>{`{ "error": "<message>" }`}</code> with{" "}
-              <code>Cache-Control: no-store</code>. Upstream middleware{" "}
-              <code>403</code>/<code>429</code> rejections on{" "}
-              <code>/api/v1/documents*</code> and{" "}
-              <code>/api/v1/search/semantic</code> return plain text without
-              CORS headers, so inspect <code>Content-Type</code> before parsing
-              JSON. Stop retrying automatically on <code>401</code>,{" "}
-              <code>403</code>, <code>429</code>, or <code>503</code>; honor{" "}
-              <code>Retry-After</code> on <code>429</code>.
+              <code>Cache-Control: no-store</code> and CORS headers on{" "}
+              <code>/api/v1/*</code>. Stop retrying automatically on{" "}
+              <code>401</code>, <code>403</code>, <code>429</code>, or{" "}
+              <code>503</code>; honor <code>Retry-After</code> on{" "}
+              <code>429</code>.
             </p>
             <div className={styles.kvTable}>
               {PUBLIC_API_STATUS_CODES.map((status) => (

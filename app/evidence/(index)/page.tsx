@@ -4,6 +4,7 @@ import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { fetchPhysicalEvidenceIndex } from "@/lib/api-client";
 import type { PhysicalEvidenceCategory } from "@/lib/api-types";
 import { formatNumber } from "@/lib/format";
+import { isRenderableImageUrl, normalizeHttpUrl } from "@/lib/safe-url";
 import styles from "@/components/evidence/evidence-workspace.module.css";
 import { publicPageMetadata } from "@/lib/seo";
 
@@ -122,13 +123,25 @@ export default async function EvidenceIndexPage() {
                     </span>
                   </td>
                   <td>
-                    <span
-                      className={`${styles.imageStatus} ${
-                        item.imageUrl ? styles.imageStatusAvailable : ""
-                      }`}
-                    >
-                      {item.imageUrl ? "Image available" : "No image indexed"}
-                    </span>
+                    {(() => {
+                      const hasImage = isRenderableImageUrl(item.imageUrl);
+                      const hasLink =
+                        !hasImage &&
+                        Boolean(item.imageUrl && normalizeHttpUrl(item.imageUrl));
+                      return (
+                        <span
+                          className={`${styles.imageStatus} ${
+                            hasImage ? styles.imageStatusAvailable : ""
+                          }`}
+                        >
+                          {hasImage
+                            ? "Image available"
+                            : hasLink
+                              ? "Archival record link"
+                              : "No image indexed"}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td>
                     <Link prefetch={false} href={item.href} className={styles.openLink}>

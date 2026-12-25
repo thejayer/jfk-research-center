@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { NO_STORE_CACHE_CONTROL } from "@/lib/html-cache-control";
 import { fetchPhysicalEvidenceItem } from "@/lib/warehouse";
 import {
   warehouseRequestContextForDirectRoute,
@@ -18,7 +19,10 @@ export async function GET(
       () => fetchPhysicalEvidenceItem(id),
     );
     if (!data) {
-      return NextResponse.json({ error: "not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "not found" },
+        { status: 404, headers: { "cache-control": NO_STORE_CACHE_CONTROL } },
+      );
     }
     return NextResponse.json(data, {
       headers: {
@@ -29,7 +33,7 @@ export async function GET(
     console.error("[api/evidence/:id] failed:", err);
     return NextResponse.json(
       { error: "warehouse query failed" },
-      { status: 500 },
+      { status: 500, headers: { "cache-control": NO_STORE_CACHE_CONTROL } },
     );
   }
 }

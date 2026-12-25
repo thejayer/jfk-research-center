@@ -70,4 +70,65 @@ describe("middleware cost gates", () => {
       res.headers.get("x-middleware-request-x-jfk-internal-request-marker"),
     ).toBeNull();
   });
+
+  it("answers /api/v1 OPTIONS preflights with 204 and CORS headers", async () => {
+    const req = new NextRequest("https://researchjfk.ai/api/v1/documents", {
+      method: "OPTIONS",
+      headers: {
+        origin: "https://example.org",
+        "access-control-request-method": "GET",
+        "access-control-request-headers": "authorization",
+        "user-agent": "ClaudeBot/1.0",
+      },
+    });
+    const res = await middleware(req);
+    expect(res.status).toBe(204);
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    expect(res.headers.get("access-control-allow-methods")).toContain("OPTIONS");
+  });
+
+  it("returns JSON with CORS headers on unkeyed /api/v1 crawler blocks and lets keyed agents through", async () => {
+    const unkeyed = new NextRequest("https://researchjfk.ai/api/v1/documents?q=oswald", {
+      headers: { "user-agent": "ClaudeBot/1.0" },
+    });
+    const blocked = await middleware(unkeyed);
+    expect(blocked.status).toBe(403);
+    expect(blocked.headers.get("access-control-allow-origin")).toBe("*");
+    await expect(blocked.json()).resolves.toEqual({
+      error: "automated access disabled for cost control",
+    });
+
+    const keyed = new NextRequest("https://researchjfk.ai/api/v1/documents?q=oswald", {
+      headers: {
+        "user-agent": "ClaudeBot/1.0",
+        authorization: "Bearer test-key-123",
+      },
+    });
+    const allowed = await middleware(keyed);
+    expect(allowed.status).toBe(200);
+  });
+
+  it("returns JSON with CORS headers on /api/v1 429 burst limits", async () => {
+    const { resetCostRateLimitBucketsForTests } = await import("../../middleware");
+    resetCostRateLimitBucketsForTests();
+    process.env.JFK_TRUSTED_PROXY_HOPS = "1";
+    let res: Response | null = null;
+    for (let i = 0; i < 21; i += 1) {
+      res = await middleware(
+        new NextRequest("https://researchjfk.ai/api/v1/documents?q=oswald", {
+          headers: {
+            "user-agent": "Mozilla/5.0",
+            "x-forwarded-for": "198.51.100.77, 35.191.0.1",
+          },
+        }),
+      );
+    }
+    expect(res?.status).toBe(429);
+    expect(res?.headers.get("access-control-allow-origin")).toBe("*");
+    expect(res?.headers.get("retry-after")).toBeTruthy();
+    await expect(res?.json()).resolves.toEqual({
+      error: "too many requests for cost-controlled route",
+    });
+    resetCostRateLimitBucketsForTests();
+  });
 });

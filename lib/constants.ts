@@ -631,7 +631,7 @@ export const RESEARCH_PATHS: ResearchPath[] = [
       },
       {
         label: "Check bibliography",
-        href: "/bibliography#wc-report",
+        href: "/bibliography#WC-REPORT",
         detail: "Citation formats and source registry.",
       },
     ],
@@ -642,11 +642,11 @@ export const RESEARCH_PATHS: ResearchPath[] = [
     summary:
       "Follow the evidence item through custody steps, NARA references, and linked entities.",
     href: "/research-paths#ce-399-custody",
-    startHref: "/evidence/ce-399",
+    startHref: "/evidence/CE-399",
     steps: [
       {
         label: "Open evidence item",
-        href: "/evidence/ce-399",
+        href: "/evidence/CE-399",
         detail: "Description, custody trail, and record references.",
       },
       {

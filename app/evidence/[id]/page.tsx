@@ -8,7 +8,7 @@ import { ResearchContextPanel } from "@/components/research/research-context-pan
 import { SaveResearchButton } from "@/components/research/save-research-button";
 import { formatDate, formatNumber } from "@/lib/format";
 import { recordIdentifier } from "@/lib/record-identifier";
-import { normalizeHttpUrl } from "@/lib/safe-url";
+import { isRenderableImageUrl, normalizeHttpUrl } from "@/lib/safe-url";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
 import { ReportErrorLink } from "@/components/corrections/report-error-link";
 import { notFoundMetadata, publicPageMetadata } from "@/lib/seo";
@@ -154,29 +154,53 @@ export default async function EvidenceItemPage({
       </header>
 
       <figure className={`${styles.figure} ${categoryClassName}`}>
-        {data.imageUrl ? (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={data.imageUrl}
-              alt={data.imageAlt ?? data.shortName}
-              className={styles.figureImage}
-            />
-          </>
-        ) : (
-          <div className={styles.figurePlaceholder} aria-label="Evidence image placeholder">
-            <div className={styles.figurePlate}>
-              <div className="eyebrow">Official image</div>
-              <div className={styles.figurePlateTitle}>
-                No cached image is attached yet.
+        {(() => {
+          const hasRenderableImage = isRenderableImageUrl(data.imageUrl);
+          const fallbackUrl =
+            !hasRenderableImage && data.imageUrl
+              ? normalizeHttpUrl(data.imageUrl)
+              : null;
+          if (hasRenderableImage && data.imageUrl) {
+            return (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={data.imageUrl}
+                  alt={data.imageAlt ?? data.shortName}
+                  className={styles.figureImage}
+                />
+              </>
+            );
+          }
+          return (
+            <div className={styles.figurePlaceholder} aria-label="Evidence image placeholder">
+              <div className={styles.figurePlate}>
+                <div className="eyebrow">Official image</div>
+                <div className={styles.figurePlateTitle}>
+                  {fallbackUrl
+                    ? "Visual record hosted externally."
+                    : "No cached image is attached yet."}
+                </div>
+                <p className={styles.profileNote}>
+                  {fallbackUrl
+                    ? "The catalog entry points to an external archival webpage rather than a direct image file."
+                    : "Use the linked archival records and canonical copies to verify the visual source before caching or displaying an image."}
+                </p>
+                {fallbackUrl && (
+                  <a
+                    href={fallbackUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.actionLink}
+                  >
+                    <span>View archival visual record</span>
+                    <ExternalIcon />
+                  </a>
+                )}
               </div>
-              <p className={styles.profileNote}>
-                Use the linked archival records and canonical copies to verify
-                the visual source before caching or displaying an image.
-              </p>
             </div>
-          </div>
-        )}
+          );
+        })()}
         <figcaption className={styles.figureCaption}>
           {data.imageCredit ??
             "Image status is metadata-driven. Official media should be verified against the source record before local caching."}

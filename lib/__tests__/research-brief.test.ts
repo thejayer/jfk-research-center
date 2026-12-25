@@ -82,8 +82,8 @@ describe("research brief helpers", () => {
         "",
         "## Selected sources",
         "",
-        "1. [Warren Commission Report](/document/wc-report-1964) - Document - Primary source",
-        "2. [Dallas arrival media](/media/jfkl-jfkwhp-1963-11-22-b) - Media - Public domain likely / External reference",
+        "1. [Warren Commission Report](https://researchjfk.ai/document/wc-report-1964) - Document - Primary source",
+        "2. [Dallas arrival media](https://researchjfk.ai/media/jfkl-jfkwhp-1963-11-22-b) - Media - Public domain likely / External reference",
       ].join("\n"),
     );
   });
@@ -96,7 +96,7 @@ describe("research brief helpers", () => {
 
     expect(text).toContain("Dealey Plaza source stack\n=========================");
     expect(text).toContain("1. Warren Commission Report");
-    expect(text).toContain("Source: /document/wc-report-1964");
-    expect(text).toContain("[1] Document: Warren Commission Report");
+    expect(text).toContain("Source: https://researchjfk.ai/document/wc-report-1964");
+    expect(text).toContain("[1] Document: Warren Commission Report (https://researchjfk.ai/document/wc-report-1964)");
   });
 });
