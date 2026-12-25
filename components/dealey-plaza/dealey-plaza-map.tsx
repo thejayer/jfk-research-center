@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { DealeyPlazaResponse, DealeyPlazaWitness } from "@/lib/api-types";
 import { recordIdentifier } from "@/lib/record-identifier";
 
@@ -108,21 +108,33 @@ export function DealeyPlazaMap({ data }: Props) {
 
   const resetView = () => setViewBox(INITIAL_VIEWBOX);
 
-  const onWheel = (e: ReactWheelEvent<SVGSVGElement>) => {
-    if (!e.ctrlKey && !e.metaKey) {
-      // Native wheel should scroll the page. Require ctrl/meta to zoom,
-      // matching how OS maps and PDFs behave.
-      return;
-    }
-    e.preventDefault();
-    const center = screenToView(e.clientX, e.clientY);
-    zoomAround(center.x, center.y, e.deltaY > 0 ? 1.15 : 1 / 1.15);
-  };
+  const wheelHandlersRef = useRef({ screenToView, zoomAround });
+  wheelHandlersRef.current = { screenToView, zoomAround };
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const { screenToView: toView, zoomAround: zoomAt } = wheelHandlersRef.current;
+      const center = toView(e.clientX, e.clientY);
+      zoomAt(center.x, center.y, e.deltaY > 0 ? 1.15 : 1 / 1.15);
+    };
+    svg.addEventListener("wheel", handleWheel, { passive: false });
+    return () => svg.removeEventListener("wheel", handleWheel);
+  }, []);
+
+  const isZoomed = viewBox.w < INITIAL_VIEWBOX.w - 1;
 
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointersRef.current.size === 2) {
+      try {
+        (e.currentTarget as Element).setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if capture is unavailable for the secondary touch pointer.
+      }
       const [a, b] = Array.from(pointersRef.current.values());
       const dx = a.x - b.x;
       const dy = a.y - b.y;
@@ -132,7 +144,11 @@ export function DealeyPlazaMap({ data }: Props) {
         vbh: viewBox.h,
       };
       panRef.current = null;
-    } else if (pointersRef.current.size === 1) {
+      return;
+    }
+    if (e.pointerType === "touch" && !isZoomed) return;
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    if (pointersRef.current.size === 1) {
       panRef.current = {
         pointerId: e.pointerId,
         startX: e.clientX,
@@ -268,7 +284,7 @@ export function DealeyPlazaMap({ data }: Props) {
   const elmEnd = a(ANCHORS.elmEnd.lat, ANCHORS.elmEnd.lng);
 
   return (
-    <div className="dp-wrap">
+    <div className={`dp-wrap ${selected ? "" : "dp-wrap-no-selection"}`}>
       <div className="dp-toolbar">
         <div className="dp-filter-group" role="group" aria-label="Perceived shot-origin filters">
         <span className="dp-legend-label">Perceived shot origin</span>
@@ -302,43 +318,7 @@ export function DealeyPlazaMap({ data }: Props) {
           >
             Show all
           </button>
-        <div
-          className="dp-zoom"
-          role="group"
-          aria-label="Zoom map"
-        >
-          <button
-            type="button"
-            className="dp-chip"
-            onClick={() => zoomButton(1 / 1.25)}
-            aria-label="Zoom in"
-          >
-            +
-          </button>
-          <button
-            type="button"
-            className="dp-chip"
-            onClick={() => zoomButton(1.25)}
-            aria-label="Zoom out"
-          >
-            −
-          </button>
-          <button
-            type="button"
-            className="dp-chip"
-            onClick={resetView}
-            aria-label="Reset map view"
-            disabled={
-              viewBox.x === INITIAL_VIEWBOX.x &&
-              viewBox.y === INITIAL_VIEWBOX.y &&
-              viewBox.w === INITIAL_VIEWBOX.w &&
-              viewBox.h === INITIAL_VIEWBOX.h
-            }
-          >
-            Reset
-          </button>
         </div>
-      </div>
       </div>
 
       <div className="dp-active-summary" aria-live="polite">
@@ -346,6 +326,45 @@ export function DealeyPlazaMap({ data }: Props) {
       </div>
 
       <div className="dp-stage">
+        <div className="dp-stage-bar">
+          <span className="dp-legend-label">Schematic plaza map (Ctrl/Cmd + scroll to zoom)</span>
+          <div
+            className="dp-zoom"
+            role="group"
+            aria-label="Zoom map"
+          >
+            <button
+              type="button"
+              className="dp-chip"
+              onClick={() => zoomButton(1 / 1.25)}
+              aria-label="Zoom in"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="dp-chip"
+              onClick={() => zoomButton(1.25)}
+              aria-label="Zoom out"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className="dp-chip"
+              onClick={resetView}
+              aria-label="Reset map view"
+              disabled={
+                viewBox.x === INITIAL_VIEWBOX.x &&
+                viewBox.y === INITIAL_VIEWBOX.y &&
+                viewBox.w === INITIAL_VIEWBOX.w &&
+                viewBox.h === INITIAL_VIEWBOX.h
+              }
+            >
+              Reset
+            </button>
+          </div>
+        </div>
         <svg
           id="dealey-plaza-map"
           ref={svgRef}
@@ -353,13 +372,12 @@ export function DealeyPlazaMap({ data }: Props) {
           role="group"
           aria-label="Schematic map of Dealey Plaza with interactive witness pins"
           className="dp-svg"
-          onWheel={onWheel}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           style={{
-            touchAction: "none",
+            touchAction: isZoomed ? "none" : "pan-y pinch-zoom",
             cursor: panRef.current ? "grabbing" : "grab",
           }}
         >
@@ -734,9 +752,9 @@ function pinTone(origin: string | null): string {
     case "Texas School Book Depository":
       return "var(--accent)";
     case "Grassy knoll / stockade fence":
-      return "#b45309";
+      return "var(--dp-origin-knoll)";
     case "Triple underpass area":
-      return "#0e7490";
+      return "var(--dp-origin-underpass)";
     default:
       return "var(--text-muted)";
   }

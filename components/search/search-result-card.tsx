@@ -8,6 +8,7 @@ import { recordIdentifier } from "@/lib/record-identifier";
 import { resultAnchor, resultHref } from "@/lib/result-links";
 import { SourceReliabilityBadge } from "@/components/research/source-reliability-badge";
 import { sourceReliabilityForDocument } from "@/lib/source-reliability";
+import { LinkPendingIndicator } from "./link-pending-indicator";
 import styles from "./search-workspace.module.css";
 
 export function SearchResultCard({
@@ -51,6 +52,7 @@ export function SearchResultCard({
       >
         <Link href={href} prefetch={false}>
           <HighlightedText text={document.title} terms={terms} />
+          <LinkPendingIndicator />
         </Link>
       </h2>
 

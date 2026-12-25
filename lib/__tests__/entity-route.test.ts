@@ -37,13 +37,41 @@ describe("first-party entity JSON route", () => {
     );
   });
 
-  it("does not advertise a shared cache for misses", async () => {
+  it("sets no-store for misses", async () => {
     warehouse.fetchEntity.mockResolvedValue(null);
     const response = await getEntity(
       new NextRequest("https://example.test/api/entity/missing"),
       { params: Promise.resolve({ slug: "missing" }) },
     );
     expect(response.status).toBe(404);
-    expect(response.headers.get("cache-control")).toBeNull();
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("sets no-store for degraded entity payloads", async () => {
+    for (const flag of [
+      { topicCountsUnavailable: true },
+      { mentionExcerptsFellBack: true },
+      { detailsUnavailable: true },
+    ]) {
+      warehouse.fetchEntity.mockResolvedValue({
+        entity: { slug: "oswald", name: "Lee Harvey Oswald" },
+        mentionExcerpts: [],
+        relatedTopics: [],
+        relatedEntities: [],
+        topDocuments: [],
+        sources: [],
+        facts: [],
+        timeline: [],
+        ...flag,
+      });
+
+      const response = await getEntity(
+        new NextRequest("https://example.test/api/entity/oswald"),
+        { params: Promise.resolve({ slug: "oswald" }) },
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
   });
 });

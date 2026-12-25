@@ -7,12 +7,14 @@ export function SectionHeading({
   description,
   actionHref,
   actionLabel,
+  headingId,
 }: {
   eyebrow?: string;
   title: ReactNode;
   description?: ReactNode;
   actionHref?: string;
   actionLabel?: string;
+  headingId?: string;
 }) {
   return (
     <div
@@ -32,6 +34,7 @@ export function SectionHeading({
           </div>
         )}
         <h2
+          id={headingId}
           style={{
             fontSize: "clamp(1.4rem, 1rem + 1vw, 1.8rem)",
             letterSpacing: 0,

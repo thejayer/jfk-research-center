@@ -156,6 +156,11 @@ import {
 import { aggregateQuerySearchFacets } from "./search-facet-aggregates";
 import type { SearchFacetDocument } from "./search-facet-aggregates";
 import {
+  canonicalizeAgencyLabel,
+  expandAgencyFilterValues,
+  mergeAgencyCounts,
+} from "./agency-aliases";
+import {
   isOcrPageMetaTableUnavailable,
   markOcrPageMetaTableUnavailable,
   ocrPageMetaCache,
@@ -1220,7 +1225,8 @@ export async function fetchEntity(slug: string): Promise<EntityResponse | null> 
     if (
       !result ||
       result.topicCountsUnavailable ||
-      result.mentionExcerptsFellBack
+      result.mentionExcerptsFellBack ||
+      result.detailsUnavailable
     ) {
       entityResponseCache.delete(slug);
     }
@@ -1243,6 +1249,14 @@ async function loadWarehouseEntity(slug: string): Promise<EntityResponse | null>
   const entities = await loadEntities();
   const entity = entities.find((e) => e.entity_id === slug);
   if (!entity) return null;
+
+  let detailsUnavailable = false;
+  const captureOptionalRows = <T,>(promise: Promise<T[]>): Promise<T[]> =>
+    promise.catch((err) => {
+      detailsUnavailable = true;
+      console.warn("[warehouse] entity detail sub-query failed", err);
+      return [];
+    });
 
   const [docRows, entityDocCount, coOccurrence, sourceRows, factRows, timelineRows, topicCountsRead] = await Promise.all([
     query<RecordRow & { confidence: ConfidenceLevel; match_source: string; score: number }>(
@@ -1268,46 +1282,52 @@ async function loadWarehouseEntity(slug: string): Promise<EntityResponse | null>
         LIMIT 6`,
       { slug },
     ),
-    query<{
-      label: string;
-      url: string | null;
-      kind: string;
-      note: string | null;
-    }>(
-      `SELECT label, url, kind, note
-         FROM \`${PROJECT}.${DATASET_CURATED}.jfk_entity_sources\`
-        WHERE entity_id = @slug
-        ORDER BY sort_order`,
-      { slug },
-    ).catch(() => []),
-    query<{
-      fact_key: string;
-      fact_value: string;
-      effective_date: { value: string } | string | null;
-      source_type: string;
-      source_ref: string;
-      confidence: string;
-    }>(
-      `SELECT fact_key, fact_value, effective_date, source_type,
-              source_ref, confidence
-         FROM \`${PROJECT}.${DATASET_CURATED}.entity_facts\`
-        WHERE entity_id = @slug
-        ORDER BY sort_order`,
-      { slug },
-    ).catch(() => []),
-    query<{
-      event_id: string;
-      event_date: { value: string } | string;
-      event_time_local: string | null;
-      title: string;
-      description: string;
-    }>(
-      `SELECT event_id, event_date, event_time_local, title, description
-         FROM \`${PROJECT}.${DATASET_CURATED}.timeline_events\`
-        WHERE @slug IN UNNEST(related_entity_ids)
-        ORDER BY event_date, event_time_local NULLS FIRST`,
-      { slug },
-    ).catch(() => []),
+    captureOptionalRows(
+      query<{
+        label: string;
+        url: string | null;
+        kind: string;
+        note: string | null;
+      }>(
+        `SELECT label, url, kind, note
+           FROM \`${PROJECT}.${DATASET_CURATED}.jfk_entity_sources\`
+          WHERE entity_id = @slug
+          ORDER BY sort_order`,
+        { slug },
+      ),
+    ),
+    captureOptionalRows(
+      query<{
+        fact_key: string;
+        fact_value: string;
+        effective_date: { value: string } | string | null;
+        source_type: string;
+        source_ref: string;
+        confidence: string;
+      }>(
+        `SELECT fact_key, fact_value, effective_date, source_type,
+                source_ref, confidence
+           FROM \`${PROJECT}.${DATASET_CURATED}.entity_facts\`
+          WHERE entity_id = @slug
+          ORDER BY sort_order`,
+        { slug },
+      ),
+    ),
+    captureOptionalRows(
+      query<{
+        event_id: string;
+        event_date: { value: string } | string;
+        event_time_local: string | null;
+        title: string;
+        description: string;
+      }>(
+        `SELECT event_id, event_date, event_time_local, title, description
+           FROM \`${PROJECT}.${DATASET_CURATED}.timeline_events\`
+          WHERE @slug IN UNNEST(related_entity_ids)
+          ORDER BY event_date, event_time_local NULLS FIRST`,
+        { slug },
+      ),
+    ),
     readEntityTopicCounts(
       query,
       buildEntityTopicCountsSql(WAREHOUSE_TABLES),
@@ -1421,6 +1441,7 @@ async function loadWarehouseEntity(slug: string): Promise<EntityResponse | null>
     facts,
     topicCountsUnavailable: topicCountsRead.unavailable,
     mentionExcerptsFellBack: mentionSnippets.unavailable,
+    ...(detailsUnavailable ? { detailsUnavailable: true } : {}),
   };
 }
 
@@ -1751,15 +1772,25 @@ export type FetchDocumentOptions = {
   chunkOrder?: number | null;
 };
 
+const WAREHOUSE_DOCUMENT_ID_ALIASES: Record<string, string> = {
+  "wc-report-1964": "ps-warren-report",
+};
+
+function resolveWarehouseDocumentId(id: string): string {
+  const trimmed = id.trim();
+  return WAREHOUSE_DOCUMENT_ID_ALIASES[trimmed.toLowerCase()] ?? trimmed;
+}
+
 export async function fetchDocument(
   id: string,
   options: FetchDocumentOptions = {},
 ): Promise<DocumentResponse | null> {
   if (useMockData()) return buildDocumentResponse(id);
 
+  const resolvedId = resolveWarehouseDocumentId(id);
   return withDocumentCache(
-    documentCacheKey(id, options.chunkOrder),
-    () => loadWarehouseDocument(id, options),
+    documentCacheKey(resolvedId, options.chunkOrder),
+    () => loadWarehouseDocument(resolvedId, options),
     {
       aliasKeys: (result) => [
         documentCacheKey(result.document.id, options.chunkOrder),
@@ -1777,16 +1808,17 @@ async function loadWarehouseDocument(
   id: string,
   options: FetchDocumentOptions,
 ): Promise<DocumentResponse | null> {
+  const resolvedId = resolveWarehouseDocumentId(id);
   const [entityIndex, topicIndex] = await Promise.all([
     loadDocumentEntityGraph(),
     loadDocumentTopicMap(),
   ]);
   const seedRelatedIds =
     entityIndex.kind === "ready"
-      ? relatedDocumentIdsFor(entityIndex.graph, id)
+      ? relatedDocumentIdsFor(entityIndex.graph, resolvedId)
       : [];
   const bundle = await loadDocumentReadBundle(
-    id,
+    resolvedId,
     seedRelatedIds.map((item) => item.document_id),
   );
   if (!bundle) return null;
@@ -1794,7 +1826,7 @@ async function loadWarehouseDocument(
   const canonicalId = doc.document_id;
   const { mapRows, relatedIds } = await resolveDocumentEntityRows(
     entityIndex,
-    id,
+    resolvedId,
     canonicalId,
     seedRelatedIds,
   );
@@ -2422,7 +2454,7 @@ async function fetchSearchUncached({
 
   if (filters.agencies?.length) {
     where.push("agency IN UNNEST(@agencies)");
-    params.agencies = filters.agencies;
+    params.agencies = expandAgencyFilterValues(filters.agencies);
   }
   if (filters.releaseSets?.length) {
     where.push("release_set IN UNNEST(@releaseSets)");
@@ -2547,7 +2579,7 @@ async function fetchMentionSearch({
   const mentionWhere: string[] = [];
   if (filters.agencies?.length) {
     mentionWhere.push("r.agency IN UNNEST(@agencies)");
-    params.agencies = filters.agencies;
+    params.agencies = expandAgencyFilterValues(filters.agencies);
   }
   if (filters.releaseSets?.length) {
     mentionWhere.push("r.release_set IN UNNEST(@releaseSets)");
@@ -2635,7 +2667,7 @@ async function fetchIdentifierSearch({
   }
   if (filters.agencies?.length) {
     where.push("r.agency IN UNNEST(@agencies)");
-    params.agencies = filters.agencies;
+    params.agencies = expandAgencyFilterValues(filters.agencies);
   }
   if (filters.releaseSets?.length) {
     where.push("r.release_set IN UNNEST(@releaseSets)");
@@ -2700,12 +2732,12 @@ function identifierSearchFilters(
   selected: SearchFilterInput,
   total: number,
 ): SearchFacetData {
-  const agencyCounts: Record<string, number> = {};
+  const rawAgencyCounts: Record<string, number> = {};
   const releaseSetCounts: Record<string, number> = {};
   const documentTypeCounts: Record<string, number> = {};
   for (const row of rows) {
     if (row.agency) {
-      agencyCounts[row.agency] = (agencyCounts[row.agency] ?? 0) + 1;
+      rawAgencyCounts[row.agency] = (rawAgencyCounts[row.agency] ?? 0) + 1;
     }
     if (row.release_set) {
       releaseSetCounts[row.release_set] = (releaseSetCounts[row.release_set] ?? 0) + 1;
@@ -2715,7 +2747,11 @@ function identifierSearchFilters(
       documentTypeCounts[normalizedType] = (documentTypeCounts[normalizedType] ?? 0) + 1;
     }
   }
-  const agencies = rankedFacetValues(agencyCounts, selected.agencies ?? []);
+  const agencyCounts = mergeAgencyCounts(rawAgencyCounts);
+  const agencies = rankedFacetValues(
+    agencyCounts,
+    (selected.agencies ?? []).map(canonicalizeAgencyLabel).filter(Boolean),
+  );
   const releaseSets = rankedFacetValues(releaseSetCounts, selected.releaseSets ?? []);
   const documentTypes = rankedFacetValues(documentTypeCounts, selected.documentTypes ?? []);
   const topics = selected.topics ?? [];
@@ -2775,7 +2811,9 @@ async function fetchTitleSearch({
   const where: string[] = [];
   // Agency and year selections are applied inside the query's counts, not in
   // WHERE, so their facets can exclude their own selection.
-  if (filters.agencies?.length) params.agencies = filters.agencies;
+  if (filters.agencies?.length) {
+    params.agencies = expandAgencyFilterValues(filters.agencies);
+  }
   if (typeof filters.yearFrom === "number") params.yearFrom = filters.yearFrom;
   if (typeof filters.yearTo === "number") params.yearTo = filters.yearTo;
   if (filters.releaseSets?.length) {
@@ -2825,13 +2863,13 @@ async function fetchTitleSearch({
   const highCount = groups.reduce((sum, group) => sum + Number(group.selected_count), 0);
   const total = confidenceSelected ? Math.min(highCount, TITLE_SEARCH_MAX_ROWS) : 0;
 
-  const agencyCounts: Record<string, number> = {};
+  const rawAgencyCounts: Record<string, number> = {};
   const yearCounts: Record<string, number> = {};
   if (confidenceSelected) {
     for (const group of groups) {
       const agencyN = Number(group.year_selected_count);
       if (group.agency !== null && agencyN > 0) {
-        agencyCounts[group.agency] = (agencyCounts[group.agency] ?? 0) + agencyN;
+        rawAgencyCounts[group.agency] = (rawAgencyCounts[group.agency] ?? 0) + agencyN;
       }
       const year = group.start_year === null ? null : Number(group.start_year);
       const yearN = Number(group.agency_selected_count);
@@ -2845,6 +2883,7 @@ async function fetchTitleSearch({
       }
     }
   }
+  const agencyCounts = mergeAgencyCounts(rawAgencyCounts);
 
   const page = !confidenceSelected || offset >= total
     ? []
@@ -2872,7 +2911,10 @@ async function fetchTitleSearch({
       years: denseSearchFacetYears(),
       yearCounts,
       yearBounds: SEARCH_FACET_YEAR_BOUNDS,
-      agencies: rankedFacetValues(agencyCounts, filters.agencies ?? []),
+      agencies: rankedFacetValues(
+        agencyCounts,
+        (filters.agencies ?? []).map(canonicalizeAgencyLabel).filter(Boolean),
+      ),
       agencyCounts,
       // Topic, entity, release set, and document type counts aren't computed on
       // the title path; selected values stay visible so they can be cleared.
@@ -2970,7 +3012,7 @@ async function fetchSemanticSearch({
   const where: string[] = [];
   if (filters.agencies?.length) {
     where.push("r.agency IN UNNEST(@agencies)");
-    params.agencies = filters.agencies;
+    params.agencies = expandAgencyFilterValues(filters.agencies);
   }
   if (filters.releaseSets?.length) {
     where.push("r.release_set IN UNNEST(@releaseSets)");
@@ -3695,10 +3737,11 @@ export async function fetchDocumentOcrPage(
 ): Promise<DocumentOcrPageResponse | null> {
   if (useMockData()) return mockDocumentOcrPage(id, chunkOrder);
 
-  const metaResult = await fetchDocumentOcrPageMeta(id);
+  const resolvedId = resolveWarehouseDocumentId(id);
+  const metaResult = await fetchDocumentOcrPageMeta(resolvedId);
   if (metaResult.kind === "unavailable") {
     return {
-      documentId: id,
+      documentId: resolvedId,
       page: null,
       prevChunkOrder: null,
       nextChunkOrder: null,
@@ -3711,7 +3754,7 @@ export async function fetchDocumentOcrPage(
   if (metaResult.kind === "none") return null;
 
   const { requested, meta, archived } = resolveOcrCitation(metaResult.meta, chunkOrder);
-  const page = await fetchDocumentOcrPageRow(id, meta.doc_shard, requested, archived);
+  const page = await fetchDocumentOcrPageRow(resolvedId, meta.doc_shard, requested, archived);
   if (page === "unavailable") {
     return {
       documentId: meta.document_id,
@@ -3838,17 +3881,18 @@ async function queryCorpusSearchFacets(): Promise<SearchFacetData> {
     ]);
 
   const yearCounts: Record<string, number> = {};
-  const agencyCounts: Record<string, number> = {};
+  const rawAgencyCounts: Record<string, number> = {};
   const releaseSetCounts: Record<string, number> = {};
   const documentTypeCounts: Record<string, number> = {};
   for (const row of recordFacetRows) {
     if (!row.val) continue;
     const count = Number(row.n);
     if (row.kind === "year") yearCounts[row.val] = count;
-    else if (row.kind === "agency") agencyCounts[row.val] = count;
+    else if (row.kind === "agency") rawAgencyCounts[row.val] = count;
     else if (row.kind === "release_set") releaseSetCounts[row.val] = count;
     else if (row.kind === "document_type") documentTypeCounts[row.val] = count;
   }
+  const agencyCounts = mergeAgencyCounts(rawAgencyCounts);
   const entityCounts = Object.fromEntries(
     entityCountRows.map((row) => [row.entity_id, Number(row.n)]),
   );
@@ -4864,26 +4908,27 @@ export async function fetchPhysicalEvidenceItem(
 ): Promise<PhysicalEvidenceDetail | null> {
   if (useMockData()) return buildPhysicalEvidenceItem(id);
 
-  const cached = readTtlPromiseCache(physicalEvidenceItemCache.get(id) ?? null);
+  const cacheKey = id.trim().toUpperCase();
+  const cached = readTtlPromiseCache(physicalEvidenceItemCache.get(cacheKey) ?? null);
   if (cached) return cached;
 
   const basePromise = loadWarehousePhysicalEvidenceItem(id);
   const promise = basePromise.then((result) => {
-    if (!result && physicalEvidenceItemCache.get(id)?.promise === promise) {
-      physicalEvidenceItemCache.delete(id);
+    if (!result && physicalEvidenceItemCache.get(cacheKey)?.promise === promise) {
+      physicalEvidenceItemCache.delete(cacheKey);
     }
     return result;
   });
   setBoundedTtlCache(
     physicalEvidenceItemCache,
-    id,
+    cacheKey,
     promise,
     PHYSICAL_EVIDENCE_TTL_MS,
     PHYSICAL_EVIDENCE_ITEM_MAX_ENTRIES,
   );
   promise.catch(() => {
-    if (physicalEvidenceItemCache.get(id)?.promise === promise) {
-      physicalEvidenceItemCache.delete(id);
+    if (physicalEvidenceItemCache.get(cacheKey)?.promise === promise) {
+      physicalEvidenceItemCache.delete(cacheKey);
     }
   });
   return promise;
@@ -4895,9 +4940,9 @@ async function loadWarehousePhysicalEvidenceItem(
   const rows = await query<EvidenceRow>(
     `SELECT ${PHYSICAL_EVIDENCE_COLUMNS}
        FROM \`${PROJECT}.${DATASET_CURATED}.physical_evidence\`
-      WHERE evidence_id = @id
+      WHERE UPPER(evidence_id) = UPPER(@id)
       LIMIT 1`,
-    { id },
+    { id: id.trim() },
   );
   const r = rows[0];
   if (!r) return null;

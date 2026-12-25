@@ -139,6 +139,7 @@ export default async function MediaAssetPage({
         <div style={{ minWidth: 0 }}>
           <section aria-labelledby="media-citation">
             <SectionHeading
+              headingId="media-citation"
               eyebrow="Citation"
               title="Source and catalog details"
               description="Use the official record as the source of truth for image inspection, reproduction requests, and rights review."
@@ -154,6 +155,7 @@ export default async function MediaAssetPage({
 
           <section style={{ marginTop: 40 }} aria-labelledby="media-relationships">
             <SectionHeading
+              headingId="media-relationships"
               eyebrow="Relationships"
               title="Where this media connects"
               description="Relationship tags are editorial pointers into site topics and entities; they do not imply copyright clearance."

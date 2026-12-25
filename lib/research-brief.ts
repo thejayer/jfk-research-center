@@ -1,3 +1,4 @@
+import { PUBLIC_SITE_ORIGIN } from "./constants";
 import {
   savedResearchTypeLabel,
   type SavedResearchItem,
@@ -86,8 +87,9 @@ export function formatResearchBriefMarkdown(input: ResearchBriefInput): string {
   } else {
     for (const item of items) {
       const context = markdownContext(item);
+      const url = absoluteBriefUrl(item.href);
       lines.push(
-        `${item.citationNumber}. [${escapeMarkdownLinkText(item.title)}](${item.href}) - ${item.typeLabel}${context}`,
+        `${item.citationNumber}. [${escapeMarkdownLinkText(item.title)}](${url}) - ${item.typeLabel}${context}`,
       );
     }
     lines.push("");
@@ -99,8 +101,9 @@ export function formatResearchBriefMarkdown(input: ResearchBriefInput): string {
   } else {
     for (const item of items) {
       const context = markdownContext(item);
+      const url = absoluteBriefUrl(item.href);
       lines.push(
-        `[${item.citationNumber}] ${item.typeLabel}: [${escapeMarkdownLinkText(item.title)}](${item.href})${context}`,
+        `[${item.citationNumber}] ${item.typeLabel}: [${escapeMarkdownLinkText(item.title)}](${url})${context}`,
       );
     }
   }
@@ -143,9 +146,10 @@ export function formatResearchBriefPlainText(input: ResearchBriefInput): string 
     lines.push("No saved sources selected.", "");
   } else {
     for (const item of items) {
+      const url = absoluteBriefUrl(item.href);
       lines.push(`${item.citationNumber}. ${item.title}`);
       lines.push(`   Type: ${item.typeLabel}`);
-      lines.push(`   Source: ${item.href}`);
+      lines.push(`   Source: ${url}`);
       if (item.context) lines.push(`   Context: ${item.context}`);
     }
     lines.push("");
@@ -156,12 +160,17 @@ export function formatResearchBriefPlainText(input: ResearchBriefInput): string 
     lines.push("No references yet.");
   } else {
     for (const item of items) {
+      const url = absoluteBriefUrl(item.href);
       const context = item.context ? ` - ${item.context}` : "";
-      lines.push(`[${item.citationNumber}] ${item.typeLabel}: ${item.title} (${item.href})${context}`);
+      lines.push(`[${item.citationNumber}] ${item.typeLabel}: ${item.title} (${url})${context}`);
     }
   }
 
   return `${lines.join("\n").trimEnd()}\n`;
+}
+
+function absoluteBriefUrl(href: string): string {
+  return `${PUBLIC_SITE_ORIGIN}${href}`;
 }
 
 // Passage IDs append selection offsets to their chunk URL. Other contexts

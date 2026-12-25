@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { NO_STORE_CACHE_CONTROL } from "@/lib/html-cache-control";
 import { fetchAllEntities } from "@/lib/warehouse";
 import {
   warehouseRequestContextForDirectRoute,
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
     console.error("[api/entities] failed:", err);
     return NextResponse.json(
       { error: "warehouse query failed" },
-      { status: 500 },
+      { status: 500, headers: { "cache-control": NO_STORE_CACHE_CONTROL } },
     );
   }
 }

@@ -36,6 +36,7 @@ export type EntityHtmlCacheInput = {
   entity: {
     topicCountsUnavailable?: boolean;
     mentionExcerptsFellBack?: boolean;
+    detailsUnavailable?: boolean;
   } | null;
 };
 
@@ -115,7 +116,8 @@ export function decideEntityHtmlCache(input: EntityHtmlCacheInput): {
   }
   const kind =
     input.entity.topicCountsUnavailable ||
-    input.entity.mentionExcerptsFellBack
+    input.entity.mentionExcerptsFellBack ||
+    input.entity.detailsUnavailable
       ? "degraded"
       : "complete";
   return {

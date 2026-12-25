@@ -91,8 +91,7 @@ integer (or, when `JFK_TRUSTED_PROXY_HOPS` is unset/blank, the legacy alias
 explicit `JFK_TRUSTED_PROXY_HOPS=0` overrides `JFK_API_TRUST_PROXY_HEADERS=1`.
 `X-Forwarded-For` is parsed right-to-left and requires more than `hops` entries
 (`<client>, <proxy>` for `hops=1`); a single-entry `X-Forwarded-For` falls back
-to `X-Real-IP` and then `"unknown"`. `CF-Connecting-IP` is intentionally
-ignored. Keyed and anonymous counters live in separate bounded in-memory maps
+to `"unknown"`. `X-Real-IP` and `CF-Connecting-IP` are intentionally ignored. Keyed and anonymous counters live in separate bounded in-memory maps
 so anonymous `/api/v1/openapi.json` traffic cannot evict active keyed quota
 buckets.
 

@@ -230,15 +230,27 @@
     border-color var(--motion);
 }
 
-.modeTab:hover {
+.modeTab:not(.modeTabActive):hover {
   color: var(--text);
   text-decoration: none;
 }
 
-.modeTabActive {
+.modeTabActive,
+.modeTabActive:hover,
+.modeTabActive:focus-visible {
   border-color: var(--text);
   background: var(--text);
   color: var(--bg);
+  text-decoration: none;
+}
+
+.linkPending {
+  margin-left: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .modeTotal {

@@ -16,6 +16,7 @@ import {
   formatReleaseSetLabel,
   normalizeDocumentType,
 } from "./search-document-types";
+import { canonicalizeAgencyLabel } from "./agency-aliases";
 
 export type SearchFacetDocument = {
   documentId: string;
@@ -46,9 +47,12 @@ export function aggregateQuerySearchFacets({
   entityLabels: Record<string, string>;
   topicLabels: Record<string, string>;
 }): SearchFilters {
+  const canonicalSelectedAgencies = (filters.agencies ?? [])
+    .map(canonicalizeAgencyLabel)
+    .filter(Boolean);
   const agencyCounts = countBy(
     documentsMatching(documents, filters, "agency"),
-    (document) => document.agency,
+    (document) => (document.agency ? canonicalizeAgencyLabel(document.agency) : null),
   );
   const yearCounts = countBy(
     documentsMatching(documents, filters, "year"),
@@ -92,7 +96,7 @@ export function aggregateQuerySearchFacets({
     years: denseSearchFacetYears(),
     yearCounts,
     yearBounds: SEARCH_FACET_YEAR_BOUNDS,
-    agencies: rankedFacetValues(agencyCounts, filters.agencies ?? []),
+    agencies: rankedFacetValues(agencyCounts, canonicalSelectedAgencies),
     agencyCounts,
     topics: rankedFacetValues(topicCounts, filters.topics ?? []),
     topicLabels,
@@ -127,11 +131,12 @@ export function documentMatchesFilters(
   document: SearchFacetDocument,
   filters: SearchFilterInput,
 ): boolean {
-  if (
-    filters.agencies?.length &&
-    (!document.agency || !filters.agencies.includes(document.agency))
-  ) {
-    return false;
+  if (filters.agencies?.length) {
+    const selected = new Set(filters.agencies.map(canonicalizeAgencyLabel));
+    const docAgency = document.agency ? canonicalizeAgencyLabel(document.agency) : "";
+    if (!docAgency || !selected.has(docAgency)) {
+      return false;
+    }
   }
   if (
     typeof filters.yearFrom === "number" &&

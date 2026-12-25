@@ -60,7 +60,7 @@ export const ROADMAP: RoadmapItem[] = [
     status: "shipped",
     phase: "Phase 4 / 5-A",
     description:
-      "Three-tab search across record metadata, OCR mention excerpts, and optional Vertex semantic vectors.",
+      "Multi-mode search across record metadata and OCR mention excerpts (optional Vertex semantic search is disabled in production).",
   },
   {
     surface: "/entities",

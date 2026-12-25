@@ -51,7 +51,10 @@ export async function GET(
     }
     const headers = new Headers();
     if (access === "off") {
-      headers.set("cache-control", OCR_PUBLIC_CACHE_CONTROL);
+      headers.set(
+        "cache-control",
+        res.ocrBodyUnavailable ? NO_STORE_CACHE_CONTROL : OCR_PUBLIC_CACHE_CONTROL,
+      );
     } else {
       applyLoginPrivateCacheHeaders(headers);
     }

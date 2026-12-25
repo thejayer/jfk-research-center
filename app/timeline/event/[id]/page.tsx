@@ -157,6 +157,7 @@ export default async function TimelineEventPage({ params }: Props) {
         <div style={{ minWidth: 0 }}>
           <section id="source-trail" aria-labelledby="source-trail-title">
             <SectionHeading
+              headingId="source-trail-title"
               eyebrow="Source trail"
               title="Records attached to this event"
               description="These links come from the timeline event record. Treat them as the starting point for reading, not as a complete evidentiary claim."
@@ -190,6 +191,7 @@ export default async function TimelineEventPage({ params }: Props) {
             style={{ marginTop: 42 }}
           >
             <SectionHeading
+              headingId="relationships-title"
               eyebrow="Research context"
               title="Entities and topics connected here"
               description="Relationship tags connect this event back into the broader research graph for follow-up reading."

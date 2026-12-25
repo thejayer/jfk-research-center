@@ -142,12 +142,14 @@ export default async function ReleasesPage({
               gap: 8,
             }}
           >
-            <Metric label="Indexed" value={manifest.releasesIndexed.length} />
-            <Metric label="Pending" value={manifest.releasesPending.length} />
+            <Metric label="Indexed sets" value={manifest.releasesIndexed.length} />
+            <Metric label="Pending sets" value={manifest.releasesPending.length} />
             <Metric label="Records" value={indexedRecords} />
           </div>
           <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
-            Latest indexed release date:{" "}
+            {formatNumber(manifest.releasesIndexed.length)} indexed release sets
+            mapped across {formatNumber(explorer.statusCounts.indexed)} indexed
+            timeline batches. Latest indexed release date:{" "}
             <strong>{manifest.latestIndexedReleaseDate ?? "unknown"}</strong>.
           </p>
         </aside>
@@ -283,13 +285,14 @@ function ReleaseCard({ item }: { item: ReleaseExplorerItem }) {
     >
       <div
         style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr) auto",
-          gap: 18,
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          gap: "12px 18px",
           alignItems: "start",
         }}
       >
-        <div>
+        <div style={{ flex: "1 1 220px", minWidth: 0 }}>
           <div className="muted num" style={{ fontSize: "0.82rem", marginBottom: 6 }}>
             {formatDate(item.date)}
           </div>

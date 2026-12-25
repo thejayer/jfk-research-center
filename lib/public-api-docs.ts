@@ -112,7 +112,7 @@ export const PUBLIC_API_STATUS_CODES: readonly PublicApiStatusCodeDoc[] = [
     code: "403",
     label: "Forbidden",
     detail:
-      "Route handler: unrecognized, paused, or revoked API key returns JSON { \"error\": \"api key not allowed\" }. Upstream middleware (on /api/v1/documents, /api/v1/documents/{naid}, and /api/v1/search/semantic): blocked crawler or legacy-mobile User-Agent returns plain text \"automated access disabled for cost control\" without Access-Control-Allow-Origin, even when a valid API key is sent.",
+      "Route handler: unrecognized, paused, or revoked API key returns JSON { \"error\": \"api key not allowed\" }. Upstream middleware (on unkeyed /api/v1/documents, /api/v1/documents/{naid}, and /api/v1/search/semantic requests): blocked crawler or legacy-mobile User-Agent returns JSON { \"error\": \"automated access disabled for cost control\" } with CORS headers. Requests carrying Authorization: Bearer or X-JFKRC-API-Key bypass the middleware UA block so API-key auth runs.",
   },
   {
     code: "404",
@@ -124,7 +124,7 @@ export const PUBLIC_API_STATUS_CODES: readonly PublicApiStatusCodeDoc[] = [
     code: "429",
     label: "Too Many Requests",
     detail:
-      "Route handler: per-key (or anonymous OpenAPI) window exceeded returns JSON { \"error\": \"rate limit exceeded\" } with Retry-After (seconds). Upstream middleware (on /api/v1/documents* and /api/v1/search/semantic): per-IP burst cap exceeded returns plain text \"too many requests for cost-controlled route\" with Retry-After and X-RateLimit-* headers, without Access-Control-Allow-Origin.",
+      "Route handler: per-key (or anonymous OpenAPI) window exceeded returns JSON { \"error\": \"rate limit exceeded\" } with Retry-After (seconds). Upstream middleware (on /api/v1/documents* and /api/v1/search/semantic): per-IP burst cap exceeded returns JSON { \"error\": \"too many requests for cost-controlled route\" } with Retry-After, X-RateLimit-*, and CORS headers.",
   },
   {
     code: "500",

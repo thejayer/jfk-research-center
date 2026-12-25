@@ -184,6 +184,14 @@ describe("buildDocumentResponse", () => {
     expect(byNaid?.document.href).toBe("/document/wc-report-1964");
     expect(byNaid?.mentions).toEqual(byId?.mentions);
   });
+
+  it("resolves ps-warren-report alias and case-insensitive physical evidence IDs", async () => {
+    const { buildPhysicalEvidenceItem } = await import("../mock-data");
+    const aliased = buildDocumentResponse("ps-warren-report");
+    expect(aliased?.document.id).toBe("wc-report-1964");
+    expect(buildPhysicalEvidenceItem("CE-399")?.id).toBe("ce-399");
+    expect(buildPhysicalEvidenceItem("ce-399")?.id).toBe("ce-399");
+  });
 });
 
 describe("buildEntityCooccurrence", () => {

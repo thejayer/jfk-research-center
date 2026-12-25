@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { OpenQuestionsTopicResponse } from "../api-types";
-import { buildTensionMap, normalizeTensionType } from "../tension-map";
+import {
+  buildTensionMap,
+  filterAndPaginateTensions,
+  normalizeTensionType,
+} from "../tension-map";
 
 const topics: OpenQuestionsTopicResponse[] = [
   {
@@ -91,5 +95,29 @@ describe("tension map helpers", () => {
       "wc-report-1964",
       "fbi-memo",
     ]);
+  });
+
+  it("filters and paginates tension threads cleanly", () => {
+    const groups = buildTensionMap(topics);
+    const page1 = filterAndPaginateTensions(groups, { pageSize: 2, page: 1 });
+    expect(page1.total).toBe(3);
+    expect(page1.pageCount).toBe(2);
+    expect(page1.startIndex).toBe(1);
+    expect(page1.endIndex).toBe(2);
+    expect(page1.items.map((t) => t.id)).toEqual(["wc-1", "hsca-1"]);
+
+    const page2 = filterAndPaginateTensions(groups, { pageSize: 2, page: 99 });
+    expect(page2.page).toBe(2);
+    expect(page2.startIndex).toBe(3);
+    expect(page2.endIndex).toBe(3);
+    expect(page2.items.map((t) => t.id)).toEqual(["wc-2"]);
+
+    const filtered = filterAndPaginateTensions(groups, {
+      type: "contradiction",
+      status: "resolved",
+      query: "acoustic",
+    });
+    expect(filtered.total).toBe(1);
+    expect(filtered.items[0]?.id).toBe("hsca-1");
   });
 });

@@ -117,7 +117,7 @@ describe("public API docs parity", () => {
     expect(html).toContain("sort");
     expect(html).toContain("20 req / min");
     expect(html).toContain("10 req / min");
-    expect(html).toContain("plain-text 403/429 without CORS headers");
+    expect(html).toContain("JSON 403/429 with CORS headers; keyed requests skip UA block");
     expect(html).toContain("https://researchjfk.ai/docs/api");
     expect(html).toContain("https://researchjfk.ai/docs/ai-agents");
     expect(html).not.toContain("try →");

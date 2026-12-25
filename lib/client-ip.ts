@@ -3,9 +3,10 @@
  * balancer.
  *
  * Platform `req.ip` wins when the runtime provides it. Otherwise
- * `JFK_TRUSTED_PROXY_HOPS` must be set before X-Forwarded-For / X-Real-IP
- * are trusted. With hops=1 the client is the address immediately left of
- * the last (load-balancer) hop, so a caller-supplied prefix cannot win.
+ * `JFK_TRUSTED_PROXY_HOPS` must be set before X-Forwarded-For is trusted.
+ * With hops=1 the client is the address immediately left of the last
+ * (load-balancer) hop, so a caller-supplied prefix or X-Real-IP header
+ * cannot win.
  */
 
 export type ClientIpRequest = {
@@ -33,9 +34,6 @@ export function readTrustedClientIp(
       trustedProxyHops,
     );
     if (forwardedFor) return forwardedFor;
-
-    const realIp = normalizeClientAddress(req.headers.get("x-real-ip"));
-    if (realIp) return realIp;
   }
 
   return "";

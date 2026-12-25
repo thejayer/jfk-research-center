@@ -10,7 +10,6 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
-  type WheelEvent as ReactWheelEvent,
 } from "react";
 import {
   forceCenter,
@@ -47,7 +46,7 @@ const canvasHeight = 640;
 const cardWidth = 178;
 const cardHeight = 88;
 const defaultZoom = 0.84;
-const minZoom = 0.68;
+const minZoom = 0.38;
 const maxZoom = 1.35;
 const typeOptions: Array<{ type: CooccurrenceNode["type"]; label: string }> = [
   { type: "person", label: "People" },
@@ -99,7 +98,14 @@ export function CaseLinkChart({
     startY: number;
     panX: number;
     panY: number;
+    horizontalOnly: boolean;
+    captured: boolean;
   } | null>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const hasAutoFittedRef = useRef(false);
+  const userAdjustedViewRef = useRef(false);
+  const [fitZoom, setFitZoom] = useState(defaultZoom);
+  const [stageOverflows, setStageOverflows] = useState(false);
   const latestRequestIdRef = useRef(0);
 
   const [minRecords, setMinRecords] = useState(initialUrlState.minRecords ?? 0);
@@ -113,7 +119,12 @@ export function CaseLinkChart({
     () =>
       chartReady
         ? buildLayout(chart.nodes, chart.links, visibleTypeSet)
-        : { nodes: [] as PositionedNode[], links: [] as PositionedLink[] },
+        : {
+            nodes: [] as PositionedNode[],
+            links: [] as PositionedLink[],
+            stageWidth: canvasWidth,
+            stageHeight: canvasHeight,
+          },
     [chart.nodes, chart.links, chartReady, visibleTypeSet],
   );
   const visibleNodeIds = useMemo(
@@ -366,46 +377,124 @@ export function CaseLinkChart({
     setPathEndId("");
   };
 
-  const resetView = () => {
-    setZoom(defaultZoom);
-    setPan({ x: 0, y: 0 });
+  const fitView = useCallback((): boolean => {
+    const el = canvasRef.current;
+    if (!el) return false;
+    const vw = el.clientWidth;
+    const vh = el.clientHeight;
+    if (vw <= 0 || vh <= 0) return false;
+    const pad = 24;
+    const nextZoom = clamp(
+      Math.min(
+        (vw - pad * 2) / layout.stageWidth,
+        (vh - pad * 2) / layout.stageHeight,
+      ),
+      minZoom,
+      maxZoom,
+    );
+    setFitZoom(nextZoom);
+    setZoom(nextZoom);
+    setStageOverflows(layout.stageWidth * nextZoom > vw + 1);
+    setPan({
+      x: (vw - layout.stageWidth * nextZoom) / 2,
+      y: (vh - layout.stageHeight * nextZoom) / 2,
+    });
+    return true;
+  }, [layout.stageHeight, layout.stageWidth]);
+
+  useEffect(() => {
+    const vw = canvasRef.current?.clientWidth ?? 0;
+    if (vw > 0) setStageOverflows(layout.stageWidth * zoom > vw + 1);
+  }, [layout.stageWidth, zoom]);
+
+  useEffect(() => {
+    if (!chartReady || layout.nodes.length === 0) return;
+    if (!hasAutoFittedRef.current || !userAdjustedViewRef.current) {
+      if (fitView()) hasAutoFittedRef.current = true;
+    }
+  }, [chartReady, fitView, layout.nodes.length]);
+
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (!chartReady || layout.nodes.length === 0) return;
+      if (!hasAutoFittedRef.current || !userAdjustedViewRef.current) {
+        if (fitView()) hasAutoFittedRef.current = true;
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [chartReady, fitView, layout.nodes.length]);
+
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const handleWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      userAdjustedViewRef.current = true;
+      const direction = event.deltaY > 0 ? -1 : 1;
+      setZoom((current) =>
+        clamp(current + direction * 0.08, minZoom, maxZoom),
+      );
+    };
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, []);
+
+  const handleFitAll = () => {
+    userAdjustedViewRef.current = false;
+    fitView();
   };
 
+  const resetView = handleFitAll;
+
+  const isZoomed = zoom > fitZoom + 0.02;
+
   const onCanvasPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const unzoomedTouch = event.pointerType === "touch" && !isZoomed;
+    if (unzoomedTouch && !stageOverflows) return;
     const target = event.target as Element;
     if (target.closest("[data-chart-interactive='true']")) return;
+    if (!unzoomedTouch) {
+      userAdjustedViewRef.current = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
     dragStateRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       panX: pan.x,
       panY: pan.y,
+      horizontalOnly: unzoomedTouch,
+      captured: !unzoomedTouch,
     };
-    event.currentTarget.setPointerCapture(event.pointerId);
   };
 
   const onCanvasPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragStateRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    setPan({
-      x: drag.panX + event.clientX - drag.startX,
-      y: drag.panY + event.clientY - drag.startY,
-    });
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (drag.horizontalOnly) {
+      if (Math.abs(dx) < 6) return;
+      userAdjustedViewRef.current = true;
+      setPan({ x: drag.panX + dx, y: drag.panY });
+      return;
+    }
+    userAdjustedViewRef.current = true;
+    setPan({ x: drag.panX + dx, y: drag.panY + dy });
   };
 
   const onCanvasPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (dragStateRef.current?.pointerId === event.pointerId) {
+    const drag = dragStateRef.current;
+    if (drag?.pointerId === event.pointerId) {
       dragStateRef.current = null;
-      event.currentTarget.releasePointerCapture(event.pointerId);
+      if (drag.captured && event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
     }
-  };
-
-  const onCanvasWheel = (event: ReactWheelEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const direction = event.deltaY > 0 ? -1 : 1;
-    setZoom((current) =>
-      clamp(current + direction * 0.08, minZoom, maxZoom),
-    );
   };
 
   return (
@@ -578,6 +667,7 @@ export function CaseLinkChart({
 
       <div className="case-link-workspace">
         <div
+          ref={canvasRef}
           className="case-link-canvas"
           role="region"
           aria-label="Pan and zoom case link chart. Select a card to inspect its connections."
@@ -585,22 +675,33 @@ export function CaseLinkChart({
           onPointerMove={onCanvasPointerMove}
           onPointerUp={onCanvasPointerUp}
           onPointerCancel={onCanvasPointerUp}
-          onWheel={onCanvasWheel}
+          style={{
+            touchAction: isZoomed ? "none" : "pan-y pinch-zoom",
+          }}
         >
           <div className="case-link-zoom-controls" data-chart-interactive="true">
             <button
               type="button"
               aria-label="Zoom in"
-              onClick={() => setZoom((z) => clamp(z + 0.1, minZoom, maxZoom))}
+              onClick={() => {
+                userAdjustedViewRef.current = true;
+                setZoom((z) => clamp(z + 0.1, minZoom, maxZoom));
+              }}
             >
               +
             </button>
             <button
               type="button"
               aria-label="Zoom out"
-              onClick={() => setZoom((z) => clamp(z - 0.1, minZoom, maxZoom))}
+              onClick={() => {
+                userAdjustedViewRef.current = true;
+                setZoom((z) => clamp(z - 0.1, minZoom, maxZoom));
+              }}
             >
               -
+            </button>
+            <button type="button" onClick={handleFitAll}>
+              Fit all
             </button>
             <button type="button" onClick={resetView}>
               Reset
@@ -610,8 +711,8 @@ export function CaseLinkChart({
           <div
             className="case-link-stage"
             style={{
-              width: canvasWidth,
-              height: canvasHeight,
+              width: layout.stageWidth,
+              height: layout.stageHeight,
               transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             }}
           >
@@ -620,7 +721,7 @@ export function CaseLinkChart({
             ) : null}
             <svg
               className="case-link-lines"
-              viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
+              viewBox={`0 0 ${layout.stageWidth} ${layout.stageHeight}`}
               aria-hidden="true"
             >
               {layout.links.map((link) => {
@@ -691,6 +792,26 @@ export function CaseLinkChart({
                 selected ||
                 (connectedNodeIds.has(source.id) &&
                   connectedNodeIds.has(target.id));
+              const interactiveEdgeLabels = zoom >= 0.8;
+
+              if (!interactiveEdgeLabels) {
+                return (
+                  <span
+                    key={link.id}
+                    className="case-link-edge-button case-link-edge-label"
+                    data-path={pathEdge}
+                    data-selected={selected}
+                    data-dimmed={!highlighted}
+                    style={{
+                      left: midX,
+                      top: midY - 8,
+                    }}
+                    aria-hidden="true"
+                  >
+                    {link.label}
+                  </span>
+                );
+              }
 
               return (
                 <button
@@ -700,10 +821,10 @@ export function CaseLinkChart({
                   data-chart-interactive="true"
                   data-path={pathEdge}
                   data-selected={selected}
+                  data-dimmed={!highlighted}
                   style={{
                     left: midX,
                     top: midY - 8,
-                    opacity: highlighted ? 1 : 0.22,
                   }}
                   aria-label={`Inspect ${link.sourceName} and ${link.targetName}: ${link.label}`}
                   onClick={() => selectLink(link.id)}
@@ -727,10 +848,10 @@ export function CaseLinkChart({
                   data-path={pathNode}
                   data-type={node.type}
                   data-selected={selected}
+                  data-dimmed={!connected}
                   style={{
                     left: node.x ?? 0,
                     top: node.y ?? 0,
-                    opacity: connected ? 1 : 0.34,
                   }}
                   onClick={() => selectNode(node.id)}
                   onMouseEnter={() => setHoveredNodeId(node.id)}
@@ -1213,7 +1334,7 @@ export function CaseLinkChart({
             var(--surface);
           background-size: 44px 44px;
           box-shadow: var(--shadow-md);
-          touch-action: none;
+          touch-action: pan-y pinch-zoom;
           cursor: grab;
         }
         .case-link-canvas:active {
@@ -1246,6 +1367,11 @@ export function CaseLinkChart({
         .case-link-edge-button {
           position: absolute;
           z-index: 1;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 32px;
+          min-height: 32px;
           max-width: 116px;
           transform: translate(-50%, -50%);
           overflow: hidden;
@@ -1259,26 +1385,39 @@ export function CaseLinkChart({
           font-family: var(--font-mono);
           font-size: 0.68rem;
           line-height: 1;
-          padding: 6px 8px;
+          padding: 6px 10px;
           cursor: pointer;
           transition:
-            opacity var(--motion),
             border-color var(--motion),
             background var(--motion),
             color var(--motion),
             box-shadow var(--motion),
             transform var(--motion);
         }
+        .case-link-edge-label {
+          pointer-events: none;
+          cursor: default;
+        }
+        .case-link-edge-button[data-dimmed="true"] {
+          background: var(--bg);
+          border-style: dashed;
+          border-color: var(--border);
+          color: var(--text-muted);
+        }
         .case-link-edge-button:hover,
         .case-link-edge-button:focus-visible,
         .case-link-edge-button[data-path="true"],
         .case-link-edge-button[data-selected="true"] {
+          border-style: solid;
           border-color: var(--accent);
           background: color-mix(in srgb, var(--accent) 12%, var(--surface));
           color: var(--text);
           box-shadow: var(--shadow-md);
-          outline: none;
           transform: translate(-50%, -50%) translateY(-1px);
+        }
+        .case-link-edge-button:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
         }
         .case-link-node {
           position: absolute;
@@ -1298,19 +1437,28 @@ export function CaseLinkChart({
           box-shadow: var(--shadow-sm);
           cursor: pointer;
           transition:
-            opacity var(--motion),
             border-color var(--motion),
             box-shadow var(--motion),
             transform var(--motion);
+        }
+        .case-link-node[data-dimmed="true"] {
+          background: var(--bg);
+          border-style: dashed;
+          border-color: var(--border);
+          color: var(--text-muted);
         }
         .case-link-node:hover,
         .case-link-node:focus-visible,
         .case-link-node[data-path="true"],
         .case-link-node[data-selected="true"] {
+          border-style: solid;
           border-color: var(--accent);
           box-shadow: var(--shadow-md);
           transform: translate(-50%, -50%) translateY(-2px);
-          outline: none;
+        }
+        .case-link-node:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
         }
         .case-link-node[data-type="person"] {
           border-top-color: var(--accent);
@@ -1588,18 +1736,27 @@ function buildLayout(
   chartNodes: CaseLinkChartNode[],
   chartLinks: CaseLinkChartLink[],
   visibleTypes: Set<CooccurrenceNode["type"]>,
-): { nodes: PositionedNode[]; links: PositionedLink[] } {
-  const nodes: PositionedNode[] = chartNodes
-    .filter((node) => visibleTypes.has(node.type))
-    .map((node, index, arr) => {
-      const angle = (index / Math.max(1, arr.length)) * Math.PI * 2;
-      const radius = 190 + (index % 5) * 28;
-      return {
-        ...node,
-        x: canvasWidth / 2 + Math.cos(angle) * radius,
-        y: canvasHeight / 2 + Math.sin(angle) * radius,
-      };
-    });
+): {
+  nodes: PositionedNode[];
+  links: PositionedLink[];
+  stageWidth: number;
+  stageHeight: number;
+} {
+  const visibleNodes = chartNodes.filter((node) => visibleTypes.has(node.type));
+  const cols = Math.max(4, Math.ceil(Math.sqrt(visibleNodes.length * 1.4)));
+  const rows = Math.max(3, Math.ceil(visibleNodes.length / cols));
+  const stageWidth = Math.max(canvasWidth, cols * (cardWidth + 56) + 120);
+  const stageHeight = Math.max(canvasHeight, rows * (cardHeight + 68) + 140);
+
+  const nodes: PositionedNode[] = visibleNodes.map((node, index, arr) => {
+    const angle = (index / Math.max(1, arr.length)) * Math.PI * 2;
+    const radius = Math.min(stageWidth, stageHeight) * 0.32 + (index % 5) * 24;
+    return {
+      ...node,
+      x: stageWidth / 2 + Math.cos(angle) * radius,
+      y: stageHeight / 2 + Math.sin(angle) * radius,
+    };
+  });
   const nodeIds = new Set(nodes.map((node) => node.id));
   const links: PositionedLink[] = chartLinks
     .filter((link) => nodeIds.has(link.source) && nodeIds.has(link.target))
@@ -1610,18 +1767,18 @@ function buildLayout(
       "link",
       forceLink<PositionedNode, PositionedLink>(links)
         .id((node) => node.id)
-        .distance((link) => Math.max(138, 230 - link.count * 5))
+        .distance((link) => Math.max(220, 310 - link.count * 4))
         .strength((link) => Math.min(0.5, 0.14 + Math.log1p(link.count) / 12)),
     )
-    .force("charge", forceManyBody<PositionedNode>().strength(-780))
+    .force("charge", forceManyBody<PositionedNode>().strength(-1100))
     .force(
       "center",
-      forceCenter<PositionedNode>(canvasWidth / 2, canvasHeight / 2),
+      forceCenter<PositionedNode>(stageWidth / 2, stageHeight / 2),
     )
     .force(
       "collide",
       forceCollide<PositionedNode>(
-        () => Math.max(cardWidth, cardHeight) * 0.62,
+        () => Math.hypot(cardWidth, cardHeight) * 0.56,
       ),
     )
     .stop();
@@ -1630,20 +1787,52 @@ function buildLayout(
     simulation.tick();
   }
 
-  for (const node of nodes) {
-    node.x = clamp(
-      node.x ?? canvasWidth / 2,
-      cardWidth / 2 + 18,
-      canvasWidth - cardWidth / 2 - 18,
-    );
-    node.y = clamp(
-      node.y ?? canvasHeight / 2,
-      cardHeight / 2 + 18,
-      canvasHeight - cardHeight / 2 - 18,
-    );
+  const minDx = cardWidth + 20;
+  // Extra vertical slack covers 2-line titles that grow slightly taller than cardHeight.
+  const minDy = cardHeight + 28;
+  const minX = cardWidth / 2 + 24;
+  const maxX = stageWidth - cardWidth / 2 - 24;
+  const minY = cardHeight / 2 + 76;
+  const maxY = stageHeight - cardHeight / 2 - 24;
+
+  for (let iter = 0; iter < 40; iter += 1) {
+    let moved = false;
+    for (let i = 0; i < nodes.length; i += 1) {
+      for (let j = i + 1; j < nodes.length; j += 1) {
+        const a = nodes[i]!;
+        const b = nodes[j]!;
+        let dx = (b.x ?? stageWidth / 2) - (a.x ?? stageWidth / 2);
+        let dy = (b.y ?? stageHeight / 2) - (a.y ?? stageHeight / 2);
+        if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) {
+          dx = j % 2 === 0 ? 1 : -1;
+          dy = 0.5;
+        }
+        const overlapX = minDx - Math.abs(dx);
+        const overlapY = minDy - Math.abs(dy);
+        if (overlapX > 0 && overlapY > 0) {
+          moved = true;
+          if (overlapX < overlapY) {
+            const shift = overlapX / 2 + 0.5;
+            const sign = dx >= 0 ? 1 : -1;
+            a.x = (a.x ?? stageWidth / 2) - sign * shift;
+            b.x = (b.x ?? stageWidth / 2) + sign * shift;
+          } else {
+            const shift = overlapY / 2 + 0.5;
+            const sign = dy >= 0 ? 1 : -1;
+            a.y = (a.y ?? stageHeight / 2) - sign * shift;
+            b.y = (b.y ?? stageHeight / 2) + sign * shift;
+          }
+        }
+      }
+    }
+    for (const node of nodes) {
+      node.x = clamp(node.x ?? stageWidth / 2, minX, maxX);
+      node.y = clamp(node.y ?? stageHeight / 2, minY, maxY);
+    }
+    if (!moved) break;
   }
 
-  return { nodes, links };
+  return { nodes, links, stageWidth, stageHeight };
 }
 
 function resolveNode(

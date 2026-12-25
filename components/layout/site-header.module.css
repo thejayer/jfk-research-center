@@ -123,12 +123,12 @@
   top: calc(100% + 12px);
   left: 0;
   width: min(300px, calc(100dvw - 32px));
-  max-height: calc(100dvh - var(--header-height) - 46px);
+  max-height: calc(100dvh - var(--header-height) - 24px);
   overflow-y: auto;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 14px;
-  padding: 14px;
+  gap: 12px;
+  padding: 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
@@ -139,7 +139,7 @@
   top: calc(100% + 2px);
   right: var(--container-pad);
   left: auto;
-  width: min(650px, calc(100% - var(--container-pad) * 2));
+  width: min(720px, calc(100dvw - var(--container-pad) * 2));
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
