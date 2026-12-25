@@ -10,7 +10,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(20px, 3vw, 28px);
-  align-items: end;
+  align-items: start;
   padding-bottom: 30px;
   border-bottom: 1px solid var(--border);
 }

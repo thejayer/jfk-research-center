@@ -137,3 +137,90 @@ export function tensionMapAnchor(tensionType: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "") || "other"}`;
 }
+
+export const TENSION_MAP_PAGE_SIZE = 24;
+
+export type TensionMapFilterInput = {
+  type?: string | null;
+  status?: OpenQuestionStatus | null;
+  query?: string | null;
+  page?: number | null;
+  pageSize?: number;
+};
+
+export type TensionMapPage = {
+  items: TensionMapThread[];
+  total: number;
+  page: number;
+  pageCount: number;
+  pageSize: number;
+  startIndex: number;
+  endIndex: number;
+  activeType: string | null;
+  activeStatus: OpenQuestionStatus | null;
+  query: string;
+};
+
+/**
+ * Flattens grouped tension threads, applies type/status/keyword filters, and
+ * returns a deterministic paginated slice for /tensions.
+ */
+export function filterAndPaginateTensions(
+  groups: readonly TensionMapGroup[],
+  input: TensionMapFilterInput = {},
+): TensionMapPage {
+  const pageSize = Math.max(1, input.pageSize ?? TENSION_MAP_PAGE_SIZE);
+  const rawType = input.type?.trim().toLowerCase() ?? "";
+  const activeType =
+    rawType && groups.some((g) => g.tensionType === rawType) ? rawType : null;
+  const activeStatus: OpenQuestionStatus | null =
+    input.status === "open" ||
+    input.status === "partially_resolved" ||
+    input.status === "resolved"
+      ? input.status
+      : null;
+  const query = input.query?.trim() ?? "";
+  const qLower = query.toLowerCase();
+
+  const sourceThreads = groups
+    .filter((group) => !activeType || group.tensionType === activeType)
+    .flatMap((group) => group.threads);
+
+  const filtered = sourceThreads.filter((thread) => {
+    if (activeStatus && thread.status !== activeStatus) return false;
+    if (qLower) {
+      const haystacks = [
+        thread.question,
+        thread.summary ?? "",
+        thread.topicTitle,
+        thread.supportingDocIds.join(" "),
+      ];
+      if (!haystacks.some((h) => h.toLowerCase().includes(qLower))) return false;
+    }
+    return true;
+  });
+
+  const total = filtered.length;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const requestedPage =
+    typeof input.page === "number" && Number.isFinite(input.page)
+      ? Math.floor(input.page)
+      : 1;
+  const page = Math.max(1, Math.min(pageCount, requestedPage));
+  const offset = (page - 1) * pageSize;
+  const items = filtered.slice(offset, offset + pageSize);
+
+  return {
+    items,
+    total,
+    page,
+    pageCount,
+    pageSize,
+    startIndex: total === 0 ? 0 : offset + 1,
+    endIndex: total === 0 ? 0 : offset + items.length,
+    activeType,
+    activeStatus,
+    query,
+  };
+}
+

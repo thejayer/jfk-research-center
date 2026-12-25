@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { fetchTensionMapTopics } from "@/lib/api-client";
-import { buildTensionMap, tensionMapAnchor } from "@/lib/tension-map";
-import type { TensionMapGroup, TensionMapThread } from "@/lib/tension-map";
+import {
+  buildTensionMap,
+  filterAndPaginateTensions,
+} from "@/lib/tension-map";
+import type { TensionMapThread } from "@/lib/tension-map";
+import type { OpenQuestionStatus } from "@/lib/api-types";
 import { formatNumber } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
@@ -30,9 +34,52 @@ const statusLabel = {
   resolved: "Resolved",
 } as const;
 
-export default async function TensionMapPage() {
+type TensionsSearchParams = Record<string, string | string[] | undefined>;
+
+function oneParam(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
+}
+
+function buildTensionsHref(next: {
+  type?: string | null;
+  status?: OpenQuestionStatus | null;
+  q?: string | null;
+  page?: number | null;
+}): string {
+  const sp = new URLSearchParams();
+  if (next.type) sp.set("type", next.type);
+  if (next.status) sp.set("status", next.status);
+  if (next.q?.trim()) sp.set("q", next.q.trim());
+  if (next.page && next.page > 1) sp.set("page", String(next.page));
+  const qs = sp.toString();
+  return qs ? `/tensions?${qs}` : "/tensions";
+}
+
+export default async function TensionMapPage({
+  searchParams,
+}: {
+  searchParams?: Promise<TensionsSearchParams>;
+}) {
+  const resolvedParams = searchParams ? await searchParams : {};
+  const rawType = oneParam(resolvedParams.type) || null;
+  const rawStatus = oneParam(resolvedParams.status);
+  const parsedStatus: OpenQuestionStatus | null =
+    rawStatus === "open" ||
+    rawStatus === "partially_resolved" ||
+    rawStatus === "resolved"
+      ? rawStatus
+      : null;
+  const rawQuery = oneParam(resolvedParams.q);
+  const rawPage = Number(oneParam(resolvedParams.page));
+
   const topics = await fetchTensionMapTopics();
   const groups = buildTensionMap(topics);
+  const paged = filterAndPaginateTensions(groups, {
+    type: rawType,
+    status: parsedStatus,
+    query: rawQuery,
+    page: Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1,
+  });
   const totalThreads = groups.reduce((sum, group) => sum + group.threadCount, 0);
   const totalDocuments = new Set(
     groups.flatMap((group) =>
@@ -43,6 +90,7 @@ export default async function TensionMapPage() {
     (sum, group) => sum + group.statusCounts.open,
     0,
   );
+  const hasFilters = Boolean(paged.activeType || paged.activeStatus || paged.query);
 
   return (
     <div className="container" style={{ paddingTop: 20, paddingBottom: 96 }}>
@@ -164,7 +212,7 @@ export default async function TensionMapPage() {
       {groups.length > 0 ? (
         <>
           <nav
-            aria-label="Tension groups"
+            aria-label="Filter by tension type"
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
@@ -172,43 +220,289 @@ export default async function TensionMapPage() {
               marginTop: 26,
             }}
           >
-            {groups.map((group) => (
-              <a
-                key={group.tensionType}
-                href={`#${tensionMapAnchor(group.tensionType)}`}
-                style={{
-                  border: "1px solid var(--border)",
-                  borderRadius: 8,
-                  background: "var(--surface)",
-                  color: "var(--text)",
-                  textDecoration: "none",
-                  padding: "12px 14px",
-                  display: "grid",
-                  gap: 6,
-                }}
-              >
-                <span style={{ fontSize: "0.9rem" }}>
-                  {tensionLabel(group.tensionType)}
-                </span>
-                <span className="muted num" style={{ fontSize: "0.78rem" }}>
-                  {formatNumber(group.threadCount)} threads /{" "}
-                  {formatNumber(group.documentCount)} sources
-                </span>
-              </a>
-            ))}
+            {groups.map((group) => {
+              const isActive = paged.activeType === group.tensionType;
+              return (
+                <Link
+                  prefetch={false}
+                  key={group.tensionType}
+                  href={buildTensionsHref({
+                    type: isActive ? null : group.tensionType,
+                    status: paged.activeStatus,
+                    q: paged.query,
+                    page: 1,
+                  })}
+                  aria-current={isActive ? "true" : undefined}
+                  style={{
+                    border: `1px solid ${isActive ? "var(--accent)" : "var(--border)"}`,
+                    borderRadius: 8,
+                    background: isActive ? "var(--accent-soft)" : "var(--surface)",
+                    color: "var(--text)",
+                    textDecoration: "none",
+                    padding: "12px 14px",
+                    display: "grid",
+                    gap: 6,
+                  }}
+                >
+                  <span style={{ fontSize: "0.9rem", fontWeight: isActive ? 600 : 400 }}>
+                    {tensionLabel(group.tensionType)}
+                  </span>
+                  <span className="muted num" style={{ fontSize: "0.78rem" }}>
+                    {formatNumber(group.threadCount)} threads /{" "}
+                    {formatNumber(group.documentCount)} sources
+                  </span>
+                </Link>
+              );
+            })}
           </nav>
 
-          <section aria-label="Mapped tensions" style={{ marginTop: 56 }}>
-            <SectionHeading
-              eyebrow="Mapped tensions"
-              title="Browse by tension type"
-              description="Each group collects unresolved threads across topics and keeps source links visible."
-            />
-            <div style={{ display: "grid", gap: 34 }}>
-              {groups.map((group) => (
-                <TensionGroupSection key={group.tensionType} group={group} />
-              ))}
+          <section
+            aria-label="Tension filters"
+            style={{
+              marginTop: 24,
+              border: "1px solid var(--border)",
+              borderRadius: "var(--radius-md)",
+              background: "var(--surface)",
+              padding: 16,
+              display: "grid",
+              gap: 14,
+            }}
+          >
+            <form
+              method="GET"
+              action="/tensions"
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 10,
+                alignItems: "center",
+              }}
+            >
+              {paged.activeType && (
+                <input type="hidden" name="type" value={paged.activeType} />
+              )}
+              {paged.activeStatus && (
+                <input type="hidden" name="status" value={paged.activeStatus} />
+              )}
+              <label htmlFor="tensions-q" className="sr-only">
+                Search tension threads
+              </label>
+              <input
+                id="tensions-q"
+                type="search"
+                name="q"
+                defaultValue={paged.query}
+                placeholder="Filter by keyword, topic, or record ID..."
+                style={{
+                  flex: "1 1 240px",
+                  minWidth: 0,
+                  minHeight: 40,
+                  padding: "8px 12px",
+                  borderRadius: 6,
+                  border: "1px solid var(--border-strong)",
+                  background: "var(--bg)",
+                  color: "var(--text)",
+                  font: "inherit",
+                  fontSize: "0.92rem",
+                }}
+              />
+              <button
+                type="submit"
+                style={{
+                  minHeight: 40,
+                  padding: "8px 16px",
+                  borderRadius: 6,
+                  border: "1px solid var(--accent)",
+                  background: "var(--accent)",
+                  color: "var(--surface)",
+                  font: "inherit",
+                  fontSize: "0.9rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Filter
+              </button>
+              {hasFilters && (
+                <LinkButton href="/tensions" variant="secondary" size="sm">
+                  Clear filters
+                </LinkButton>
+              )}
+            </form>
+
+            <div
+              role="group"
+              aria-label="Filter by thread status"
+              style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}
+            >
+              <span className="muted" style={{ fontSize: "0.78rem", marginRight: 4 }}>
+                Status:
+              </span>
+              {([
+                [null, "All"],
+                ["open", "Open"],
+                ["partially_resolved", "Partial"],
+                ["resolved", "Resolved"],
+              ] as const).map(([value, label]) => {
+                const active = paged.activeStatus === value;
+                return (
+                  <Link
+                    prefetch={false}
+                    key={label}
+                    href={buildTensionsHref({
+                      type: paged.activeType,
+                      status: value,
+                      q: paged.query,
+                      page: 1,
+                    })}
+                    aria-current={active ? "true" : undefined}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      minHeight: 34,
+                      padding: "4px 12px",
+                      borderRadius: 999,
+                      fontSize: "0.82rem",
+                      textDecoration: "none",
+                      border: `1px solid ${active ? "var(--text)" : "var(--border)"}`,
+                      background: active ? "var(--text)" : "var(--bg)",
+                      color: active ? "var(--bg)" : "var(--text)",
+                    }}
+                  >
+                    {label}
+                  </Link>
+                );
+              })}
             </div>
+          </section>
+
+          <section aria-label="Mapped tensions" style={{ marginTop: 34 }}>
+            <SectionHeading
+              eyebrow={paged.activeType ? tensionLabel(paged.activeType) : "Mapped tensions"}
+              title={
+                paged.total === 0
+                  ? "No matching threads"
+                  : `Showing ${formatNumber(paged.startIndex)}–${formatNumber(paged.endIndex)} of ${formatNumber(paged.total)} threads`
+              }
+              description={
+                hasFilters
+                  ? "Filtered results across open-question research leads. Each card links back to supporting records."
+                  : "Browse paginated research leads across tension types. Use the type cards or keyword filter to narrow the list."
+              }
+            />
+            {paged.items.length > 0 ? (
+              <>
+                <div
+                  data-tensions-list="true"
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+                    gap: 14,
+                  }}
+                >
+                  {paged.items.map((thread) => (
+                    <TensionThreadCard key={thread.id} thread={thread} />
+                  ))}
+                </div>
+                {paged.pageCount > 1 && (
+                  <nav
+                    aria-label="Pagination"
+                    style={{
+                      marginTop: 28,
+                      paddingTop: 18,
+                      borderTop: "1px solid var(--border)",
+                      display: "flex",
+                      flexWrap: "wrap",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 12,
+                    }}
+                  >
+                    <div className="muted num" style={{ fontSize: "0.86rem" }}>
+                      Page {formatNumber(paged.page)} of {formatNumber(paged.pageCount)}
+                    </div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {paged.page > 1 ? (
+                        <LinkButton
+                          href={buildTensionsHref({
+                            type: paged.activeType,
+                            status: paged.activeStatus,
+                            q: paged.query,
+                            page: paged.page - 1,
+                          })}
+                          variant="secondary"
+                          size="sm"
+                        >
+                          Previous
+                        </LinkButton>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          style={{
+                            padding: "6px 12px",
+                            border: "1px solid var(--border)",
+                            borderRadius: 6,
+                            background: "var(--surface)",
+                            color: "var(--text-muted)",
+                            font: "inherit",
+                            fontSize: "0.85rem",
+                            cursor: "not-allowed",
+                          }}
+                        >
+                          Previous
+                        </button>
+                      )}
+                      {paged.page < paged.pageCount ? (
+                        <LinkButton
+                          href={buildTensionsHref({
+                            type: paged.activeType,
+                            status: paged.activeStatus,
+                            q: paged.query,
+                            page: paged.page + 1,
+                          })}
+                          variant="secondary"
+                          size="sm"
+                        >
+                          Next
+                        </LinkButton>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          style={{
+                            padding: "6px 12px",
+                            border: "1px solid var(--border)",
+                            borderRadius: 6,
+                            background: "var(--surface)",
+                            color: "var(--text-muted)",
+                            font: "inherit",
+                            fontSize: "0.85rem",
+                            cursor: "not-allowed",
+                          }}
+                        >
+                          Next
+                        </button>
+                      )}
+                    </div>
+                  </nav>
+                )}
+              </>
+            ) : (
+              <div
+                style={{
+                  border: "1px dashed var(--border-strong)",
+                  borderRadius: "var(--radius-md)",
+                  background: "var(--surface)",
+                  padding: 24,
+                  color: "var(--text-muted)",
+                  lineHeight: 1.6,
+                }}
+              >
+                No threads match the active filters. Clear filters to view all{" "}
+                {formatNumber(totalThreads)} tension threads.
+              </div>
+            )}
           </section>
         </>
       ) : (
@@ -228,71 +522,6 @@ export default async function TensionMapPage() {
         </section>
       )}
     </div>
-  );
-}
-
-function TensionGroupSection({ group }: { group: TensionMapGroup }) {
-  return (
-    <section
-      id={tensionMapAnchor(group.tensionType)}
-      aria-label={tensionLabel(group.tensionType)}
-      style={{
-        borderTop: "1px solid var(--border)",
-        paddingTop: 22,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "start",
-          gap: 20,
-          flexWrap: "wrap",
-          marginBottom: 18,
-        }}
-      >
-        <div>
-          <h2
-            style={{
-              fontFamily: "var(--font-serif)",
-              letterSpacing: 0,
-              fontWeight: 500,
-              marginBottom: 6,
-            }}
-          >
-            {tensionLabel(group.tensionType)}
-          </h2>
-          <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
-            {formatNumber(group.threadCount)} threads across{" "}
-            {formatNumber(group.topicCount)} topics and{" "}
-            {formatNumber(group.documentCount)} supporting records.
-          </p>
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-          <Badge tone="neutral" size="sm">
-            {formatNumber(group.statusCounts.open)} open
-          </Badge>
-          <Badge tone="muted" size="sm">
-            {formatNumber(group.statusCounts.partially_resolved)} partial
-          </Badge>
-          <Badge tone="outline" size="sm">
-            {formatNumber(group.statusCounts.resolved)} resolved
-          </Badge>
-        </div>
-      </div>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
-          gap: 14,
-        }}
-      >
-        {group.threads.map((thread) => (
-          <TensionThreadCard key={thread.id} thread={thread} />
-        ))}
-      </div>
-    </section>
   );
 }
 

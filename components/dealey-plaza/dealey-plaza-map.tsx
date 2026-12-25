@@ -119,7 +119,10 @@ export function DealeyPlazaMap({ data }: Props) {
     zoomAround(center.x, center.y, e.deltaY > 0 ? 1.15 : 1 / 1.15);
   };
 
+  const isZoomed = viewBox.w < INITIAL_VIEWBOX.w - 1;
+
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === "touch" && !isZoomed) return;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointersRef.current.size === 2) {
@@ -268,7 +271,7 @@ export function DealeyPlazaMap({ data }: Props) {
   const elmEnd = a(ANCHORS.elmEnd.lat, ANCHORS.elmEnd.lng);
 
   return (
-    <div className="dp-wrap">
+    <div className={`dp-wrap ${selected ? "" : "dp-wrap-no-selection"}`}>
       <div className="dp-toolbar">
         <div className="dp-filter-group" role="group" aria-label="Perceived shot-origin filters">
         <span className="dp-legend-label">Perceived shot origin</span>
@@ -302,43 +305,7 @@ export function DealeyPlazaMap({ data }: Props) {
           >
             Show all
           </button>
-        <div
-          className="dp-zoom"
-          role="group"
-          aria-label="Zoom map"
-        >
-          <button
-            type="button"
-            className="dp-chip"
-            onClick={() => zoomButton(1 / 1.25)}
-            aria-label="Zoom in"
-          >
-            +
-          </button>
-          <button
-            type="button"
-            className="dp-chip"
-            onClick={() => zoomButton(1.25)}
-            aria-label="Zoom out"
-          >
-            −
-          </button>
-          <button
-            type="button"
-            className="dp-chip"
-            onClick={resetView}
-            aria-label="Reset map view"
-            disabled={
-              viewBox.x === INITIAL_VIEWBOX.x &&
-              viewBox.y === INITIAL_VIEWBOX.y &&
-              viewBox.w === INITIAL_VIEWBOX.w &&
-              viewBox.h === INITIAL_VIEWBOX.h
-            }
-          >
-            Reset
-          </button>
         </div>
-      </div>
       </div>
 
       <div className="dp-active-summary" aria-live="polite">
@@ -346,6 +313,45 @@ export function DealeyPlazaMap({ data }: Props) {
       </div>
 
       <div className="dp-stage">
+        <div className="dp-stage-bar">
+          <span className="dp-legend-label">Schematic plaza map (Ctrl/Cmd + scroll to zoom)</span>
+          <div
+            className="dp-zoom"
+            role="group"
+            aria-label="Zoom map"
+          >
+            <button
+              type="button"
+              className="dp-chip"
+              onClick={() => zoomButton(1 / 1.25)}
+              aria-label="Zoom in"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="dp-chip"
+              onClick={() => zoomButton(1.25)}
+              aria-label="Zoom out"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className="dp-chip"
+              onClick={resetView}
+              aria-label="Reset map view"
+              disabled={
+                viewBox.x === INITIAL_VIEWBOX.x &&
+                viewBox.y === INITIAL_VIEWBOX.y &&
+                viewBox.w === INITIAL_VIEWBOX.w &&
+                viewBox.h === INITIAL_VIEWBOX.h
+              }
+            >
+              Reset
+            </button>
+          </div>
+        </div>
         <svg
           id="dealey-plaza-map"
           ref={svgRef}
@@ -359,7 +365,7 @@ export function DealeyPlazaMap({ data }: Props) {
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           style={{
-            touchAction: "none",
+            touchAction: isZoomed ? "none" : "pan-y",
             cursor: panRef.current ? "grabbing" : "grab",
           }}
         >
@@ -734,9 +740,9 @@ function pinTone(origin: string | null): string {
     case "Texas School Book Depository":
       return "var(--accent)";
     case "Grassy knoll / stockade fence":
-      return "#b45309";
+      return "var(--dp-origin-knoll)";
     case "Triple underpass area":
-      return "#0e7490";
+      return "var(--dp-origin-underpass)";
     default:
       return "var(--text-muted)";
   }

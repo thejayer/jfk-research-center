@@ -50,29 +50,31 @@ const ROUTES = [
   {
     name: "mention-search",
     path: "/search?q=Oswald&mode=mention",
-    viewports: ["desktop"],
   },
   { name: "custom-timeline", path: "/timeline?view=custom" },
-  { name: "timeline", path: "/timeline", viewports: ["desktop"] },
+  { name: "timeline", path: "/timeline" },
   { name: "timeline-list", path: "/timeline?view=list" },
+  { name: "timeline-dallas", path: "/timeline?view=dallas" },
+  { name: "timeline-event", path: "/timeline/event/case-oswald-birth" },
+  { name: "entities", path: "/entities" },
   { name: "entity", path: "/entity/oswald" },
   { name: "topics", path: "/topics" },
   { name: "topic", path: "/topic/cia" },
   { name: "media", path: "/media" },
+  { name: "media-item", path: "/media/jfkl-jfkwhp-1963-11-23-a" },
   {
     name: "open-questions",
     path: "/open-questions",
-    viewports: ["desktop"],
   },
   {
     name: "open-question",
     path: "/open-questions/cia",
   },
-  { name: "graph", path: "/graph", viewports: ["desktop"] },
-  { name: "dealey-plaza", path: "/dealey-plaza", viewports: ["desktop"] },
+  { name: "graph", path: "/graph" },
+  { name: "dealey-plaza", path: "/dealey-plaza" },
   { name: "trajectory", path: "/dealey-plaza/trajectory" },
-  { name: "evidence", path: "/evidence", viewports: ["desktop"] },
-  { name: "corrections", path: "/corrections", viewports: ["desktop"] },
+  { name: "evidence", path: "/evidence" },
+  { name: "corrections", path: "/corrections" },
   { name: "about", path: "/about" },
   { name: "methodology", path: "/about/methodology" },
   { name: "editorial-policy", path: "/about/editorial-policy" },
@@ -82,17 +84,18 @@ const ROUTES = [
   { name: "docs-ai-agents", path: "/docs/ai-agents" },
   { name: "bibliography", path: "/bibliography" },
   { name: "glossary", path: "/glossary" },
-  { name: "releases", path: "/releases", viewports: ["desktop"] },
-  { name: "tensions", path: "/tensions", viewports: ["desktop"] },
+  { name: "releases", path: "/releases" },
+  { name: "tensions", path: "/tensions" },
   {
     name: "established-facts",
     path: "/established-facts",
   },
-  { name: "research-paths", path: "/research-paths", viewports: ["desktop"] },
+  { name: "research-paths", path: "/research-paths" },
+  { name: "research-brief", path: "/research/brief" },
+  { name: "compare", path: "/compare" },
   {
     name: "evidence-item",
     path: mode === "local-mock" ? "/evidence/ce-399" : "/evidence/CE-399",
-    viewports: ["desktop"],
   },
 ];
 
@@ -134,12 +137,23 @@ try {
   const DARK_CONTRAST_ROUTES = new Set([
     "home",
     "queried-search",
+    "mention-search",
     "document",
+    "entities",
     "topics",
     "media",
+    "media-item",
     "timeline",
+    "timeline-event",
     "open-question",
+    "graph",
+    "dealey-plaza",
+    "evidence",
+    "evidence-item",
     "corrections",
+    "releases",
+    "tensions",
+    "research-paths",
     "about",
     "methodology",
     "editorial-policy",
@@ -151,12 +165,32 @@ try {
     "glossary",
     "trajectory",
   ]);
+  const MOBILE_DARK_CONTRAST_ROUTES = new Set([
+    "home",
+    "queried-search",
+    "mention-search",
+    "document",
+    "tensions",
+    "graph",
+    "dealey-plaza",
+    "trajectory",
+    "evidence",
+    "releases",
+    "timeline-event",
+    "media-item",
+  ]);
   const RESIZE_SWEEP_ROUTES = new Set([
     "home",
     "queried-search",
+    "mention-search",
     "document",
     "topics",
     "media",
+    "graph",
+    "dealey-plaza",
+    "evidence",
+    "releases",
+    "tensions",
     "about",
     "roadmap",
     "docs",
@@ -169,25 +203,34 @@ try {
     "trajectory",
   ]);
   const RESIZE_WIDTHS = [320, 768, 900, 1024, 1120, 1200];
+  const ROUTE_CONCURRENCY = 2;
 
-  const contexts = [];
-  for (const viewport of VIEWPORTS) {
-    contexts.push({
-      viewport,
-      context: await browser.newContext({
-        viewport: { width: viewport.width, height: viewport.height },
-        ...(viewport.contextOptions ?? {}),
-      }),
-    });
-  }
+  let nextRouteIndex = 0;
+  const resultsByRoute = new Array(ROUTES.length);
 
-  try {
-    for (const route of ROUTES) {
-      for (const { viewport, context } of contexts) {
-        if (route.viewports && !route.viewports.includes(viewport.name)) {
-          continue;
-        }
+  const workerCount = Math.min(ROUTE_CONCURRENCY, ROUTES.length);
+  const workers = Array.from({ length: workerCount }, async () => {
+    const workerContexts = [];
+    for (const viewport of VIEWPORTS) {
+      workerContexts.push({
+        viewport,
+        context: await browser.newContext({
+          viewport: { width: viewport.width, height: viewport.height },
+          ...(viewport.contextOptions ?? {}),
+        }),
+      });
+    }
 
+    try {
+      while (true) {
+        const routeIndex = nextRouteIndex;
+        nextRouteIndex += 1;
+        if (routeIndex >= ROUTES.length) break;
+        const route = ROUTES[routeIndex];
+        const matchingContexts = workerContexts.filter(
+          ({ viewport }) => !route.viewports || route.viewports.includes(viewport.name),
+        );
+        const routeResults = await Promise.all(matchingContexts.map(async ({ viewport, context }) => {
         const page = await context.newPage();
         const scenario = {
           name: `${viewport.name}:${route.name}`,
@@ -246,7 +289,10 @@ try {
               BLOCKING_MODERATE_RULES.has(violation.id),
           );
 
-          if (viewport.name === "desktop" && DARK_CONTRAST_ROUTES.has(route.name)) {
+          if (
+            (viewport.name === "desktop" && DARK_CONTRAST_ROUTES.has(route.name)) ||
+            (viewport.name === "mobile" && MOBILE_DARK_CONTRAST_ROUTES.has(route.name))
+          ) {
             await page.evaluate(async () => {
               const style = document.createElement("style");
               style.id = "__axe_no_transition__";
@@ -348,6 +394,21 @@ try {
               await trajectoryCrossfireAssertion(page, viewport),
             );
           }
+          if (route.name === "mention-search" && viewport.name === "desktop") {
+            scenario.assertions.push(await mentionSearchTabHoverAssertion(page));
+          }
+          if (route.name === "tensions") {
+            scenario.assertions.push(await tensionsPageAssertion(page));
+          }
+          if (route.name === "graph") {
+            scenario.assertions.push(await graphLayoutAssertion(page));
+          }
+          if (route.name === "dealey-plaza") {
+            scenario.assertions.push(await dealeyPlazaZoomPlacementAssertion(page));
+          }
+          if (route.name === "evidence") {
+            scenario.assertions.push(await evidenceTableA11yAssertion(page));
+          }
           if (viewport.name === "desktop" && RESIZE_SWEEP_ROUTES.has(route.name)) {
             scenario.assertions.push(
               await resizeSweepAssertion(page, route.name, RESIZE_WIDTHS, viewport),
@@ -364,7 +425,6 @@ try {
           scenario.seriousOrCritical + failedAssertions.length + (scenario.error ? 1 : 0);
 
         if (scenarioFailures > 0) {
-          failureCount += scenarioFailures;
           mkdirSync(ARTIFACT_DIR, { recursive: true });
           const screenshotName = scenario.name.replace(/[^a-z0-9_-]+/gi, "-");
           const screenshotPath = `${ARTIFACT_DIR}/${screenshotName}.png`;
@@ -376,14 +436,27 @@ try {
           }
         }
 
-        report.scenarios.push(scenario);
-        printScenario(scenario);
         await page.close();
+        return { scenario, scenarioFailures };
+        }));
+
+        resultsByRoute[routeIndex] = routeResults;
+      }
+    } finally {
+      for (const { context } of workerContexts) {
+        await context.close();
       }
     }
-  } finally {
-    for (const { context } of contexts) {
-      await context.close();
+  });
+
+  await Promise.all(workers);
+
+  for (const routeResults of resultsByRoute) {
+    if (!routeResults) continue;
+    for (const { scenario, scenarioFailures } of routeResults) {
+      failureCount += scenarioFailures;
+      report.scenarios.push(scenario);
+      printScenario(scenario);
     }
   }
 } catch (error) {
@@ -1341,6 +1414,149 @@ async function trajectoryCrossfireAssertion(page, viewport) {
       reflow320Details,
       layout,
     },
+  };
+}
+
+async function mentionSearchTabHoverAssertion(page) {
+  const activeTab = page
+    .locator('nav[aria-label="Search mode"] a[aria-current="page"]')
+    .first();
+  await activeTab.waitFor({ state: "visible", timeout: 5000 });
+  await activeTab.hover({ timeout: 5000 });
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
+  const colors = await activeTab.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return {
+      color: cs.color,
+      backgroundColor: cs.backgroundColor,
+    };
+  });
+  const isTransparent = (value) =>
+    !value || value === "transparent" || value === "rgba(0, 0, 0, 0)";
+  const passed =
+    !isTransparent(colors.color) &&
+    !isTransparent(colors.backgroundColor) &&
+    colors.color !== colors.backgroundColor;
+  return {
+    name: "mention-search-active-tab-hover-contrast",
+    passed,
+    details: colors,
+  };
+}
+
+async function tensionsPageAssertion(page) {
+  const listCards = page.locator('[data-tensions-list="true"] > article');
+  await listCards.first().waitFor({ state: "visible", timeout: 10000 });
+  const count = await listCards.count();
+  const filtersVisible = await page
+    .locator('section[aria-label="Tension filters"]')
+    .isVisible();
+  const typeNavVisible = await page
+    .locator('nav[aria-label="Filter by tension type"]')
+    .isVisible();
+  const headingText =
+    (await page.locator('section[aria-label="Mapped tensions"] h2').first().textContent()) ??
+    "";
+  const totalMatch = headingText.match(/of\s+([\d,]+)\s+threads/i);
+  const totalThreads = totalMatch ? Number(totalMatch[1].replace(/,/g, "")) : count;
+  const requiresPagination = mode === "external" || totalThreads > 24;
+  const paginationVisible = await page
+    .locator('nav[aria-label="Pagination"]')
+    .isVisible();
+  const passed =
+    count >= 1 &&
+    count <= 24 &&
+    filtersVisible &&
+    typeNavVisible &&
+    (!requiresPagination || paginationVisible);
+  return {
+    name: "tensions-filter-and-pagination",
+    passed,
+    details: {
+      count,
+      totalThreads,
+      requiresPagination,
+      paginationVisible,
+      filtersVisible,
+      typeNavVisible,
+    },
+  };
+}
+
+async function graphLayoutAssertion(page) {
+  const nodes = page.locator(".case-link-node");
+  await nodes.first().waitFor({ state: "visible", timeout: 10000 });
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
+  const fitAllVisible = await page
+    .locator('.case-link-zoom-controls button:has-text("Fit all")')
+    .isVisible();
+  const overlapResult = await page.evaluate(() => {
+    const visible = Array.from(document.querySelectorAll(".case-link-node")).filter(
+      (el) => {
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return cs.display !== "none" && cs.visibility !== "hidden" && r.width > 0 && r.height > 0;
+      },
+    );
+    const rects = visible.map((el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        label: (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40),
+        left: r.left,
+        right: r.right,
+        top: r.top,
+        bottom: r.bottom,
+      };
+    });
+    const overlaps = [];
+    for (let i = 0; i < rects.length; i += 1) {
+      for (let j = i + 1; j < rects.length; j += 1) {
+        const a = rects[i];
+        const b = rects[j];
+        if (
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+        ) {
+          overlaps.push([a.label, b.label]);
+        }
+      }
+    }
+    return { nodeCount: rects.length, overlaps };
+  });
+  return {
+    name: "graph-fit-all-and-no-node-overlaps",
+    passed:
+      fitAllVisible &&
+      overlapResult.nodeCount > 0 &&
+      overlapResult.overlaps.length === 0,
+    details: { fitAllVisible, ...overlapResult },
+  };
+}
+
+async function dealeyPlazaZoomPlacementAssertion(page) {
+  const zoomInStage = await page.locator(".dp-stage .dp-zoom").isVisible();
+  return {
+    name: "dealey-plaza-zoom-inside-stage",
+    passed: zoomInStage,
+    details: { zoomInStage },
+  };
+}
+
+async function evidenceTableA11yAssertion(page) {
+  const wrapper = page.locator(
+    'div[role="region"][aria-label="Evidence comparison table"][tabindex="0"]',
+  );
+  const wrapperVisible = await wrapper.isVisible();
+  const hasCaption = (await wrapper.locator("table caption").count()) > 0;
+  const colHeaders = await wrapper.locator('th[scope="col"]').count();
+  return {
+    name: "evidence-table-region-and-semantics",
+    passed: wrapperVisible && hasCaption && colHeaders > 0,
+    details: { wrapperVisible, hasCaption, colHeaders },
   };
 }
 

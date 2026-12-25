@@ -1265,11 +1265,24 @@ html[data-ocr-deeplink="1"] .ocr-pending-deeplink p {
   color: var(--accent);
   border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
 }
+[data-theme="dark"] .oq-status-resolved {
+  background: color-mix(in srgb, #f8a199 16%, transparent);
+  color: #f8a199;
+  border-color: color-mix(in srgb, #f8a199 42%, transparent);
+}
 .oq-thread-resolved {
-  opacity: 0.78;
+  border-color: var(--border);
 }
 
 /* ----- Dealey Plaza interactive map (DealeyPlazaMap) ----- */
+:root {
+  --dp-origin-knoll: #9a3412;
+  --dp-origin-underpass: #0e7490;
+}
+[data-theme="dark"] {
+  --dp-origin-knoll: #f59e0b;
+  --dp-origin-underpass: #38bdf8;
+}
 .dp-wrap {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1280,6 +1293,20 @@ html[data-ocr-deeplink="1"] .ocr-pending-deeplink p {
   .dp-wrap {
     grid-template-columns: minmax(0, 1fr) 320px;
   }
+  .dp-wrap-no-selection .dp-stage {
+    grid-column: 1 / -1;
+  }
+}
+.dp-stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+  font-size: 0.8rem;
 }
 .dp-toolbar {
   display: flex;
@@ -1401,7 +1428,7 @@ html[data-ocr-deeplink="1"] .ocr-pending-deeplink p {
 .dp-pin:focus {
   outline: none;
 }
-.dp-pin:focus-visible circle:first-child {
+.dp-pin:focus-visible :is(circle, polygon, rect):first-of-type {
   stroke: var(--accent);
   stroke-width: 3;
 }
@@ -1911,3 +1938,79 @@ form[role="search"]:focus-within {
   }
 }
 
+@media print {
+  :root,
+  [data-theme="dark"] {
+    color-scheme: light;
+    --bg: #fff;
+    --surface: #fff;
+    --surface-2: #f4f4f4;
+    --text: #111;
+    --text-muted: #444;
+    --border: #bbb;
+    --border-strong: #666;
+    --accent: #111;
+    --accent-soft: #eee;
+    --link: #111;
+    --danger: #111;
+    --shadow-sm: none;
+    --shadow-md: none;
+    --shadow-lg: none;
+    --shadow-sticky-band: none;
+  }
+
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  header:not(main header),
+  footer:not(main footer),
+  .skip-content,
+  [aria-label="Collection masthead"],
+  .no-print {
+    display: none !important;
+  }
+
+  .container {
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding-inline: 0 !important;
+  }
+
+  main,
+  main header,
+  main article:not(.sr-only),
+  main section:not(.sr-only),
+  main aside:not(.sr-only),
+  .timeline-decade-nav,
+  .case-link-canvas,
+  .dp-stage {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  a {
+    color: #111;
+    text-decoration: underline;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  blockquote,
+  figure,
+  tr,
+  [data-print-avoid-break],
+  .oq-thread {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

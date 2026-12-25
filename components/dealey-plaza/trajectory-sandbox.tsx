@@ -1054,14 +1054,23 @@ function FrameScrubber({
         ))}
       </datalist>
       <div className={styles.frameTicks} aria-hidden="true">
-        {TRAJECTORY_FRAME_MARKS.map((frame) => (
-          <span
-            key={frame.id}
-            style={{
-              left: `${((frame.frame - firstFrame.frame) / span) * 100}%`,
-            }}
-          >
-            Z{frame.frame}
+        {TRAJECTORY_FRAME_MARKS.reduce<{ pct: number; id: string; frame: number }[]>(
+          (acc, frame, idx, arr) => {
+            const pct = ((frame.frame - firstFrame.frame) / span) * 100;
+            const prev = acc[acc.length - 1];
+            const isLast = idx === arr.length - 1;
+            if (!prev || isLast || pct - prev.pct >= 20) {
+              if (isLast && prev && prev !== acc[0] && pct - prev.pct < 20) {
+                acc.pop();
+              }
+              acc.push({ pct, id: frame.id, frame: frame.frame });
+            }
+            return acc;
+          },
+          [],
+        ).map((tick) => (
+          <span key={tick.id} style={{ left: `${tick.pct}%` }}>
+            Z{tick.frame}
           </span>
         ))}
       </div>
@@ -1205,7 +1214,7 @@ function PlanView({
             </g>
           );
         })}
-        {frameComparisons.map(({ frame, comparison }) => {
+        {frameComparisons.map(({ frame, comparison }, idx) => {
           const framePoint = projectPlanPoint(frame.target, bounds);
           const crossing = comparison.intersection?.isWithinSegment
             ? projectPlanPoint(comparison.intersection.point, bounds)
@@ -1223,7 +1232,7 @@ function PlanView({
               <text
                 className={styles.planFrameLabel}
                 x={framePoint.x + 7}
-                y={framePoint.y - 6}
+                y={framePoint.y + (idx % 2 === 0 ? -12 : 18)}
               >
                 Z{frame.frame}
               </text>

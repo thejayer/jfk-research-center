@@ -96,12 +96,20 @@ export default async function EvidenceIndexPage() {
           title="Evidence comparison"
           description="Scan item type, record depth, and image availability before opening a detail page."
         />
-        <div className={styles.tableWrap}>
+        <div
+          className={styles.tableWrap}
+          tabIndex={0}
+          role="region"
+          aria-label="Evidence comparison table"
+        >
           <table className={styles.comparisonTable}>
+            <caption className="sr-only">
+              Physical evidence comparison by category and image status
+            </caption>
             <thead>
               <tr>
                 {["Item", "Category", "Image", "Path"].map((heading) => (
-                  <th key={heading}>{heading}</th>
+                  <th key={heading} scope="col">{heading}</th>
                 ))}
               </tr>
             </thead>

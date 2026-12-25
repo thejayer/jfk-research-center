@@ -96,7 +96,7 @@ export function CorrectionRowControls({ row }: { row: CorrectionRow }) {
         </span>
       )}
       {error && (
-        <span style={{ fontSize: 11, color: "#b91c1c" }}>
+        <span style={{ fontSize: 11, color: "var(--accent)" }}>
           Error: {error}
         </span>
       )}
