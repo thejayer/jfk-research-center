@@ -1414,23 +1414,25 @@ html[data-ocr-deeplink="1"] .ocr-pending-deeplink p {
 }
 .dp-pin {
   cursor: pointer;
-  transition: transform 120ms ease;
 }
 .dp-pin-dimmed {
   opacity: 0.16;
-}
-.dp-pin-active {
-  transform: scale(1.12);
-}
-.dp-pin:hover {
-  transform: scale(1.15);
 }
 .dp-pin:focus {
   outline: none;
 }
 .dp-pin:focus-visible :is(circle, polygon, rect):first-of-type {
-  stroke: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 2.5;
+}
+.dp-pin:focus-visible :is(circle, polygon, rect):only-of-type {
+  stroke: var(--text);
   stroke-width: 3;
+}
+.dp-pin:focus-visible :is(circle, polygon, rect):nth-of-type(2) {
+  stroke: var(--text);
+  stroke-width: 2.5;
+  opacity: 1;
 }
 .dp-disclaimer {
   font-size: 0.85rem;

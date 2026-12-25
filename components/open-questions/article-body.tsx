@@ -19,7 +19,7 @@ export function OpenQuestionsArticleBody({
   const generated = toISODate(article.generatedAt);
 
   return (
-    <div style={{ maxWidth: "68ch" }}>
+    <div style={{ maxWidth: "68ch", overflowWrap: "anywhere" }}>
       <div
         style={{
           display: "inline-flex",

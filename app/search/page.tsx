@@ -42,6 +42,7 @@ import {
   searchEmptyBody,
   searchModeCoverageSentence,
 } from "@/lib/corpus-coverage";
+import { canonicalizeAgencyLabel } from "@/lib/agency-aliases";
 import { formatDate, formatNumber } from "@/lib/format";
 import { ResearchHistoryTracker } from "@/components/research/research-history-tracker";
 import { MediaAssetCard } from "@/components/media/media-asset-card";
@@ -348,7 +349,10 @@ function buildSearchTriage(
 
   for (const result of documentResults) {
     const doc = result.document;
-    if (doc.agency) agencyCounts.set(doc.agency, (agencyCounts.get(doc.agency) ?? 0) + 1);
+    if (doc.agency) {
+      const agency = canonicalizeAgencyLabel(doc.agency);
+      if (agency) agencyCounts.set(agency, (agencyCounts.get(agency) ?? 0) + 1);
+    }
     const year = doc.date?.slice(0, 4) ?? doc.dateLabel?.match(/\d{4}/)?.[0];
     if (year) yearCounts.set(year, (yearCounts.get(year) ?? 0) + 1);
     if (doc.hasOcr) ocrCount += 1;

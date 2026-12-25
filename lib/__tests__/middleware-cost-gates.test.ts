@@ -85,6 +85,11 @@ describe("middleware cost gates", () => {
     expect(res.status).toBe(204);
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
     expect(res.headers.get("access-control-allow-methods")).toContain("OPTIONS");
+    const preflightExposed = res.headers.get("access-control-expose-headers") ?? "";
+    expect(preflightExposed).toContain("retry-after");
+    expect(preflightExposed).toContain("x-ratelimit-limit");
+    expect(preflightExposed).toContain("x-ratelimit-remaining");
+    expect(preflightExposed).toContain("x-ratelimit-reset");
   });
 
   it("returns JSON with CORS headers on unkeyed /api/v1 crawler blocks and lets keyed agents through", async () => {
@@ -125,6 +130,11 @@ describe("middleware cost gates", () => {
     }
     expect(res?.status).toBe(429);
     expect(res?.headers.get("access-control-allow-origin")).toBe("*");
+    const exposed = res?.headers.get("access-control-expose-headers") ?? "";
+    expect(exposed).toContain("retry-after");
+    expect(exposed).toContain("x-ratelimit-limit");
+    expect(exposed).toContain("x-ratelimit-remaining");
+    expect(exposed).toContain("x-ratelimit-reset");
     expect(res?.headers.get("retry-after")).toBeTruthy();
     await expect(res?.json()).resolves.toEqual({
       error: "too many requests for cost-controlled route",

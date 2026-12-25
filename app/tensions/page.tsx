@@ -9,7 +9,7 @@ import type { TensionMapThread } from "@/lib/tension-map";
 import type { OpenQuestionStatus } from "@/lib/api-types";
 import { formatNumber } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
-import { LinkButton } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
 import {
   tensionAnchorId,
@@ -437,22 +437,9 @@ export default async function TensionMapPage({
                           Previous
                         </LinkButton>
                       ) : (
-                        <button
-                          type="button"
-                          disabled
-                          style={{
-                            padding: "6px 12px",
-                            border: "1px solid var(--border)",
-                            borderRadius: 6,
-                            background: "var(--surface)",
-                            color: "var(--text-muted)",
-                            font: "inherit",
-                            fontSize: "0.85rem",
-                            cursor: "not-allowed",
-                          }}
-                        >
+                        <Button variant="secondary" size="sm" disabled>
                           Previous
-                        </button>
+                        </Button>
                       )}
                       {paged.page < paged.pageCount ? (
                         <LinkButton
@@ -468,22 +455,9 @@ export default async function TensionMapPage({
                           Next
                         </LinkButton>
                       ) : (
-                        <button
-                          type="button"
-                          disabled
-                          style={{
-                            padding: "6px 12px",
-                            border: "1px solid var(--border)",
-                            borderRadius: 6,
-                            background: "var(--surface)",
-                            color: "var(--text-muted)",
-                            font: "inherit",
-                            fontSize: "0.85rem",
-                            cursor: "not-allowed",
-                          }}
-                        >
+                        <Button variant="secondary" size="sm" disabled>
                           Next
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </nav>
@@ -536,6 +510,8 @@ function TensionThreadCard({ thread }: { thread: TensionMapThread }) {
         padding: 18,
         display: "grid",
         gap: 12,
+        minWidth: 0,
+        overflowWrap: "anywhere",
       }}
     >
       <div
