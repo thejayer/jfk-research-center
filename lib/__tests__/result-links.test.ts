@@ -40,6 +40,16 @@ describe("record summaries", () => {
     expect(resultMatches(doc, "absent")).toEqual([]);
   });
 
+  it("matches both raw aliases and canonical agency labels without duplicating agency", () => {
+    const doc = {
+      id: "dos-memo", naid: "104-10001-10001", title: "Passport memorandum",
+      agency: "DOS", dateLabel: "October 1, 1963", documentType: "Memorandum",
+      href: "/document/dos-memo", tags: ["DOS"], snippet: "Travel review",
+    };
+    expect(resultMatches(doc, "Department of State")).toEqual(["agency"]);
+    expect(resultMatches(doc, "DOS")).toEqual(["agency", "tags"]);
+  });
+
   it("keeps standalone reports out of release navigation but includes unassigned scans", () => {
     const report = { releaseSet: "primary-source" };
     expect(hasVisibleReleases([])).toBe(false);

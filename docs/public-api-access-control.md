@@ -115,7 +115,7 @@ Return JSON errors using the existing public API error shape:
 { "error": "rate limit exceeded" }
 ```
 
-Add `Retry-After` on `429` responses and avoid leaking key existence through
+Add `Retry-After` and `X-RateLimit-*` headers on `429` responses and avoid leaking key existence through
 different error messages.
 
 ## Endpoint Kill Switches

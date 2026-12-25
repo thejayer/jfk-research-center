@@ -1,6 +1,14 @@
 import { chromium } from "playwright-core";
 
 const MAX_429_RETRIES = 4;
+const MAX_TOTAL_429_WAIT_MS = 120_000;
+let remaining429WaitMs = MAX_TOTAL_429_WAIT_MS;
+
+function consume429WaitBudget(waitMs) {
+  if (waitMs > remaining429WaitMs) return false;
+  remaining429WaitMs -= waitMs;
+  return true;
+}
 
 function delay(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -42,6 +50,12 @@ async function fetchWith429Retry(
       return res;
     }
     const waitMs = parseRetryAfterMs(res.headers.get("retry-after"), attempt);
+    if (!consume429WaitBudget(waitMs)) {
+      console.log(
+        `[rate-limit] ${label}: HTTP 429; retry budget exhausted (${Math.ceil(remaining429WaitMs / 1000)}s left, need ${Math.ceil(waitMs / 1000)}s)`,
+      );
+      return res;
+    }
     await res.body?.cancel().catch(() => {});
     console.log(
       `[rate-limit] ${label}: HTTP 429; waiting ${Math.ceil(waitMs / 1000)}s before retry ${attempt + 1}/${MAX_429_RETRIES}`,
@@ -53,15 +67,21 @@ async function fetchWith429Retry(
 
 async function gotoWith429Retry(reader, url, label = url) {
   for (let attempt = 0; attempt <= MAX_429_RETRIES; attempt += 1) {
-    const response = await reader.goto(url, {
-      waitUntil: "load",
-      timeout: 45_000,
-    });
+    const response =
+      attempt > 0 && reader.url() === url
+        ? await reader.reload({ waitUntil: "load", timeout: 45_000 })
+        : await reader.goto(url, { waitUntil: "load", timeout: 45_000 });
     const status = response?.status() ?? 0;
     if (status !== 429 || attempt === MAX_429_RETRIES) {
       return response;
     }
     const waitMs = parseRetryAfterMs(response?.headers?.()["retry-after"], attempt);
+    if (!consume429WaitBudget(waitMs)) {
+      console.log(
+        `[rate-limit] ${label}: HTTP 429; retry budget exhausted (${Math.ceil(remaining429WaitMs / 1000)}s left, need ${Math.ceil(waitMs / 1000)}s)`,
+      );
+      return response;
+    }
     console.log(
       `[rate-limit] ${label}: HTTP 429; waiting ${Math.ceil(waitMs / 1000)}s before retry ${attempt + 1}/${MAX_429_RETRIES}`,
     );

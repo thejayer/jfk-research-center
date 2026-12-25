@@ -1725,10 +1725,10 @@ async function gotoScenario(page, url, scenarioName) {
   }
 
   for (let attempt = 0; attempt <= MAX_EXTERNAL_429_RETRIES; attempt += 1) {
-    const response = await page.goto(url, {
-      waitUntil: "load",
-      timeout: 45_000,
-    });
+    const response =
+      attempt > 0 && page.url() === url
+        ? await page.reload({ waitUntil: "load", timeout: 45_000 })
+        : await page.goto(url, { waitUntil: "load", timeout: 45_000 });
     const status = response?.status() ?? 0;
     if (status !== 429 || attempt === MAX_EXTERNAL_429_RETRIES) {
       return response;

@@ -124,7 +124,7 @@ export const PUBLIC_API_STATUS_CODES: readonly PublicApiStatusCodeDoc[] = [
     code: "429",
     label: "Too Many Requests",
     detail:
-      "Route handler: per-key (or anonymous OpenAPI) window exceeded returns JSON { \"error\": \"rate limit exceeded\" } with Retry-After (seconds). Upstream middleware (on /api/v1/documents* and /api/v1/search/semantic): per-IP burst cap exceeded returns JSON { \"error\": \"too many requests for cost-controlled route\" } with Retry-After, X-RateLimit-*, and CORS headers.",
+      "Route handler: per-key (or anonymous OpenAPI) window exceeded returns JSON { \"error\": \"rate limit exceeded\" } with Retry-After (seconds), X-RateLimit-* (X-RateLimit-Reset as ISO-8601 UTC), and CORS headers. Upstream middleware (on /api/v1/documents* and /api/v1/search/semantic): per-IP burst cap exceeded returns JSON { \"error\": \"too many requests for cost-controlled route\" } with Retry-After, X-RateLimit-*, and CORS headers.",
   },
   {
     code: "500",
