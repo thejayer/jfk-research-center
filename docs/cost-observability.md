@@ -97,7 +97,7 @@ Rate limit env overrides:
 - `JFK_LEGACY_MOBILE_BLOCK_DISABLED=1`: bypass only the July legacy-mobile
   fingerprint block; known-crawler blocking remains enabled.
 - `JFK_TRUSTED_PROXY_HOPS`: positive integer count of trusted proxy hops before
-  `x-forwarded-for` / `x-real-ip` are used for rate-limit client keys.
+  `x-forwarded-for` is used for rate-limit client keys.
 - `JFK_SEARCH_CACHE_TTL_SECONDS`: positive cache lifetime; default `300`.
 - `JFK_SEARCH_CACHE_MAX_ENTRIES`: positive per-instance LRU bound; default
   `500`.

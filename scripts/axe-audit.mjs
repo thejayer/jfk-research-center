@@ -5,7 +5,7 @@
 //   npm run audit:a11y -- https://researchjfk.ai
 
 import { once } from "node:events";
-import { readFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
@@ -72,7 +72,7 @@ const ROUTES = [
   },
   { name: "graph", path: "/graph" },
   { name: "dealey-plaza", path: "/dealey-plaza" },
-  { name: "trajectory", path: "/dealey-plaza/trajectory" },
+  { name: "trajectory", path: "/dealey-plaza/trajectory", serialViewports: true },
   { name: "evidence", path: "/evidence" },
   { name: "corrections", path: "/corrections" },
   { name: "about", path: "/about" },
@@ -115,7 +115,13 @@ let failureCount = 0;
 
 try {
   if (!requestedBase) {
-    localServer = startMockServer();
+    const nextBin = fileURLToPath(
+      new URL("../node_modules/next/dist/bin/next", import.meta.url),
+    );
+    if (!(process.env.AXE_REUSE_BUILD === "1" && existsSync(".next/BUILD_ID"))) {
+      await buildMockApp(nextBin);
+    }
+    localServer = startMockServer(nextBin);
     await waitForServer(baseUrl, localServer);
   }
 
@@ -230,7 +236,7 @@ try {
         const matchingContexts = workerContexts.filter(
           ({ viewport }) => !route.viewports || route.viewports.includes(viewport.name),
         );
-        const routeResults = await Promise.all(matchingContexts.map(async ({ viewport, context }) => {
+        const runViewport = async ({ viewport, context }) => {
         const page = await context.newPage();
         const scenario = {
           name: `${viewport.name}:${route.name}`,
@@ -242,203 +248,215 @@ try {
           seriousOrCritical: 0,
           violations: [],
         };
+        let scenarioFailures = 0;
 
         try {
-          const response = await page.goto(scenario.url, {
-            waitUntil: "load",
-            timeout: 45_000,
-          });
-          const status = response?.status() ?? 0;
-          await page
-            .locator("main")
-            .first()
-            .waitFor({ state: "visible", timeout: 15_000 });
-          const headingText = (
-            (await page.locator("main h1").first().textContent()) ?? ""
-          ).trim();
-          const isNotFoundPage = headingText.includes(
-            "The page you requested is not in the archive.",
-          );
-          if (status >= 400 || status === 0 || isNotFoundPage) {
-            throw new Error(
-              `Route returned status=${status}, h1="${headingText.slice(0, 80)}"`,
-            );
-          }
-
-          if (route.name === "trajectory") {
-            await page
-              .getByRole("heading", {
-                name: "Hypothesized shooter positions & crossfire",
-              })
-              .waitFor({ state: "visible", timeout: 15_000 });
-          }
-
-          const axeResults = await new AxeBuilder({ page })
-            .withTags([
-              "wcag2a",
-              "wcag2aa",
-              "wcag21aa",
-              "wcag22aa",
-              "best-practice",
-            ])
-            .analyze();
-          const violations = axeResults.violations.filter(
-            (violation) =>
-              violation.impact === "serious" ||
-              violation.impact === "critical" ||
-              BLOCKING_MODERATE_RULES.has(violation.id),
-          );
-
-          if (
-            (viewport.name === "desktop" && DARK_CONTRAST_ROUTES.has(route.name)) ||
-            (viewport.name === "mobile" && MOBILE_DARK_CONTRAST_ROUTES.has(route.name))
-          ) {
-            await page.evaluate(async () => {
-              const style = document.createElement("style");
-              style.id = "__axe_no_transition__";
-              style.textContent = "*, *::before, *::after { transition: none !important; animation: none !important; }";
-              document.head.appendChild(style);
-              document.documentElement.setAttribute("data-theme", "dark");
-              void document.documentElement.offsetHeight;
-              await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          try {
+            const response = await page.goto(scenario.url, {
+              waitUntil: "load",
+              timeout: 45_000,
             });
-            const darkAxe = await new AxeBuilder({ page })
-              .withRules(["color-contrast"])
+            const status = response?.status() ?? 0;
+            await page
+              .locator("main")
+              .first()
+              .waitFor({ state: "visible", timeout: 15_000 });
+            const headingText = (
+              (await page.locator("main h1").first().textContent()) ?? ""
+            ).trim();
+            const isNotFoundPage = headingText.includes(
+              "The page you requested is not in the archive.",
+            );
+            if (status >= 400 || status === 0 || isNotFoundPage) {
+              throw new Error(
+                `Route returned status=${status}, h1="${headingText.slice(0, 80)}"`,
+              );
+            }
+
+            if (route.name === "trajectory") {
+              await page
+                .getByRole("heading", {
+                  name: "Hypothesized shooter positions & crossfire",
+                })
+                .waitFor({ state: "visible", timeout: 30_000 });
+            }
+
+            const axeResults = await new AxeBuilder({ page })
+              .withTags([
+                "wcag2a",
+                "wcag2aa",
+                "wcag21aa",
+                "wcag22aa",
+                "best-practice",
+              ])
               .analyze();
-            for (const violation of darkAxe.violations) {
-              if (violation.impact === "serious" || violation.impact === "critical") {
-                violations.push({
-                  ...violation,
-                  id: `dark:${violation.id}`,
-                });
+            const violations = axeResults.violations.filter(
+              (violation) =>
+                violation.impact === "serious" ||
+                violation.impact === "critical" ||
+                BLOCKING_MODERATE_RULES.has(violation.id),
+            );
+
+            if (
+              (viewport.name === "desktop" && DARK_CONTRAST_ROUTES.has(route.name)) ||
+              (viewport.name === "mobile" && MOBILE_DARK_CONTRAST_ROUTES.has(route.name))
+            ) {
+              await page.evaluate(async () => {
+                const style = document.createElement("style");
+                style.id = "__axe_no_transition__";
+                style.textContent = "*, *::before, *::after { transition: none !important; animation: none !important; }";
+                document.head.appendChild(style);
+                document.documentElement.setAttribute("data-theme", "dark");
+                void document.documentElement.offsetHeight;
+                await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+              });
+              const darkAxe = await new AxeBuilder({ page })
+                .withRules(["color-contrast"])
+                .analyze();
+              for (const violation of darkAxe.violations) {
+                if (violation.impact === "serious" || violation.impact === "critical") {
+                  violations.push({
+                    ...violation,
+                    id: `dark:${violation.id}`,
+                  });
+                }
+              }
+              await page.evaluate(async () => {
+                document.documentElement.setAttribute("data-theme", "light");
+                void document.documentElement.offsetHeight;
+                await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                document.getElementById("__axe_no_transition__")?.remove();
+              });
+            }
+
+            scenario.totalViolations = axeResults.violations.length;
+            scenario.seriousOrCritical = violations.length;
+            scenario.violations = violations.map((violation) => ({
+              id: violation.id,
+              impact: violation.impact,
+              help: violation.help,
+              helpUrl: violation.helpUrl,
+              nodes: violation.nodes.map((node) => ({
+                target: node.target,
+                summary: node.failureSummary,
+              })),
+            }));
+
+            scenario.assertions.push(...(await responsiveAssertions(page)));
+
+            if (mode === "local-mock" && ["entity", "topic"].includes(route.name)) {
+              scenario.assertions.push(await profileAssertion(page));
+            }
+            if (mode === "local-mock" && route.name === "document") {
+              scenario.assertions.push(await passageAssertion(page));
+              const size = page.getByRole("button", { name: "Larger text" });
+              const text = page.locator("#ocr-text article.ocr-chunk > p, #ocr-text > p").first();
+              const before = await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+              await size.click({ timeout: 5000 });
+              const after = await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+              const jumps = await page.getByRole("navigation", { name: "On this record" })
+                .locator("a").evaluateAll(links => links.every(a => document.getElementById(a.hash.slice(1))));
+              scenario.assertions.push({
+                name: "transcript-size-and-section-links",
+                passed: after > before && jumps,
+                details: { before, after, jumps },
+              });
+            }
+
+            if (route.name === "custom-timeline" && mode === "local-mock") {
+              scenario.assertions.push(await chronologyAssertion(page, viewport));
+            }
+
+            if (route.queriedResults) {
+              scenario.assertions.push(
+                await queriedResultVisibilityAssertion(page, viewport),
+              );
+              if (mode === "local-mock") scenario.assertions.push(await resultNavigation(page));
+            }
+
+            if (route.name === "advanced-search") {
+              scenario.assertions.push({
+                name: "advanced-search-deep-link",
+                passed: await page.locator('select[name="field"]').isVisible(),
+                details: {},
+              });
+            }
+            if (route.trayFocus) {
+              scenario.assertions.push(...(await trayFocusAssertions(page)));
+              scenario.assertions.push(await navigationAssertion(page, viewport));
+              if (mode === "local-mock" && viewport.name === "desktop") {
+                scenario.assertions.push(await keyboardShortcutsToggleAssertion(page));
               }
             }
-            await page.evaluate(async () => {
-              document.documentElement.setAttribute("data-theme", "light");
-              void document.documentElement.offsetHeight;
-              await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-              document.getElementById("__axe_no_transition__")?.remove();
-            });
+            if (mode === "local-mock" && route.name === "glossary") {
+              scenario.assertions.push(await glossaryFilterAssertion(page));
+            }
+            if (mode === "local-mock" && route.name === "open-question" && viewport.name === "desktop") {
+              scenario.assertions.push(await cryptonymPopoverAssertion(page, viewport));
+            }
+            if (mode === "local-mock" && route.name === "topic" && viewport.name === "desktop") {
+              scenario.assertions.push(await topicTabsAssertion(page));
+            }
+            if (mode === "local-mock" && route.name === "trajectory") {
+              scenario.assertions.push(
+                await trajectoryCrossfireAssertion(page, viewport),
+              );
+            }
+            if (route.name === "mention-search" && viewport.name === "desktop") {
+              scenario.assertions.push(await mentionSearchTabHoverAssertion(page));
+            }
+            if (route.name === "tensions") {
+              scenario.assertions.push(await tensionsPageAssertion(page));
+            }
+            if (route.name === "graph") {
+              scenario.assertions.push(await graphLayoutAssertion(page));
+            }
+            if (route.name === "dealey-plaza") {
+              scenario.assertions.push(await dealeyPlazaZoomPlacementAssertion(page));
+            }
+            if (route.name === "evidence") {
+              scenario.assertions.push(await evidenceTableA11yAssertion(page));
+            }
+            if (viewport.name === "desktop" && RESIZE_SWEEP_ROUTES.has(route.name)) {
+              scenario.assertions.push(
+                await resizeSweepAssertion(page, route.name, RESIZE_WIDTHS, viewport),
+              );
+            }
+          } catch (error) {
+            scenario.error = messageOf(error);
           }
 
-          scenario.totalViolations = axeResults.violations.length;
-          scenario.seriousOrCritical = violations.length;
-          scenario.violations = violations.map((violation) => ({
-            id: violation.id,
-            impact: violation.impact,
-            help: violation.help,
-            helpUrl: violation.helpUrl,
-            nodes: violation.nodes.map((node) => ({
-              target: node.target,
-              summary: node.failureSummary,
-            })),
-          }));
+          const failedAssertions = scenario.assertions.filter(
+            (assertion) => !assertion.passed,
+          );
+          scenarioFailures =
+            scenario.seriousOrCritical + failedAssertions.length + (scenario.error ? 1 : 0);
 
-          scenario.assertions.push(...(await responsiveAssertions(page)));
-
-          if (mode === "local-mock" && ["entity", "topic"].includes(route.name)) {
-            scenario.assertions.push(await profileAssertion(page));
-          }
-          if (mode === "local-mock" && route.name === "document") {
-            scenario.assertions.push(await passageAssertion(page));
-            const size = page.getByRole("button", { name: "Larger text" });
-            const text = page.locator("#ocr-text article.ocr-chunk > p, #ocr-text > p").first();
-            const before = await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
-            await size.click({ timeout: 5000 });
-            const after = await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
-            const jumps = await page.getByRole("navigation", { name: "On this record" })
-              .locator("a").evaluateAll(links => links.every(a => document.getElementById(a.hash.slice(1))));
-            scenario.assertions.push({
-              name: "transcript-size-and-section-links",
-              passed: after > before && jumps,
-              details: { before, after, jumps },
-            });
-          }
-
-          if (route.name === "custom-timeline" && mode === "local-mock") {
-            scenario.assertions.push(await chronologyAssertion(page, viewport));
-          }
-
-          if (route.queriedResults) {
-            scenario.assertions.push(
-              await queriedResultVisibilityAssertion(page, viewport),
-            );
-            if (mode === "local-mock") scenario.assertions.push(await resultNavigation(page));
-          }
-
-          if (route.name === "advanced-search") {
-            scenario.assertions.push({
-              name: "advanced-search-deep-link",
-              passed: await page.locator('select[name="field"]').isVisible(),
-              details: {},
-            });
-          }
-          if (route.trayFocus) {
-            scenario.assertions.push(...(await trayFocusAssertions(page)));
-            scenario.assertions.push(await navigationAssertion(page, viewport));
-            if (mode === "local-mock" && viewport.name === "desktop") {
-              scenario.assertions.push(await keyboardShortcutsToggleAssertion(page));
+          if (scenarioFailures > 0) {
+            const screenshotName = scenario.name.replace(/[^a-z0-9_-]+/gi, "-");
+            const screenshotPath = `${ARTIFACT_DIR}/${screenshotName}.png`;
+            try {
+              mkdirSync(ARTIFACT_DIR, { recursive: true });
+              await page.screenshot({ path: screenshotPath, fullPage: true });
+              scenario.screenshot = screenshotPath;
+            } catch (error) {
+              scenario.screenshotError = messageOf(error);
             }
           }
-          if (mode === "local-mock" && route.name === "glossary") {
-            scenario.assertions.push(await glossaryFilterAssertion(page));
-          }
-          if (mode === "local-mock" && route.name === "open-question" && viewport.name === "desktop") {
-            scenario.assertions.push(await cryptonymPopoverAssertion(page, viewport));
-          }
-          if (mode === "local-mock" && route.name === "topic" && viewport.name === "desktop") {
-            scenario.assertions.push(await topicTabsAssertion(page));
-          }
-          if (mode === "local-mock" && route.name === "trajectory") {
-            scenario.assertions.push(
-              await trajectoryCrossfireAssertion(page, viewport),
-            );
-          }
-          if (route.name === "mention-search" && viewport.name === "desktop") {
-            scenario.assertions.push(await mentionSearchTabHoverAssertion(page));
-          }
-          if (route.name === "tensions") {
-            scenario.assertions.push(await tensionsPageAssertion(page));
-          }
-          if (route.name === "graph") {
-            scenario.assertions.push(await graphLayoutAssertion(page));
-          }
-          if (route.name === "dealey-plaza") {
-            scenario.assertions.push(await dealeyPlazaZoomPlacementAssertion(page));
-          }
-          if (route.name === "evidence") {
-            scenario.assertions.push(await evidenceTableA11yAssertion(page));
-          }
-          if (viewport.name === "desktop" && RESIZE_SWEEP_ROUTES.has(route.name)) {
-            scenario.assertions.push(
-              await resizeSweepAssertion(page, route.name, RESIZE_WIDTHS, viewport),
-            );
-          }
-        } catch (error) {
-          scenario.error = messageOf(error);
+        } finally {
+          await page.close();
         }
-
-        const failedAssertions = scenario.assertions.filter(
-          (assertion) => !assertion.passed,
-        );
-        const scenarioFailures =
-          scenario.seriousOrCritical + failedAssertions.length + (scenario.error ? 1 : 0);
-
-        if (scenarioFailures > 0) {
-          mkdirSync(ARTIFACT_DIR, { recursive: true });
-          const screenshotName = scenario.name.replace(/[^a-z0-9_-]+/gi, "-");
-          const screenshotPath = `${ARTIFACT_DIR}/${screenshotName}.png`;
-          try {
-            await page.screenshot({ path: screenshotPath, fullPage: true });
-            scenario.screenshot = screenshotPath;
-          } catch (error) {
-            scenario.screenshotError = messageOf(error);
-          }
-        }
-
-        await page.close();
         return { scenario, scenarioFailures };
-        }));
+        };
+
+        const routeResults = [];
+        if (route.serialViewports) {
+          for (const entry of matchingContexts) {
+            routeResults.push(await runViewport(entry));
+          }
+        } else {
+          routeResults.push(...(await Promise.all(matchingContexts.map(runViewport))));
+        }
 
         resultsByRoute[routeIndex] = routeResults;
       }
@@ -481,17 +499,38 @@ console.log(
   `Audit passed: ${report.scenarios.length} route/viewport scenarios are clean.`,
 );
 
-function startMockServer() {
-  const nextBin = fileURLToPath(
-    new URL("../node_modules/next/dist/bin/next", import.meta.url),
-  );
+function buildMockApp(nextBin) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [nextBin, "build"], {
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        JFK_DATA_SOURCE: "mock",
+        NEXT_TELEMETRY_DISABLED: "1",
+      },
+      stdio: "inherit",
+    });
+    child.on("error", reject);
+    child.on("exit", (code, signal) => {
+      if (code === 0) {
+        resolve();
+        return;
+      }
+      reject(new Error(`next build failed (${signal ?? `exit ${code}`}).`));
+    });
+  });
+}
+
+function startMockServer(nextBin) {
   const child = spawn(
     process.execPath,
-    [nextBin, "dev", "--hostname", "127.0.0.1", "--port", String(LOCAL_PORT)],
+    [nextBin, "start", "-H", "127.0.0.1", "-p", String(LOCAL_PORT)],
     {
       cwd: process.cwd(),
       env: {
         ...process.env,
+        NODE_ENV: "production",
+        PORT: String(LOCAL_PORT),
         JFK_DATA_SOURCE: "mock",
         NEXT_TELEMETRY_DISABLED: "1",
       },
@@ -1104,7 +1143,7 @@ async function glossaryFilterAssertion(page) {
 async function cryptonymPopoverAssertion(page, viewport) {
   const options = { timeout: 5000 };
   const trigger = page.locator("button.cryptonym-trigger").first();
-  await trigger.click(options);
+  await trigger.focus(options);
   const popover = page.locator(".cryptonym-popover").first();
   await popover.waitFor({ state: "visible", ...options });
   const role = await popover.getAttribute("role");
@@ -1120,8 +1159,8 @@ async function cryptonymPopoverAssertion(page, viewport) {
   const focusReturnedEscape = await trigger.evaluate(
     (el) => document.activeElement === el,
   );
-  // Reopen via click (wait briefly past auto-open guard if needed) and dismiss via × close button.
-  await trigger.click(options);
+  // Reopen via Enter (fires onClick directly without mouseenter 400ms race) and dismiss via × close button.
+  await trigger.press("Enter", options);
   await popover.waitFor({ state: "visible", ...options });
   await popover.locator("button.cryptonym-popover-close").click(options);
   await popover.waitFor({ state: "hidden", ...options });
@@ -1422,23 +1461,49 @@ async function mentionSearchTabHoverAssertion(page) {
     .locator('nav[aria-label="Search mode"] a[aria-current="page"]')
     .first();
   await activeTab.waitFor({ state: "visible", timeout: 5000 });
-  await activeTab.hover({ timeout: 5000 });
-  await page.evaluate(
-    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-  );
-  const colors = await activeTab.evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return {
-      color: cs.color,
-      backgroundColor: cs.backgroundColor,
-    };
+  await page.evaluate(() => {
+    const style = document.createElement("style");
+    style.id = "__axe_hover_no_transition__";
+    style.textContent =
+      "*, *::before, *::after { transition: none !important; animation: none !important; }";
+    document.head.appendChild(style);
   });
-  const isTransparent = (value) =>
-    !value || value === "transparent" || value === "rgba(0, 0, 0, 0)";
-  const passed =
-    !isTransparent(colors.color) &&
-    !isTransparent(colors.backgroundColor) &&
-    colors.color !== colors.backgroundColor;
+  let colors;
+  try {
+    await activeTab.hover({ timeout: 5000 });
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    );
+    colors = await activeTab.evaluate((el) => {
+      const parseRgb = (str) => {
+        const m = str.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);
+        if (!m) return null;
+        return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
+      };
+      const luminance = ({ r, g, b }) => {
+        const chan = [r, g, b].map((v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * chan[0] + 0.7152 * chan[1] + 0.0722 * chan[2];
+      };
+      const cs = getComputedStyle(el);
+      const fg = parseRgb(cs.color);
+      const bg = parseRgb(cs.backgroundColor);
+      let ratio = null;
+      if (fg && bg && fg.a > 0 && bg.a > 0) {
+        const l1 = luminance(fg);
+        const l2 = luminance(bg);
+        ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+      return { color: cs.color, backgroundColor: cs.backgroundColor, ratio };
+    });
+  } finally {
+    await page.evaluate(() => {
+      document.getElementById("__axe_hover_no_transition__")?.remove();
+    });
+  }
+  const passed = typeof colors.ratio === "number" && colors.ratio >= 4.5;
   return {
     name: "mention-search-active-tab-hover-contrast",
     passed,

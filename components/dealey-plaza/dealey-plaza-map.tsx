@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { DealeyPlazaResponse, DealeyPlazaWitness } from "@/lib/api-types";
 import { recordIdentifier } from "@/lib/record-identifier";
 
@@ -108,24 +108,33 @@ export function DealeyPlazaMap({ data }: Props) {
 
   const resetView = () => setViewBox(INITIAL_VIEWBOX);
 
-  const onWheel = (e: ReactWheelEvent<SVGSVGElement>) => {
-    if (!e.ctrlKey && !e.metaKey) {
-      // Native wheel should scroll the page. Require ctrl/meta to zoom,
-      // matching how OS maps and PDFs behave.
-      return;
-    }
-    e.preventDefault();
-    const center = screenToView(e.clientX, e.clientY);
-    zoomAround(center.x, center.y, e.deltaY > 0 ? 1.15 : 1 / 1.15);
-  };
+  const wheelHandlersRef = useRef({ screenToView, zoomAround });
+  wheelHandlersRef.current = { screenToView, zoomAround };
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const { screenToView: toView, zoomAround: zoomAt } = wheelHandlersRef.current;
+      const center = toView(e.clientX, e.clientY);
+      zoomAt(center.x, center.y, e.deltaY > 0 ? 1.15 : 1 / 1.15);
+    };
+    svg.addEventListener("wheel", handleWheel, { passive: false });
+    return () => svg.removeEventListener("wheel", handleWheel);
+  }, []);
 
   const isZoomed = viewBox.w < INITIAL_VIEWBOX.w - 1;
 
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
-    if (e.pointerType === "touch" && !isZoomed) return;
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointersRef.current.size === 2) {
+      try {
+        (e.currentTarget as Element).setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if capture is unavailable for the secondary touch pointer.
+      }
       const [a, b] = Array.from(pointersRef.current.values());
       const dx = a.x - b.x;
       const dy = a.y - b.y;
@@ -135,7 +144,11 @@ export function DealeyPlazaMap({ data }: Props) {
         vbh: viewBox.h,
       };
       panRef.current = null;
-    } else if (pointersRef.current.size === 1) {
+      return;
+    }
+    if (e.pointerType === "touch" && !isZoomed) return;
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    if (pointersRef.current.size === 1) {
       panRef.current = {
         pointerId: e.pointerId,
         startX: e.clientX,
@@ -359,13 +372,12 @@ export function DealeyPlazaMap({ data }: Props) {
           role="group"
           aria-label="Schematic map of Dealey Plaza with interactive witness pins"
           className="dp-svg"
-          onWheel={onWheel}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           style={{
-            touchAction: isZoomed ? "none" : "pan-y",
+            touchAction: isZoomed ? "none" : "pan-y pinch-zoom",
             cursor: panRef.current ? "grabbing" : "grab",
           }}
         >

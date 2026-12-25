@@ -10,7 +10,6 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
-  type WheelEvent as ReactWheelEvent,
 } from "react";
 import {
   forceCenter,
@@ -99,9 +98,14 @@ export function CaseLinkChart({
     startY: number;
     panX: number;
     panY: number;
+    horizontalOnly: boolean;
+    captured: boolean;
   } | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const hasAutoFittedRef = useRef(false);
+  const userAdjustedViewRef = useRef(false);
+  const [fitZoom, setFitZoom] = useState(defaultZoom);
+  const [stageOverflows, setStageOverflows] = useState(false);
   const latestRequestIdRef = useRef(0);
 
   const [minRecords, setMinRecords] = useState(initialUrlState.minRecords ?? 0);
@@ -373,12 +377,12 @@ export function CaseLinkChart({
     setPathEndId("");
   };
 
-  const fitView = useCallback(() => {
+  const fitView = useCallback((): boolean => {
     const el = canvasRef.current;
-    if (!el) return;
+    if (!el) return false;
     const vw = el.clientWidth;
     const vh = el.clientHeight;
-    if (vw <= 0 || vh <= 0) return;
+    if (vw <= 0 || vh <= 0) return false;
     const pad = 24;
     const nextZoom = clamp(
       Math.min(
@@ -388,61 +392,109 @@ export function CaseLinkChart({
       minZoom,
       maxZoom,
     );
+    setFitZoom(nextZoom);
     setZoom(nextZoom);
+    setStageOverflows(layout.stageWidth * nextZoom > vw + 1);
     setPan({
       x: (vw - layout.stageWidth * nextZoom) / 2,
       y: (vh - layout.stageHeight * nextZoom) / 2,
     });
+    return true;
   }, [layout.stageHeight, layout.stageWidth]);
 
   useEffect(() => {
-    if (!chartReady || layout.nodes.length === 0 || hasAutoFittedRef.current) return;
-    hasAutoFittedRef.current = true;
-    fitView();
+    const vw = canvasRef.current?.clientWidth ?? 0;
+    if (vw > 0) setStageOverflows(layout.stageWidth * zoom > vw + 1);
+  }, [layout.stageWidth, zoom]);
+
+  useEffect(() => {
+    if (!chartReady || layout.nodes.length === 0) return;
+    if (!hasAutoFittedRef.current || !userAdjustedViewRef.current) {
+      if (fitView()) hasAutoFittedRef.current = true;
+    }
   }, [chartReady, fitView, layout.nodes.length]);
 
-  const resetView = () => {
-    setZoom(defaultZoom);
-    setPan({ x: 0, y: 0 });
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (!chartReady || layout.nodes.length === 0) return;
+      if (!hasAutoFittedRef.current || !userAdjustedViewRef.current) {
+        if (fitView()) hasAutoFittedRef.current = true;
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [chartReady, fitView, layout.nodes.length]);
+
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const handleWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      userAdjustedViewRef.current = true;
+      const direction = event.deltaY > 0 ? -1 : 1;
+      setZoom((current) =>
+        clamp(current + direction * 0.08, minZoom, maxZoom),
+      );
+    };
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, []);
+
+  const handleFitAll = () => {
+    userAdjustedViewRef.current = false;
+    fitView();
   };
 
+  const resetView = handleFitAll;
+
+  const isZoomed = zoom > fitZoom + 0.02;
+
   const onCanvasPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "touch") return;
+    const unzoomedTouch = event.pointerType === "touch" && !isZoomed;
+    if (unzoomedTouch && !stageOverflows) return;
     const target = event.target as Element;
     if (target.closest("[data-chart-interactive='true']")) return;
+    if (!unzoomedTouch) {
+      userAdjustedViewRef.current = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
     dragStateRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       panX: pan.x,
       panY: pan.y,
+      horizontalOnly: unzoomedTouch,
+      captured: !unzoomedTouch,
     };
-    event.currentTarget.setPointerCapture(event.pointerId);
   };
 
   const onCanvasPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragStateRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    setPan({
-      x: drag.panX + event.clientX - drag.startX,
-      y: drag.panY + event.clientY - drag.startY,
-    });
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (drag.horizontalOnly) {
+      if (Math.abs(dx) < 6) return;
+      userAdjustedViewRef.current = true;
+      setPan({ x: drag.panX + dx, y: drag.panY });
+      return;
+    }
+    userAdjustedViewRef.current = true;
+    setPan({ x: drag.panX + dx, y: drag.panY + dy });
   };
 
   const onCanvasPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (dragStateRef.current?.pointerId === event.pointerId) {
+    const drag = dragStateRef.current;
+    if (drag?.pointerId === event.pointerId) {
       dragStateRef.current = null;
-      event.currentTarget.releasePointerCapture(event.pointerId);
+      if (drag.captured && event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
     }
-  };
-
-  const onCanvasWheel = (event: ReactWheelEvent<HTMLDivElement>) => {
-    if (!event.ctrlKey && !event.metaKey) return;
-    event.preventDefault();
-    const direction = event.deltaY > 0 ? -1 : 1;
-    setZoom((current) =>
-      clamp(current + direction * 0.08, minZoom, maxZoom),
-    );
   };
 
   return (
@@ -623,24 +675,32 @@ export function CaseLinkChart({
           onPointerMove={onCanvasPointerMove}
           onPointerUp={onCanvasPointerUp}
           onPointerCancel={onCanvasPointerUp}
-          onWheel={onCanvasWheel}
+          style={{
+            touchAction: isZoomed ? "none" : "pan-y pinch-zoom",
+          }}
         >
           <div className="case-link-zoom-controls" data-chart-interactive="true">
             <button
               type="button"
               aria-label="Zoom in"
-              onClick={() => setZoom((z) => clamp(z + 0.1, minZoom, maxZoom))}
+              onClick={() => {
+                userAdjustedViewRef.current = true;
+                setZoom((z) => clamp(z + 0.1, minZoom, maxZoom));
+              }}
             >
               +
             </button>
             <button
               type="button"
               aria-label="Zoom out"
-              onClick={() => setZoom((z) => clamp(z - 0.1, minZoom, maxZoom))}
+              onClick={() => {
+                userAdjustedViewRef.current = true;
+                setZoom((z) => clamp(z - 0.1, minZoom, maxZoom));
+              }}
             >
               -
             </button>
-            <button type="button" onClick={fitView}>
+            <button type="button" onClick={handleFitAll}>
               Fit all
             </button>
             <button type="button" onClick={resetView}>
@@ -732,6 +792,26 @@ export function CaseLinkChart({
                 selected ||
                 (connectedNodeIds.has(source.id) &&
                   connectedNodeIds.has(target.id));
+              const interactiveEdgeLabels = zoom >= 0.8;
+
+              if (!interactiveEdgeLabels) {
+                return (
+                  <span
+                    key={link.id}
+                    className="case-link-edge-button case-link-edge-label"
+                    data-path={pathEdge}
+                    data-selected={selected}
+                    data-dimmed={!highlighted}
+                    style={{
+                      left: midX,
+                      top: midY - 8,
+                    }}
+                    aria-hidden="true"
+                  >
+                    {link.label}
+                  </span>
+                );
+              }
 
               return (
                 <button
@@ -1254,7 +1334,7 @@ export function CaseLinkChart({
             var(--surface);
           background-size: 44px 44px;
           box-shadow: var(--shadow-md);
-          touch-action: pan-y;
+          touch-action: pan-y pinch-zoom;
           cursor: grab;
         }
         .case-link-canvas:active {
@@ -1287,6 +1367,11 @@ export function CaseLinkChart({
         .case-link-edge-button {
           position: absolute;
           z-index: 1;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 32px;
+          min-height: 32px;
           max-width: 116px;
           transform: translate(-50%, -50%);
           overflow: hidden;
@@ -1300,7 +1385,7 @@ export function CaseLinkChart({
           font-family: var(--font-mono);
           font-size: 0.68rem;
           line-height: 1;
-          padding: 6px 8px;
+          padding: 6px 10px;
           cursor: pointer;
           transition:
             border-color var(--motion),
@@ -1308,6 +1393,10 @@ export function CaseLinkChart({
             color var(--motion),
             box-shadow var(--motion),
             transform var(--motion);
+        }
+        .case-link-edge-label {
+          pointer-events: none;
+          cursor: default;
         }
         .case-link-edge-button[data-dimmed="true"] {
           background: var(--bg);

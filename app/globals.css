@@ -1940,7 +1940,7 @@ form[role="search"]:focus-within {
 
 @media print {
   :root,
-  [data-theme="dark"] {
+  html[data-theme="dark"] {
     color-scheme: light;
     --bg: #fff;
     --surface: #fff;
@@ -1968,6 +1968,7 @@ form[role="search"]:focus-within {
   footer:not(main footer),
   .skip-content,
   [aria-label="Collection masthead"],
+  .case-link-zoom-controls,
   .no-print {
     display: none !important;
   }
@@ -1985,9 +1986,14 @@ form[role="search"]:focus-within {
   main section:not(.sr-only),
   main aside:not(.sr-only),
   .timeline-decade-nav,
-  .case-link-canvas,
   .dp-stage {
     position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .case-link-canvas {
+    position: relative !important;
     max-height: none !important;
     overflow: visible !important;
   }

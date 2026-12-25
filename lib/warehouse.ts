@@ -2750,7 +2750,7 @@ function identifierSearchFilters(
   const agencyCounts = mergeAgencyCounts(rawAgencyCounts);
   const agencies = rankedFacetValues(
     agencyCounts,
-    (selected.agencies ?? []).map(canonicalizeAgencyLabel),
+    (selected.agencies ?? []).map(canonicalizeAgencyLabel).filter(Boolean),
   );
   const releaseSets = rankedFacetValues(releaseSetCounts, selected.releaseSets ?? []);
   const documentTypes = rankedFacetValues(documentTypeCounts, selected.documentTypes ?? []);
@@ -2913,7 +2913,7 @@ async function fetchTitleSearch({
       yearBounds: SEARCH_FACET_YEAR_BOUNDS,
       agencies: rankedFacetValues(
         agencyCounts,
-        (filters.agencies ?? []).map(canonicalizeAgencyLabel),
+        (filters.agencies ?? []).map(canonicalizeAgencyLabel).filter(Boolean),
       ),
       agencyCounts,
       // Topic, entity, release set, and document type counts aren't computed on

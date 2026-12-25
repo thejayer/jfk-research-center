@@ -169,7 +169,10 @@ export function filterAndPaginateTensions(
   groups: readonly TensionMapGroup[],
   input: TensionMapFilterInput = {},
 ): TensionMapPage {
-  const pageSize = Math.max(1, input.pageSize ?? TENSION_MAP_PAGE_SIZE);
+  const pageSize =
+    typeof input.pageSize === "number" && Number.isFinite(input.pageSize)
+      ? Math.max(1, Math.floor(input.pageSize))
+      : TENSION_MAP_PAGE_SIZE;
   const rawType = input.type?.trim().toLowerCase() ?? "";
   const activeType =
     rawType && groups.some((g) => g.tensionType === rawType) ? rawType : null;

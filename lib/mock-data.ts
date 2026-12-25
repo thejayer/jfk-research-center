@@ -2236,7 +2236,7 @@ function buildMockSearchFacets(
     yearBounds: SEARCH_FACET_YEAR_BOUNDS,
     agencies: rankedFacetValues(
       agencyCounts,
-      (filters.agencies ?? []).map(canonicalizeAgencyLabel),
+      (filters.agencies ?? []).map(canonicalizeAgencyLabel).filter(Boolean),
     ),
     agencyCounts,
     topics: rankedFacetValues(topicCounts, filters.topics ?? []),

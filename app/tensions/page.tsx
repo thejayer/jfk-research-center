@@ -288,6 +288,7 @@ export default async function TensionMapPage({
                 Search tension threads
               </label>
               <input
+                key={paged.query}
                 id="tensions-q"
                 type="search"
                 name="q"

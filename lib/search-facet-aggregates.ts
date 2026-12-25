@@ -47,9 +47,9 @@ export function aggregateQuerySearchFacets({
   entityLabels: Record<string, string>;
   topicLabels: Record<string, string>;
 }): SearchFilters {
-  const canonicalSelectedAgencies = (filters.agencies ?? []).map(
-    canonicalizeAgencyLabel,
-  );
+  const canonicalSelectedAgencies = (filters.agencies ?? [])
+    .map(canonicalizeAgencyLabel)
+    .filter(Boolean);
   const agencyCounts = countBy(
     documentsMatching(documents, filters, "agency"),
     (document) => (document.agency ? canonicalizeAgencyLabel(document.agency) : null),

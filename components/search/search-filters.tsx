@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import type { SearchFilters as FacetData } from "@/lib/api-types";
+import { canonicalizeAgencyLabel } from "@/lib/agency-aliases";
 import type { SearchMode } from "@/lib/search";
 import { YearRangeFacet } from "./year-range-facet";
 import styles from "./search-workspace.module.css";
@@ -31,15 +32,19 @@ export function SearchFilters({
     confidence: false,
   });
 
+  const normalizeFilterValue = (key: FilterKey, value: string) =>
+    key === "agency" ? canonicalizeAgencyLabel(value) : value;
+
   const toggleParam = useCallback(
     (key: FilterKey, value: string) => {
       const sp = new URLSearchParams(Array.from(params?.entries() ?? []));
       sp.delete("page");
       const existing = sp.getAll(key);
-      const has = existing.includes(value);
+      const target = normalizeFilterValue(key, value);
+      const has = existing.some((v) => normalizeFilterValue(key, v) === target);
       sp.delete(key);
       const next = has
-        ? existing.filter((v) => v !== value)
+        ? existing.filter((v) => normalizeFilterValue(key, v) !== target)
         : [...existing, value];
       if (key === "entity" && !next.length) sp.delete("match");
       for (const v of next) sp.append(key, v);
@@ -62,7 +67,8 @@ export function SearchFilters({
   const isActive = useCallback(
     (key: FilterKey, value: string) => {
       const vs = params?.getAll(key) ?? [];
-      return vs.includes(value);
+      const target = normalizeFilterValue(key, value);
+      return vs.some((v) => normalizeFilterValue(key, v) === target);
     },
     [params],
   );
@@ -72,10 +78,13 @@ export function SearchFilters({
       ? FILTER_GROUPS
       : FILTER_GROUPS.filter((group) => group.key !== "confidence");
   const activeTotal =
-    visibleFilterGroups.reduce(
-      (n, g) => n + (params?.getAll(g.key).length ?? 0),
-      0,
-    ) +
+    visibleFilterGroups.reduce((n, g) => {
+      const values = params?.getAll(g.key) ?? [];
+      if (g.key === "agency") {
+        return n + new Set(values.map(canonicalizeAgencyLabel).filter(Boolean)).size;
+      }
+      return n + values.length;
+    }, 0) +
     (params?.get("yearFrom") || params?.get("yearTo") ? 1 : 0);
 
   return (

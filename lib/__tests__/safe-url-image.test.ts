@@ -22,6 +22,7 @@ describe("isRenderableImageUrl", () => {
       ),
     ).toBe(false);
     expect(isRenderableImageUrl("//evil.example/img.png")).toBe(false);
+    expect(isRenderableImageUrl("/\\evil.example/img.png")).toBe(false);
     expect(isRenderableImageUrl("javascript:alert(1)//.jpg")).toBe(false);
     expect(isRenderableImageUrl("")).toBe(false);
     expect(isRenderableImageUrl(null)).toBe(false);

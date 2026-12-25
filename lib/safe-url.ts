@@ -20,9 +20,20 @@ export function isRenderableImageUrl(value: string | null | undefined): boolean 
   if (!trimmed) return false;
 
   if (trimmed.startsWith("/")) {
-    if (trimmed.startsWith("//") || trimmed.includes("://")) return false;
-    const pathname = trimmed.split(/[?#]/, 1)[0] ?? "";
-    return IMAGE_EXTENSION_RE.test(pathname);
+    if (
+      trimmed.startsWith("//") ||
+      trimmed.includes("\\") ||
+      trimmed.includes("://")
+    ) {
+      return false;
+    }
+    try {
+      const resolved = new URL(trimmed, "https://example.invalid");
+      if (resolved.origin !== "https://example.invalid") return false;
+      return IMAGE_EXTENSION_RE.test(resolved.pathname);
+    } catch {
+      return false;
+    }
   }
 
   const normalized = normalizeHttpUrl(trimmed);

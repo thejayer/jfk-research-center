@@ -9,11 +9,9 @@ import styles from "./search-workspace.module.css";
  */
 export function LinkPendingIndicator() {
   const { pending } = useLinkStatus();
-  if (!pending) return null;
   return (
     <span className={styles.linkPending} aria-live="polite">
-      {" "}
-      Opening…
+      {pending ? " Opening…" : ""}
     </span>
   );
 }
