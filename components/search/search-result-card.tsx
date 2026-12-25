@@ -4,6 +4,7 @@ import type { DocumentCard, ConfidenceLevel } from "@/lib/api-types";
 import { Badge, ConfidenceBadge, OcrBadge } from "@/components/ui/badge";
 import { HighlightedText } from "@/components/ui/highlighted-text";
 import { SaveResearchButton } from "@/components/research/save-research-button";
+import { canonicalizeAgencyLabel } from "@/lib/agency-aliases";
 import { recordIdentifier } from "@/lib/record-identifier";
 import { resultAnchor, resultHref } from "@/lib/result-links";
 import { SourceReliabilityBadge } from "@/components/research/source-reliability-badge";
@@ -27,6 +28,7 @@ export function SearchResultCard({
   const terms = query.trim() ? [query.trim()] : [];
   const href = resultHref(document.href, document.id, returnHref);
   const identifier = document.naid ? recordIdentifier(document.naid) : document.id;
+  const agencyLabel = document.agency ? canonicalizeAgencyLabel(document.agency) : "";
   const matchReasons = buildMatchReasons({
     document,
     mentionCount,
@@ -42,7 +44,7 @@ export function SearchResultCard({
     >
       <div className={styles.resultMeta}>
         <span className={styles.identifier}>{identifier}</span>
-        {document.agency && <span>{document.agency}</span>}
+        {agencyLabel && <span>{agencyLabel}</span>}
         {document.dateLabel && <span>{document.dateLabel}</span>}
         {document.documentType && <span>{document.documentType}</span>}
       </div>

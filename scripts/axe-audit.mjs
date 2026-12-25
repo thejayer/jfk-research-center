@@ -1707,9 +1707,10 @@ function parseRetryAfterMs(headerValue, attempt) {
     if (/^\d+(\.\d+)?$/.test(raw)) {
       return Math.min(65_000, Math.max(1_000, Math.ceil(Number(raw) * 1000)));
     }
+    const now = Date.now();
     const parsedDate = Date.parse(raw);
-    if (Number.isFinite(parsedDate) && parsedDate > Date.now()) {
-      return Math.min(65_000, Math.max(1_000, parsedDate - Date.now()));
+    if (Number.isFinite(parsedDate) && parsedDate > now) {
+      return Math.min(65_000, Math.max(1_000, parsedDate - now));
     }
   }
   return Math.min(60_000, (15 + attempt * 5) * 1000);

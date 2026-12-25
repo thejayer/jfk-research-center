@@ -531,6 +531,7 @@ function TensionThreadCard({ thread }: { thread: TensionMapThread }) {
             fontSize: "0.78rem",
             textTransform: "uppercase",
             letterSpacing: "0.08em",
+            minWidth: 0,
           }}
         >
           {thread.topicTitle}
@@ -622,7 +623,7 @@ function StatusBadge({ status }: { status: TensionMapThread["status"] }) {
   const tone =
     status === "open" ? "low" : status === "partially_resolved" ? "medium" : "high";
   return (
-    <Badge tone={tone} size="sm">
+    <Badge tone={tone} size="sm" style={{ flexShrink: 0 }}>
       {statusLabel[status]}
     </Badge>
   );

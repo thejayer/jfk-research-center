@@ -100,6 +100,9 @@ export async function enforcePublicApiAccess(
     const retryAfter = Math.max(1, Math.ceil((rateLimit.resetAt - now) / 1000));
     return denied("rate limit exceeded", 429, {
       "retry-after": String(retryAfter),
+      "x-ratelimit-limit": String(limit.requests),
+      "x-ratelimit-remaining": "0",
+      "x-ratelimit-reset": new Date(rateLimit.resetAt).toISOString(),
     });
   }
 

@@ -1246,6 +1246,8 @@ html[data-ocr-deeplink="1"] .ocr-pending-deeplink p {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   vertical-align: middle;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .oq-status-open {
   background: var(--surface);
