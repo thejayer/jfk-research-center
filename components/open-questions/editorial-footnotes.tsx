@@ -23,6 +23,7 @@ export function EditorialFootnotes({
         borderLeft: "3px solid var(--border-strong)",
         borderRadius: "var(--radius-sm, 6px)",
         background: "color-mix(in srgb, var(--surface) 60%, transparent)",
+        overflowWrap: "anywhere",
       }}
     >
       <div

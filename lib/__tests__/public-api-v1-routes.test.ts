@@ -143,6 +143,11 @@ describe("public /api/v1 route enforcement", () => {
       );
       expect(response.headers.get("vary"), route.name).toMatch(/Authorization/i);
       expect(response.headers.get("vary"), route.name).toMatch(/X-JFKRC-API-Key/i);
+      const exposed = response.headers.get("access-control-expose-headers") ?? "";
+      expect(exposed, route.name).toContain("retry-after");
+      expect(exposed, route.name).toContain("x-ratelimit-limit");
+      expect(exposed, route.name).toContain("x-ratelimit-remaining");
+      expect(exposed, route.name).toContain("x-ratelimit-reset");
     }
 
     expect(warehouse.fetchSearch).toHaveBeenCalled();

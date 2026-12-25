@@ -18,6 +18,7 @@ const LOCAL_PORT = Number(process.env.AXE_AUDIT_PORT || 3100);
 const requestedBase = process.argv[2]?.trim();
 const baseUrl = (requestedBase || `http://127.0.0.1:${LOCAL_PORT}`).replace(/\/$/, "");
 const mode = requestedBase ? "external" : "local-mock";
+const MAX_EXTERNAL_429_RETRIES = 4;
 
 const VIEWPORTS = [
   { name: "desktop", width: 1280, height: 900 },
@@ -55,7 +56,13 @@ const ROUTES = [
   { name: "timeline", path: "/timeline" },
   { name: "timeline-list", path: "/timeline?view=list" },
   { name: "timeline-dallas", path: "/timeline?view=dallas" },
-  { name: "timeline-event", path: "/timeline/event/case-oswald-birth" },
+  {
+    name: "timeline-event",
+    path:
+      mode === "local-mock"
+        ? "/timeline/event/case-oswald-birth"
+        : "/timeline/event/tl-1939-10-18-oswald-born",
+  },
   { name: "entities", path: "/entities" },
   { name: "entity", path: "/entity/oswald" },
   { name: "topics", path: "/topics" },
@@ -209,7 +216,7 @@ try {
     "trajectory",
   ]);
   const RESIZE_WIDTHS = [320, 768, 900, 1024, 1120, 1200];
-  const ROUTE_CONCURRENCY = 2;
+  const ROUTE_CONCURRENCY = mode === "external" ? 1 : 2;
 
   let nextRouteIndex = 0;
   const resultsByRoute = new Array(ROUTES.length);
@@ -252,10 +259,7 @@ try {
 
         try {
           try {
-            const response = await page.goto(scenario.url, {
-              waitUntil: "load",
-              timeout: 45_000,
-            });
+            const response = await gotoScenario(page, scenario.url, scenario.name);
             const status = response?.status() ?? 0;
             await page
               .locator("main")
@@ -450,7 +454,7 @@ try {
         };
 
         const routeResults = [];
-        if (route.serialViewports) {
+        if (route.serialViewports || mode === "external") {
           for (const entry of matchingContexts) {
             routeResults.push(await runViewport(entry));
           }
@@ -1525,12 +1529,14 @@ async function tensionsPageAssertion(page) {
     (await page.locator('section[aria-label="Mapped tensions"] h2').first().textContent()) ??
     "";
   const totalMatch = headingText.match(/of\s+([\d,]+)\s+threads/i);
-  const totalThreads = totalMatch ? Number(totalMatch[1].replace(/,/g, "")) : count;
-  const requiresPagination = mode === "external" || totalThreads > 24;
+  const hasTotalHeading = Boolean(totalMatch);
+  const totalThreads = totalMatch ? Number(totalMatch[1].replace(/,/g, "")) : null;
+  const requiresPagination = totalThreads !== null && totalThreads > 24;
   const paginationVisible = await page
     .locator('nav[aria-label="Pagination"]')
     .isVisible();
   const passed =
+    hasTotalHeading &&
     count >= 1 &&
     count <= 24 &&
     filtersVisible &&
@@ -1540,6 +1546,7 @@ async function tensionsPageAssertion(page) {
     name: "tensions-filter-and-pagination",
     passed,
     details: {
+      hasTotalHeading,
       count,
       totalThreads,
       requiresPagination,
@@ -1604,10 +1611,45 @@ async function graphLayoutAssertion(page) {
 
 async function dealeyPlazaZoomPlacementAssertion(page) {
   const zoomInStage = await page.locator(".dp-stage .dp-zoom").isVisible();
+  let pinFocusStable = true;
+  let centerDelta = null;
+
+  if (mode === "local-mock") {
+    const pin = page.locator('.dp-pin[tabindex="0"]').first();
+    await pin.waitFor({ state: "visible", timeout: 10_000 });
+    const relativeCenter = async () =>
+      pin.evaluate((el) => {
+        const svg = el.closest("svg");
+        const pr = el.getBoundingClientRect();
+        const sr = svg ? svg.getBoundingClientRect() : { left: 0, top: 0 };
+        return {
+          cx: pr.left - sr.left + pr.width / 2,
+          cy: pr.top - sr.top + pr.height / 2,
+        };
+      });
+    const before = await relativeCenter();
+    try {
+      await pin.focus();
+      await page.evaluate(
+        () =>
+          new Promise((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(r)),
+          ),
+      );
+      const after = await relativeCenter();
+      centerDelta = Math.hypot(after.cx - before.cx, after.cy - before.cy);
+      pinFocusStable = centerDelta <= 20;
+    } finally {
+      await pin.evaluate((el) => {
+        if (typeof el.blur === "function") el.blur();
+      });
+    }
+  }
+
   return {
     name: "dealey-plaza-zoom-inside-stage",
-    passed: zoomInStage,
-    details: { zoomInStage },
+    passed: zoomInStage && (mode !== "local-mock" || pinFocusStable),
+    details: { zoomInStage, pinFocusStable, centerDelta },
   };
 }
 
@@ -1657,4 +1699,44 @@ function messageOf(error) {
 
 function delay(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function parseRetryAfterMs(headerValue, attempt) {
+  const raw = typeof headerValue === "string" ? headerValue.trim() : "";
+  if (raw) {
+    if (/^\d+(\.\d+)?$/.test(raw)) {
+      return Math.min(65_000, Math.max(1_000, Math.ceil(Number(raw) * 1000)));
+    }
+    const parsedDate = Date.parse(raw);
+    if (Number.isFinite(parsedDate) && parsedDate > Date.now()) {
+      return Math.min(65_000, Math.max(1_000, parsedDate - Date.now()));
+    }
+  }
+  return Math.min(60_000, (15 + attempt * 5) * 1000);
+}
+
+async function gotoScenario(page, url, scenarioName) {
+  if (mode !== "external") {
+    return page.goto(url, {
+      waitUntil: "load",
+      timeout: 45_000,
+    });
+  }
+
+  for (let attempt = 0; attempt <= MAX_EXTERNAL_429_RETRIES; attempt += 1) {
+    const response = await page.goto(url, {
+      waitUntil: "load",
+      timeout: 45_000,
+    });
+    const status = response?.status() ?? 0;
+    if (status !== 429 || attempt === MAX_EXTERNAL_429_RETRIES) {
+      return response;
+    }
+    const waitMs = parseRetryAfterMs(response?.headers?.()["retry-after"], attempt);
+    console.log(
+      `[rate-limit] ${scenarioName}: HTTP 429; waiting ${Math.ceil(waitMs / 1000)}s before retry ${attempt + 1}/${MAX_EXTERNAL_429_RETRIES}`,
+    );
+    await delay(waitMs);
+  }
+  return null;
 }

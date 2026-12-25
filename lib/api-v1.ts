@@ -15,6 +15,8 @@ export const CORS_HEADERS: Record<string, string> = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, OPTIONS",
   "access-control-allow-headers": "authorization, content-type, x-jfkrc-api-key",
+  "access-control-expose-headers":
+    "retry-after, x-ratelimit-limit, x-ratelimit-remaining, x-ratelimit-reset",
   "access-control-max-age": "86400",
 };
 
