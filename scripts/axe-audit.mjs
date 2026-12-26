@@ -1707,9 +1707,10 @@ function parseRetryAfterMs(headerValue, attempt) {
     if (/^\d+(\.\d+)?$/.test(raw)) {
       return Math.min(65_000, Math.max(1_000, Math.ceil(Number(raw) * 1000)));
     }
+    const now = Date.now();
     const parsedDate = Date.parse(raw);
-    if (Number.isFinite(parsedDate) && parsedDate > Date.now()) {
-      return Math.min(65_000, Math.max(1_000, parsedDate - Date.now()));
+    if (Number.isFinite(parsedDate) && parsedDate > now) {
+      return Math.min(65_000, Math.max(1_000, parsedDate - now));
     }
   }
   return Math.min(60_000, (15 + attempt * 5) * 1000);
@@ -1724,10 +1725,10 @@ async function gotoScenario(page, url, scenarioName) {
   }
 
   for (let attempt = 0; attempt <= MAX_EXTERNAL_429_RETRIES; attempt += 1) {
-    const response = await page.goto(url, {
-      waitUntil: "load",
-      timeout: 45_000,
-    });
+    const response =
+      attempt > 0 && page.url() === url
+        ? await page.reload({ waitUntil: "load", timeout: 45_000 })
+        : await page.goto(url, { waitUntil: "load", timeout: 45_000 });
     const status = response?.status() ?? 0;
     if (status !== 429 || attempt === MAX_EXTERNAL_429_RETRIES) {
       return response;

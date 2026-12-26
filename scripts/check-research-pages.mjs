@@ -1,12 +1,103 @@
 import { chromium } from "playwright-core";
 
+const MAX_429_RETRIES = 4;
+const MAX_TOTAL_429_WAIT_MS = 120_000;
+let remaining429WaitMs = MAX_TOTAL_429_WAIT_MS;
+
+function consume429WaitBudget(waitMs) {
+  if (waitMs > remaining429WaitMs) return false;
+  remaining429WaitMs -= waitMs;
+  return true;
+}
+
+function delay(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function parseRetryAfterMs(headerValue, attempt) {
+  const raw = typeof headerValue === "string" ? headerValue.trim() : "";
+  if (raw) {
+    if (/^\d+(\.\d+)?$/.test(raw)) {
+      return Math.min(65_000, Math.max(1_000, Math.ceil(Number(raw) * 1000)));
+    }
+    const now = Date.now();
+    const parsedDate = Date.parse(raw);
+    if (Number.isFinite(parsedDate) && parsedDate > now) {
+      return Math.min(65_000, Math.max(1_000, parsedDate - now));
+    }
+  }
+  return Math.min(60_000, (15 + attempt * 5) * 1000);
+}
+
+async function fetchWith429Retry(
+  url,
+  {
+    method = "GET",
+    timeoutMs = 30_000,
+    headers,
+    redirect = "error",
+    label = url,
+  } = {},
+) {
+  for (let attempt = 0; attempt <= MAX_429_RETRIES; attempt += 1) {
+    const res = await fetch(url, {
+      method,
+      redirect,
+      signal: AbortSignal.timeout(timeoutMs),
+      headers,
+    });
+    if (res.status !== 429 || attempt === MAX_429_RETRIES) {
+      return res;
+    }
+    const waitMs = parseRetryAfterMs(res.headers.get("retry-after"), attempt);
+    if (!consume429WaitBudget(waitMs)) {
+      console.log(
+        `[rate-limit] ${label}: HTTP 429; retry budget exhausted (${Math.ceil(remaining429WaitMs / 1000)}s left, need ${Math.ceil(waitMs / 1000)}s)`,
+      );
+      return res;
+    }
+    await res.body?.cancel().catch(() => {});
+    console.log(
+      `[rate-limit] ${label}: HTTP 429; waiting ${Math.ceil(waitMs / 1000)}s before retry ${attempt + 1}/${MAX_429_RETRIES}`,
+    );
+    await delay(waitMs);
+  }
+  throw new Error(`${label} exhausted 429 retries`);
+}
+
+async function gotoWith429Retry(reader, url, label = url) {
+  for (let attempt = 0; attempt <= MAX_429_RETRIES; attempt += 1) {
+    const response =
+      attempt > 0 && reader.url() === url
+        ? await reader.reload({ waitUntil: "load", timeout: 45_000 })
+        : await reader.goto(url, { waitUntil: "load", timeout: 45_000 });
+    const status = response?.status() ?? 0;
+    if (status !== 429 || attempt === MAX_429_RETRIES) {
+      return response;
+    }
+    const waitMs = parseRetryAfterMs(response?.headers?.()["retry-after"], attempt);
+    if (!consume429WaitBudget(waitMs)) {
+      console.log(
+        `[rate-limit] ${label}: HTTP 429; retry budget exhausted (${Math.ceil(remaining429WaitMs / 1000)}s left, need ${Math.ceil(waitMs / 1000)}s)`,
+      );
+      return response;
+    }
+    console.log(
+      `[rate-limit] ${label}: HTTP 429; waiting ${Math.ceil(waitMs / 1000)}s before retry ${attempt + 1}/${MAX_429_RETRIES}`,
+    );
+    await delay(waitMs);
+  }
+  return null;
+}
+
 // Anonymous read-only checks. Keep the paths fixed and use a fresh browser
 // context for the reader, which accepts browser traffic only.
 async function page(path) {
-  const res = await fetch("https://researchjfk.ai" + path, {
+  const res = await fetchWith429Retry("https://researchjfk.ai" + path, {
     redirect: "error",
-    signal: AbortSignal.timeout(30000),
+    timeoutMs: 30_000,
     headers: { "User-Agent": "JFK-Research-Center/deploy-check" },
+    label: path,
   });
   if (!res.ok) throw new Error(path + " returned " + res.status);
   return (await res.text())
@@ -30,13 +121,18 @@ await check("OCR citation", async () => {
   if (!mentions.includes('href="' + path + '#chunk-1"')) {
     throw new Error("Expected Oswald result to link to chunk 1.");
   }
-  const browser = await chromium.launch({ channel: "chrome" });
+  const executablePath = process.env.AXE_CHROMIUM_PATH?.trim() || undefined;
+  const browser = await chromium.launch(
+    executablePath ? { executablePath } : { channel: "chrome" },
+  );
   try {
     const reader = await browser.newPage();
     reader.setDefaultTimeout(20000);
-    const response = await reader.goto("https://researchjfk.ai" + path + "#chunk-1", {
-      waitUntil: "load", timeout: 45000,
-    });
+    const response = await gotoWith429Retry(
+      reader,
+      "https://researchjfk.ai" + path + "#chunk-1",
+      path + "#chunk-1",
+    );
     if (!response?.ok()) throw new Error("Reader returned " + response?.status());
     const hit = reader.locator("article#chunk-1 > p").filter({ hasText: /\boswald\b/i });
     await hit.waitFor();
@@ -116,8 +212,11 @@ await check("Agent instructions", async () => {
   if (!guide.includes("Do not crawl") || !guide.includes("Offline archive access is closed.")) {
     throw new Error("Expected disabled private archive instructions");
   }
-  const response = await fetch("https://researchjfk.ai/api/auth/archive", {
-    method: "GET", redirect: "error", signal: AbortSignal.timeout(15000),
+  const response = await fetchWith429Retry("https://researchjfk.ai/api/auth/archive", {
+    method: "GET",
+    redirect: "error",
+    timeoutMs: 15_000,
+    label: "/api/auth/archive",
   });
   if (response.status !== 404) throw new Error("Unexpected archive gate status " + response.status);
   console.log("Verified agent guide and disabled download route");

@@ -155,6 +155,16 @@ describe("public API enforcement", () => {
     if (!second.ok) {
       expect(second.response.status).toBe(429);
       expect(second.response.headers.get("retry-after")).toBe("50");
+      expect(second.response.headers.get("x-ratelimit-limit")).toBe("1");
+      expect(second.response.headers.get("x-ratelimit-remaining")).toBe("0");
+      expect(second.response.headers.get("x-ratelimit-reset")).toBe(
+        new Date(NOW + 60_000).toISOString(),
+      );
+      const exposed = second.response.headers.get("access-control-expose-headers") ?? "";
+      expect(exposed).toContain("retry-after");
+      expect(exposed).toContain("x-ratelimit-limit");
+      expect(exposed).toContain("x-ratelimit-remaining");
+      expect(exposed).toContain("x-ratelimit-reset");
     }
   });
 

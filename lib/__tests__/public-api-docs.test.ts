@@ -8,6 +8,7 @@ import { publicApiEndpointPolicies } from "@/lib/public-api-access";
 import {
   DOCUMENT_TYPE_BUCKETS,
   PUBLIC_API_DOCS,
+  PUBLIC_API_STATUS_CODES,
   buildCurlExample,
 } from "@/lib/public-api-docs";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/search-document-types";
@@ -140,5 +141,17 @@ describe("public API docs parity", () => {
     expect(text).toContain("Offline archive access is closed.");
     expect(text).toContain("https://researchjfk.ai/docs/ai-agents");
     expect(text).toContain("https://researchjfk.ai/api/v1/openapi.json");
+  });
+
+  it("documents Retry-After and X-RateLimit-* for both 429 layers", () => {
+    const entry429 = PUBLIC_API_STATUS_CODES.find((entry) => entry.code === "429");
+    expect(entry429).toBeDefined();
+    const [routeSentence, middlewareSentence] = entry429!.detail.split("Upstream middleware");
+    expect(routeSentence).toContain("Retry-After");
+    expect(routeSentence).toContain("X-RateLimit-*");
+    expect(routeSentence).toContain("CORS headers");
+    expect(middlewareSentence).toContain("Retry-After");
+    expect(middlewareSentence).toContain("X-RateLimit-*");
+    expect(middlewareSentence).toContain("CORS headers");
   });
 });

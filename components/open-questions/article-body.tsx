@@ -133,6 +133,7 @@ function parseArticle(text: string): {
                 color: "var(--link, var(--text))",
                 textDecoration: "none",
                 borderBottom: "1px dotted currentColor",
+                whiteSpace: "nowrap",
               }}
             >
               [{n}]
