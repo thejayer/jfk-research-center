@@ -224,9 +224,13 @@ export default function StoriesIndexPage() {
 
       <section aria-label="Expanded topic dossiers" style={{ marginTop: 48 }}>
         <SectionHeading
-          eyebrow={`${JFK_TOPIC_DOSSIERS.length} published · ${JFK_SEED_TOPICS.length} planned`}
-          title="Newly published expanded dossiers"
-          description="Six new archival dossiers served directly from checked-in metadata alongside the 11 core research topics."
+          eyebrow={
+            JFK_SEED_TOPICS.length > 0
+              ? `${JFK_TOPIC_DOSSIERS.length} published · ${JFK_SEED_TOPICS.length} planned`
+              : `${JFK_TOPIC_DOSSIERS.length} published · ${JFK_SEED_TOPICS.length} seed`
+          }
+          title="Expanded archival dossiers"
+          description={`${JFK_EXPANDED_DOSSIERS.length} chaptered archival dossiers served directly from checked-in metadata alongside the 11 core research topics.`}
         />
         <div
           style={{

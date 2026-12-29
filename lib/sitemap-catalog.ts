@@ -61,8 +61,8 @@ export const SITEMAP_TOPIC_SLUGS = [
 ] as const;
 
 /**
- * Newly published expanded Phase 4 dossiers served with $0 BigQuery
- * alongside the 11 core SITEMAP_TOPIC_SLUGS.
+ * Published expanded dossiers served with $0 BigQuery
+ * alongside the 11 core SITEMAP_TOPIC_SLUGS (25 published topics total).
  */
 export const SITEMAP_EXPANDED_TOPIC_SLUGS = [
   "parkland-and-bethesda",
@@ -71,6 +71,14 @@ export const SITEMAP_EXPANDED_TOPIC_SLUGS = [
   "acoustic-evidence-hsca",
   "ruby-and-dallas-police",
   "conspiracy-hypotheses-matrix",
+  "oswald-defection-ussr",
+  "new-orleans-1963",
+  "fair-play-for-cuba",
+  "secret-service-motorcade",
+  "cia-201-file-history",
+  "fbi-dallas-field-office",
+  "2017-2025-release-waves",
+  "witness-testimony-index",
 ] as const;
 
 /**

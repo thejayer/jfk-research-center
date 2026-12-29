@@ -351,9 +351,9 @@ const ARCHIVAL_SCOPE_NOTE =
   "Neutral archival synthesis built from checked-in record references ($0 live BigQuery). Appearance in a record is not an accusation; competing claims are attributed to their originating inquiries or researchers.";
 
 /**
- * 17 published JFK dossiers:
+ * 25 published JFK dossiers:
  * - 11 core MVP topics matching SITEMAP_TOPIC_SLUGS
- * - 6 newly published expanded dossiers matching SITEMAP_EXPANDED_TOPIC_SLUGS
+ * - 14 expanded dossiers matching SITEMAP_EXPANDED_TOPIC_SLUGS (0 seed remaining)
  */
 export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
   // ---- 11 Core Topics ----
@@ -1420,119 +1420,933 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
       "ps-arrb-report",
     ]),
   },
-];
-
-/**
- * 8 planned `seed` roadmap topics completing the 25-topic JFK taxonomy.
- */
-export const JFK_SEED_TOPICS: ReadonlyArray<TopicSeedEntry> = [
+  // ---- 8 Newly Promoted Dossiers (formerly seed topics) ----
   {
     slug: "oswald-defection-ussr",
     title: "Oswald Defection & USSR Residency",
-    eyebrow: "1959 – 1962 · Planned",
+    eyebrow: "1956 – 1968",
     group: "Biography & Travel",
-    status: "seed",
+    status: "published",
     summary:
-      "Planned dossier on Oswald's Moscow embassy appearance, Minsk factory residency, State Department passport file, and return voyage.",
-    relatedTopicSlugs: ["cia", "fbi", "mexico-city"],
-    plannedQuestions: [
-      "What did contemporaneous State Department consular cables record between October 1959 and June 1962?",
-      "How did Nosenko's 1968 debriefing characterize KGB interest in Oswald?",
+      "Oswald's Marine Corps background, October 1959 Moscow embassy appearance, Minsk factory residency, State Department passport file, and June 1962 return.",
+    lead:
+      "Federal files spanning 1956 through 1968 trace Lee Harvey Oswald from Marine Corps aviation electronics training to his Moscow embassy statement, two-and-a-half years in Minsk, repatriation with Marina Oswald, and later counterintelligence debriefings.",
+    scopeNote: ARCHIVAL_SCOPE_NOTE,
+    updatedAt: UPDATED_AT,
+    relatedTopicSlugs: ["cia", "cia-201-file-history", "fbi", "mexico-city"],
+    relatedEntitySlugs: ["oswald", "marina-oswald", "cia", "fbi", "de-mohrenschildt"],
+    featuredStorySlug: "mexico-city-to-arrb-releases",
+    eventIds: [
+      "tl-1956-10-24-oswald-enlists",
+      "tl-1959-10-31-oswald-moscow",
+      "tl-1962-06-13-oswald-returns",
     ],
+    primaryTrackId: "biographical",
+    chapters: [
+      {
+        id: "ussr-marine-and-moscow",
+        number: 1,
+        title: "Marine Corps Background and Moscow Embassy Appearance",
+        summary: "Tracking service record MOS 6741 through the October 31, 1959 consular visit.",
+        prose: [
+          "Lee Harvey Oswald enlisted in the U.S. Marine Corps in October 1956 [event:tl-1956-10-24-oswald-enlists]. His service record book logs service number 1653230, aviation electronics training under MOS 6741, and assignment to MCAS Atsugi, Japan, before his September 1959 separation [doc:oswald-marines-service-record].",
+          "Weeks later, on October 31, 1959, Oswald appeared at the U.S. Embassy in Moscow and stated his intent to renounce U.S. citizenship [event:tl-1959-10-31-oswald-moscow]. Department of State passport records document the surrender of his prior passport in Moscow on July 9, 1961 [doc:state-dept-oswald-passport].",
+        ],
+        keyTakeaways: [
+          "Military personnel files establish timeline and technical rating without indicating intelligence recruitment [doc:oswald-marines-service-record].",
+          "Consular and passport records provide the primary dated anchor for the Moscow stay and repatriation correspondence [doc:state-dept-oswald-passport].",
+        ],
+        linkedEventIds: ["tl-1956-10-24-oswald-enlists", "tl-1959-10-31-oswald-moscow"],
+        documentIds: ["oswald-marines-service-record", "state-dept-oswald-passport"],
+      },
+      {
+        id: "ussr-minsk-and-return",
+        number: 2,
+        title: "Minsk Residency, Marriage, and June 1962 Return",
+        summary: "Work at the Gorizont factory, marriage to Marina Prusakova, and FBI arrival interviews.",
+        prose: [
+          "Allowed to reside in the Belorussian SSR, Oswald worked at the Gorizont radio and television factory in Minsk and married Marina Nikolaevna Prusakova in April 1961. The family departed Europe and arrived back in the United States on June 13, 1962 [event:tl-1962-06-13-oswald-returns], where FBI agents conducted initial post-return interviews before the Oswalds settled in North Texas [doc:wc-report-1964].",
+          "State Department files show a replacement passport was subsequently issued to Oswald on June 25, 1963, in New Orleans [doc:state-dept-oswald-passport]. Marina Oswald's February 1964 testimony later addressed the couple's post-return plans and her objections to foreign travel toward Cuba [doc:marina-oswald-testimony-feb3].",
+        ],
+        keyTakeaways: [
+          "Repatriation documentation combines State Department passport logs with early FBI arrival reports [doc:state-dept-oswald-passport].",
+          "Sworn Warren Commission testimony supplies domestic context that supplements consular and intelligence files [doc:marina-oswald-testimony-feb3].",
+        ],
+        linkedEventIds: ["tl-1962-06-13-oswald-returns"],
+        documentIds: ["state-dept-oswald-passport", "marina-oswald-testimony-feb3", "wc-report-1964"],
+      },
+      {
+        id: "ussr-nosenko-and-ci",
+        number: 3,
+        title: "Counterintelligence Intake and the Nosenko Debriefing",
+        summary: "The December 1960 CIA 201 file opening and 1968 KGB handling summary.",
+        prose: [
+          "Following press coverage of the Moscow defection statement, the CIA opened Volume I of Oswald's 201 personality file on December 9, 1960 [doc:oswald-201-file-vol1], consolidating intake memoranda and Office of Security routing sheets.",
+          "In a February 1968 Soviet Russia Division summary, CIA analysts recorded defector Yuri Nosenko's account stating the KGB held no operational interest in Oswald during his Minsk residency and conducted no systematic debriefing [doc:nosenko-debriefing-summary]. Later Senate oversight reviewed how Cold War counterintelligence debates shaped agency reporting [doc:ps-church-book-v].",
+        ],
+        keyTakeaways: [
+          "The 201 file opening lagged the October 1959 Moscow embassy appearance by more than thirteen months [doc:oswald-201-file-vol1].",
+          "Debriefing summaries capture reported KGB posture as interpreted inside CIA divisions rather than direct Soviet archives [doc:nosenko-debriefing-summary].",
+        ],
+        linkedEventIds: ["tl-1959-10-31-oswald-moscow"],
+        documentIds: ["oswald-201-file-vol1", "nosenko-debriefing-summary", "ps-church-book-v"],
+      },
+    ],
+    openTensions: [
+      {
+        id: "ussr-kgb-interest-dispute",
+        title: "Internal CIA dispute over Nosenko's KGB assessment",
+        summary:
+          "Counterintelligence officers and Soviet Russia Division reviewers disagreed for years over whether Yuri Nosenko's statements accurately reflected KGB non-interest in Minsk [doc:nosenko-debriefing-summary].",
+        status: "open",
+        documentIds: ["nosenko-debriefing-summary", "oswald-201-file-vol1"],
+      },
+      {
+        id: "ussr-passport-reissuance-review",
+        title: "Consular repatriation handling vs. Cold War policy scrutiny",
+        summary:
+          "Archival reviewers compare standard 1961–1963 passport procedures against later questions raised over the speed of Oswald's return documentation and June 1963 reissuance [doc:state-dept-oswald-passport].",
+        status: "documented",
+        documentIds: ["state-dept-oswald-passport", "wc-report-1964"],
+      },
+      {
+        id: "ussr-radar-training-context",
+        title: "Technical scope of MCAS Atsugi radar training",
+        summary:
+          "Researchers weigh Oswald's MOS 6741 service record entries [doc:oswald-marines-service-record] against varying post-assassination claims about the sensitivity of material he observed in Japan.",
+        status: "partially_resolved",
+        documentIds: ["oswald-marines-service-record", "wc-report-1964"],
+      },
+    ],
+    documentRefs: pickDocRefs([
+      "oswald-marines-service-record",
+      "state-dept-oswald-passport",
+      "oswald-201-file-vol1",
+      "nosenko-debriefing-summary",
+      "marina-oswald-testimony-feb3",
+      "wc-report-1964",
+      "ps-church-book-v",
+    ]),
   },
   {
     slug: "new-orleans-1963",
     title: "New Orleans, Summer 1963",
-    eyebrow: "April – September 1963 · Planned",
+    eyebrow: "April – September 1963",
     group: "Biography & Travel",
-    status: "seed",
+    status: "published",
     summary:
-      "Planned dossier covering 544 Camp Street, Oswald's August 1963 arrest, and later Garrison investigation files.",
-    relatedTopicSlugs: ["cuba", "fbi", "mexico-city"],
-    plannedQuestions: [
-      "Which contemporaneous FBI and police reports documented Oswald's August 1963 New Orleans contacts?",
-      "How did the 1969 Clay Shaw trial records interact with CIA Domestic Contact disclosures?",
+      "Passport reissuance, 544 Camp Street leafleting, JMWAVE exile reporting, October CIA routing gaps, and later Garrison investigation files.",
+    lead:
+      "Between April and September 1963, Lee Harvey Oswald lived and worked in New Orleans, generating passport, police, FBI, and Cuban-exile reports that later intersected with Mexico City cables and New Orleans District Attorney Jim Garrison's 1967–1969 prosecution.",
+    scopeNote: ARCHIVAL_SCOPE_NOTE,
+    updatedAt: UPDATED_AT,
+    relatedTopicSlugs: ["fair-play-for-cuba", "cuba", "fbi", "mexico-city", "mob-castro-plots"],
+    relatedEntitySlugs: ["oswald", "garrison", "clay-shaw", "marcello", "cia", "fbi", "jane-roman"],
+    featuredStorySlug: "mexico-city-to-arrb-releases",
+    eventIds: [
+      "tl-1963-09-27-oswald-mexico-city",
+      "tl-1963-10-04-roman-reads-fbi-report",
+      "tl-1963-10-10-roman-signs-cable",
     ],
+    primaryTrackId: "biographical",
+    chapters: [
+      {
+        id: "nola-travel-and-exiles",
+        number: 1,
+        title: "Passport Reissuance, 544 Camp Street, and Exile Contacts",
+        summary: "Contemporaneous summer 1963 records placing Oswald in New Orleans.",
+        prose: [
+          "Department of State records show a replacement U.S. passport was issued to Oswald in New Orleans on June 25, 1963 [doc:state-dept-oswald-passport]. During August 1963, street encounters involving pro-Castro handbills drew local police attention and entered anti-Castro exile reporting channels.",
+          "A November 15, 1963 CIA JMWAVE station report noted that Miami DRE leadership maintained contact with its New Orleans delegate, who had reported an August encounter with Lee Oswald [doc:cuba-project-jmwave]. Marina Oswald's February 1964 testimony later addressed the period preceding his departure from New Orleans toward Mexico City [doc:marina-oswald-testimony-feb3].",
+        ],
+        keyTakeaways: [
+          "Summer 1963 New Orleans activity produced independent State Department, police, and JMWAVE paper trails [doc:state-dept-oswald-passport] [doc:cuba-project-jmwave].",
+          "Appearance of a New Orleans address or name in station reporting records reported contact rather than operational control.",
+        ],
+        linkedEventIds: ["tl-1963-09-27-oswald-mexico-city"],
+        documentIds: ["state-dept-oswald-passport", "cuba-project-jmwave", "marina-oswald-testimony-feb3"],
+      },
+      {
+        id: "nola-fbi-cia-routing",
+        number: 2,
+        title: "September FBI Reports and October CIA Routing",
+        summary: "Tracing how New Orleans reporting crossed CIA desks prior to October 10.",
+        prose: [
+          "After Oswald traveled from New Orleans to Mexico City in late September [event:tl-1963-09-27-oswald-mexico-city], Counterintelligence routing logs record that Jane Roman read an FBI report describing Oswald's New Orleans activities on October 4, 1963 [event:tl-1963-10-04-roman-reads-fbi-report].",
+          "Six days later, Roman signed the October 10 Headquarters cable responding to Mexico City [event:tl-1963-10-10-roman-signs-cable], accompanied by a CI routing memorandum initialed by James J. Angleton [doc:angleton-memo-ci-routing]. Subsequent reviewers highlighted that the cable omitted those intervening September FBI reports from New Orleans.",
+        ],
+        keyTakeaways: [
+          "Routing logs link New Orleans FBI reporting directly to the October 4–10 Headquarters cable sequence [event:tl-1963-10-04-roman-reads-fbi-report] [event:tl-1963-10-10-roman-signs-cable].",
+          "Historians evaluate whether the omission reflects compartmentalized need-to-know handling or administrative oversight [doc:angleton-memo-ci-routing].",
+        ],
+        linkedEventIds: [
+          "tl-1963-09-27-oswald-mexico-city",
+          "tl-1963-10-04-roman-reads-fbi-report",
+          "tl-1963-10-10-roman-signs-cable",
+        ],
+        documentIds: ["angleton-memo-ci-routing"],
+      },
+      {
+        id: "nola-garrison-and-review",
+        number: 3,
+        title: "Later Garrison Prosecution and Federal Reviews",
+        summary: "Distinguishing 1967–1969 Louisiana litigation from federal inquiry findings.",
+        prose: [
+          "Years after the Warren Commission report [doc:wc-report-1964], New Orleans District Attorney Jim Garrison opened a state inquiry in November 1966 and arrested businessman Clay Shaw in March 1967 on a conspiracy charge. Following the 1969 trial, a Louisiana jury acquitted Shaw in under one hour.",
+          "In 1979 congressional testimony, former CIA Director Richard Helms acknowledged that Shaw had served as a contact for the CIA Domestic Contact Service during the 1950s and early 1960s, a point distinct from any assassination link. The HSCA reviewed Garrison's evidentiary record and concluded it did not substantiate a conspiracy finding against Shaw [doc:hsca-final-report], while later ARRB transfers expanded public access to related agency files [doc:ps-arrb-report].",
+        ],
+        keyTakeaways: [
+          "Federal inquiries distinguished verified Domestic Contact Service records from uncorroborated conspiracy allegations [doc:hsca-final-report].",
+          "ARRB transfers separated contemporaneous 1963 field reports from post-hoc 1967–1969 litigation narratives [doc:ps-arrb-report].",
+        ],
+        linkedEventIds: [],
+        documentIds: ["wc-report-1964", "hsca-final-report", "ps-arrb-report"],
+      },
+    ],
+    openTensions: [
+      {
+        id: "nola-camp-street-significance",
+        title: "Purpose and origin of the 544 Camp Street address stamp",
+        summary:
+          "Archival records note the 544 Camp Street address appeared on select handbills alongside anti-Castro office tenants in the building, without establishing documented coordination between those groups and Oswald [doc:cuba-project-jmwave].",
+        status: "open",
+        documentIds: ["cuba-project-jmwave", "hsca-final-report"],
+      },
+      {
+        id: "nola-october-cable-omission",
+        title: "Omission of New Orleans FBI reports from the October 10 cable",
+        summary:
+          "Declassified routing sheets confirm the FBI New Orleans material was reviewed on October 4 [event:tl-1963-10-04-roman-reads-fbi-report] yet omitted from the October 10 outbound text [doc:angleton-memo-ci-routing].",
+        status: "documented",
+        documentIds: ["angleton-memo-ci-routing", "ps-arrb-report"],
+      },
+      {
+        id: "nola-garrison-evidentiary-tier",
+        title: "Weighting 1969 trial testimony against 1963 records",
+        summary:
+          "Researchers keep contested witness claims from the 1969 Clay Shaw prosecution separate from contemporaneous 1963 police, passport, and station documents [doc:wc-report-1964] [doc:hsca-final-report].",
+        status: "documented",
+        documentIds: ["wc-report-1964", "hsca-final-report"],
+      },
+    ],
+    documentRefs: pickDocRefs([
+      "state-dept-oswald-passport",
+      "cuba-project-jmwave",
+      "angleton-memo-ci-routing",
+      "marina-oswald-testimony-feb3",
+      "wc-report-1964",
+      "hsca-final-report",
+      "ps-arrb-report",
+    ]),
   },
   {
     slug: "fair-play-for-cuba",
     title: "Fair Play for Cuba Committee",
-    eyebrow: "1963 · Planned",
+    eyebrow: "1963",
     group: "Biography & Travel",
-    status: "seed",
+    status: "published",
     summary:
-      "Planned dossier on FPCC leafleting, media appearances, and how federal agencies tracked Oswald's correspondence.",
-    relatedTopicSlugs: ["cuba", "fbi", "cia"],
-    plannedQuestions: [
-      "What FBI reports on FPCC activity reached CIA Headquarters prior to October 10, 1963?",
+      "FPCC leafleting in New Orleans, anti-Castro exile encounters, FBI field reporting, and CIA routing before October 10, 1963.",
+    lead:
+      "Oswald's 1963 pro-Castro leafleting under the Fair Play for Cuba Committee banner became a recurring reference point across FBI reports, CIA station summaries, Mexico City consular inquiries, and Senate oversight reviews.",
+    scopeNote: ARCHIVAL_SCOPE_NOTE,
+    updatedAt: UPDATED_AT,
+    relatedTopicSlugs: ["new-orleans-1963", "cuba", "fbi", "cia", "mexico-city"],
+    relatedEntitySlugs: ["oswald", "cia", "fbi", "jane-roman", "angleton"],
+    featuredStorySlug: "mexico-city-to-arrb-releases",
+    eventIds: [
+      "tl-1963-09-27-oswald-mexico-city",
+      "tl-1963-10-04-roman-reads-fbi-report",
+      "tl-1963-10-10-roman-signs-cable",
     ],
+    primaryTrackId: "operational",
+    chapters: [
+      {
+        id: "fpcc-leafleting-and-public",
+        number: 1,
+        title: "New Orleans Leafleting and Public Appearances",
+        summary: "Contemporaneous reporting of August 1963 street activity and correspondence.",
+        prose: [
+          "During August 1963, Lee Harvey Oswald distributed pro-Castro flyers in New Orleans identifying himself with the Fair Play for Cuba Committee. CIA JMWAVE station reporting dated November 15, 1963, later recorded that the DRE exile organization's New Orleans delegate reported an August encounter with Oswald [doc:cuba-project-jmwave].",
+          "The Warren Commission examined printed handbills, postal correspondence, and local media appearances, concluding that the New Orleans FPCC chapter existed largely as an individual effort by Oswald rather than an organized branch directed from abroad [doc:wc-report-1964].",
+        ],
+        keyTakeaways: [
+          "Exile reporting and public broadcast records created contemporaneous notice of Oswald's FPCC activity before Dallas [doc:cuba-project-jmwave].",
+          "Warren Commission exhibits documented Oswald's correspondence claims without verifying active chapter membership [doc:wc-report-1964].",
+        ],
+        linkedEventIds: [],
+        documentIds: ["cuba-project-jmwave", "wc-report-1964"],
+      },
+      {
+        id: "fpcc-routing-gap",
+        number: 2,
+        title: "FBI Reporting and CIA Headquarters Routing",
+        summary: "How September 1963 FPCC reports intersected with the October 8–10 cables.",
+        prose: [
+          "On October 8, 1963, the CIA Mexico City station dispatched its cable reporting that an American male identifying himself as Lee Oswald had contacted Soviet consular officer Valery V. Kostikov [doc:mexico-city-cable-oct8].",
+          "Counterintelligence Staff routing logs establish that Jane Roman read an FBI report detailing Oswald's September 1963 New Orleans FPCC activity on October 4 [event:tl-1963-10-04-roman-reads-fbi-report]. Six days later, the October 10 Headquarters response cable signed by Roman—alongside the CI routing memorandum initialed by James J. Angleton—stated the Agency had last reported on Oswald in May 1962, omitting those intervening FBI submissions [event:tl-1963-10-10-roman-signs-cable] [doc:angleton-memo-ci-routing].",
+        ],
+        keyTakeaways: [
+          "FPCC field reporting is the specific thread omitted between the October 4 routing entry and the October 10 Headquarters cable [event:tl-1963-10-04-roman-reads-fbi-report].",
+          "The discrepancy later anchored historian and congressional scrutiny of CIA Counterintelligence Staff sharing practices [doc:angleton-memo-ci-routing].",
+        ],
+        linkedEventIds: ["tl-1963-10-04-roman-reads-fbi-report", "tl-1963-10-10-roman-signs-cable"],
+        documentIds: ["mexico-city-cable-oct8", "angleton-memo-ci-routing"],
+      },
+      {
+        id: "fpcc-mexico-and-oversight",
+        number: 3,
+        title: "Embassy Self-Identification and Congressional Review",
+        summary: "Connecting stated Cuba travel goals to Senate Book V oversight findings.",
+        prose: [
+          "When Oswald visited Mexico City in late September 1963 [event:tl-1963-09-27-oswald-mexico-city], Marina Oswald later testified that he had expressed interest in traveling onward to Cuba and that she had objected to the trip [doc:marina-oswald-testimony-feb3].",
+          "Senate Church Committee Book V examined how pre-assassination FBI reports on Oswald's public political activities were shared across agencies and withheld from complete Warren Commission visibility, documenting procedural gaps without alleging agency complicity in Dealey Plaza [doc:ps-church-book-v].",
+        ],
+        keyTakeaways: [
+          "Domestic FPCC records, Mexico City travel testimony, and oversight reports form distinct evidentiary layers [doc:marina-oswald-testimony-feb3] [doc:ps-church-book-v].",
+          "Congressional reviews focused on interagency information flow rather than treating leafleting as proof of conspiracy.",
+        ],
+        linkedEventIds: ["tl-1963-09-27-oswald-mexico-city"],
+        documentIds: ["marina-oswald-testimony-feb3", "ps-church-book-v"],
+      },
+    ],
+    openTensions: [
+      {
+        id: "fpcc-chapter-autonomy",
+        title: "Unilateral street activity vs. national FPCC correspondence",
+        summary:
+          "Published records document letters sent to national FPCC offices alongside August 1963 New Orleans encounters [doc:cuba-project-jmwave], while leaving debate over whether Oswald acted entirely on his own initiative [doc:wc-report-1964].",
+        status: "partially_resolved",
+        documentIds: ["wc-report-1964", "cuba-project-jmwave"],
+      },
+      {
+        id: "fpcc-interagency-routing-omission",
+        title: "Bureaucratic compartmentalization vs. deliberate omission in October 1963",
+        summary:
+          "Why FBI reports on New Orleans FPCC activity read on October 4 [event:tl-1963-10-04-roman-reads-fbi-report] were excluded from the October 10 Mexico City cable [doc:angleton-memo-ci-routing] remains a central interpretive tension in Book V and later scholarship [doc:ps-church-book-v].",
+        status: "open",
+        documentIds: ["angleton-memo-ci-routing", "ps-church-book-v"],
+      },
+    ],
+    documentRefs: pickDocRefs([
+      "cuba-project-jmwave",
+      "angleton-memo-ci-routing",
+      "mexico-city-cable-oct8",
+      "marina-oswald-testimony-feb3",
+      "wc-report-1964",
+      "ps-church-book-v",
+    ]),
   },
   {
     slug: "secret-service-motorcade",
     title: "Secret Service & Motorcade Security",
-    eyebrow: "November 1963 · Planned",
+    eyebrow: "November 1963",
     group: "Agencies",
-    status: "seed",
+    status: "published",
     summary:
-      "Planned dossier covering advance protective surveys, staffing assignments, vehicle formation, and post-assassination reforms.",
-    relatedTopicSlugs: ["dealey-plaza", "warren-commission"],
-    plannedQuestions: [
-      "Which advance-survey risk indicators appeared in Secret Service planning documents prior to November 22?",
+      "RG 87 advance protective survey, published Love Field to Trade Mart route, Elm Street response, and post-assassination protective reforms.",
+    lead:
+      "U.S. Secret Service records in Record Group 87 document pre-trip route planning for Dallas, protective coordination during the November 22 motorcade and transition of office, and subsequent congressional critiques of threat-information sharing.",
+    scopeNote: ARCHIVAL_SCOPE_NOTE,
+    updatedAt: UPDATED_AT,
+    relatedTopicSlugs: [
+      "dealey-plaza",
+      "warren-commission",
+      "parkland-and-bethesda",
+      "ruby-and-dallas-police",
     ],
+    relatedEntitySlugs: ["warren-commission", "connally", "fbi", "hsca"],
+    featuredStorySlug: "dealey-plaza-1229-1235",
+    eventIds: [
+      "tl-1963-11-18-motorcade-published",
+      "tl-1963-11-22-air-force-one-dallas",
+      "tl-1963-11-22-motorcade-departs",
+      "tl-1963-11-22-shots-fired",
+      "tl-1963-11-22-lbj-sworn",
+    ],
+    primaryTrackId: "operational",
+    chapters: [
+      {
+        id: "ss-advance-and-route",
+        number: 1,
+        title: "Advance Protective Survey and Published Route",
+        summary: "The November 19 advance report and public announcement ahead of arrival.",
+        prose: [
+          "The November 19, 1963 Secret Service Protective Research advance report (RG 87, NAID 87671) documented the planned Dallas motorcade path from Love Field via Mockingbird Lane, Lemmon Avenue, Turtle Creek, Cedar Springs, Harwood, Main, Houston, and Elm Streets to the Trade Mart [doc:secret-service-trip-report].",
+          "Dallas newspapers published the planned route beginning November 18 [event:tl-1963-11-18-motorcade-published], ahead of Air Force One's landing at Love Field at 11:40 a.m. CST on November 22 [event:tl-1963-11-22-air-force-one-dallas].",
+        ],
+        keyTakeaways: [
+          "The Main-to-Houston-to-Elm transition through Dealey Plaza appears verbatim in the pre-travel advance file [doc:secret-service-trip-report].",
+          "Public route publication served crowd-viewing goals that later inquiries weighed against open-top vehicle exposure.",
+        ],
+        linkedEventIds: ["tl-1963-11-18-motorcade-published", "tl-1963-11-22-air-force-one-dallas"],
+        documentIds: ["secret-service-trip-report"],
+      },
+      {
+        id: "ss-elm-turn-response",
+        number: 2,
+        title: "Motorcade Departure, Dealey Plaza Turn, and Transition",
+        summary: "From 11:55 a.m. CST departure through the 2:38 p.m. CST oath at Love Field.",
+        prose: [
+          "The presidential motorcade departed Love Field at 11:55 a.m. CST [event:tl-1963-11-22-motorcade-departs] and entered Dealey Plaza shortly before 12:30 p.m. CST [event:tl-1963-11-22-shots-fired]. Following the shots on Elm Street, the Secret Service lead detail accelerated beneath the Triple Underpass toward Parkland Memorial Hospital [doc:wc-report-1964].",
+          "While emergency care proceeded at Parkland, protective personnel secured Vice President Lyndon B. Johnson and accompanied the transfer aboard Air Force One, where Judge Sarah T. Hughes administered the presidential oath at 2:38 p.m. CST [event:tl-1963-11-22-lbj-sworn].",
+        ],
+        keyTakeaways: [
+          "Operational chronology links protective movement directly across Love Field, Dealey Plaza, Parkland, and Air Force One [event:tl-1963-11-22-motorcade-departs] [event:tl-1963-11-22-lbj-sworn].",
+          "Official narrative summaries compile agent statements recorded in the days immediately following November 22 [doc:wc-report-1964].",
+        ],
+        linkedEventIds: [
+          "tl-1963-11-22-motorcade-departs",
+          "tl-1963-11-22-shots-fired",
+          "tl-1963-11-22-lbj-sworn",
+        ],
+        documentIds: ["wc-report-1964", "secret-service-trip-report"],
+      },
+      {
+        id: "ss-oversight-reforms",
+        number: 3,
+        title: "Post-Assassination Reviews and Record Retention",
+        summary: "How federal committees assessed protective intelligence sharing and RG 87 holdings.",
+        prose: [
+          "The 1964 Warren Commission devoted extensive recommendations to modernizing the Protective Research Section and formalizing threat-liaison agreements between the FBI, CIA, and Secret Service [doc:wc-report-1964]. Both the Church Committee [doc:ps-church-book-v] and HSCA [doc:hsca-final-report] later examined whether pre-assassination files on individuals in Dallas met agency referral criteria.",
+          "In the 1990s, the ARRB reviewed Secret Service record-retention practices and documented archival gaps alongside transferred protective files [doc:ps-arrb-report].",
+        ],
+        keyTakeaways: [
+          "Three successive federal reviews identified interagency referral criteria as a systemic protective weakness [doc:wc-report-1964] [doc:ps-church-book-v] [doc:hsca-final-report].",
+          "ARRB records distinguish surviving advance reports from later retention losses flagged in RG 87 [doc:ps-arrb-report].",
+        ],
+        linkedEventIds: [],
+        documentIds: ["wc-report-1964", "ps-church-book-v", "hsca-final-report", "ps-arrb-report"],
+      },
+    ],
+    openTensions: [
+      {
+        id: "ss-route-and-building-checks",
+        title: "Open-top formation, turn speed, and overlooking window checks",
+        summary:
+          "Retroactive evaluations compare 1963 protective staffing norms against the sharp Elm Street turn and uninspected buildings documented in the advance report [doc:secret-service-trip-report] [doc:wc-report-1964].",
+        status: "documented",
+        documentIds: ["secret-service-trip-report", "wc-report-1964"],
+      },
+      {
+        id: "ss-interagency-threat-sharing",
+        title: "Thresholds for FBI and CIA referrals to Protective Research",
+        summary:
+          "Both Church Committee Book V and the HSCA documented narrow referral standards that kept pre-assassination intelligence records outside Secret Service watch lists [doc:ps-church-book-v] [doc:hsca-final-report].",
+        status: "documented",
+        documentIds: ["ps-church-book-v", "hsca-final-report"],
+      },
+      {
+        id: "ss-record-retention-gaps",
+        title: "Unpreserved Secret Service shift and advance files",
+        summary:
+          "Review Board correspondence highlighted records destroyed under routine schedules decades before the JFK Records Act, constraining complete reconstruction of internal pre-trip reviews [doc:ps-arrb-report].",
+        status: "open",
+        documentIds: ["ps-arrb-report", "secret-service-trip-report"],
+      },
+    ],
+    documentRefs: pickDocRefs([
+      "secret-service-trip-report",
+      "wc-report-1964",
+      "hsca-final-report",
+      "ps-church-book-v",
+      "ps-arrb-report",
+    ]),
   },
   {
     slug: "cia-201-file-history",
     title: "CIA 201 File History",
-    eyebrow: "1960 – 2025 · Planned",
+    eyebrow: "1960 – 2025",
     group: "Agencies",
-    status: "seed",
+    status: "published",
     summary:
-      "Planned dossier tracing volume-by-volume structure, opening criteria, routing sheets, and redaction diffs of Oswald's 201 file.",
-    relatedTopicSlugs: ["cia", "mexico-city", "arrb-releases"],
-    plannedQuestions: [
-      "How did routing of Oswald's 201 file compare to standard Office of Security procedures in 1960–1963?",
+      "Volume-by-volume lifecycle of Oswald's RG 263 personality file, CI/SIG routing sheets, segregated HSCA liaison rules, and March 2025 unredactions.",
+    lead:
+      "The CIA 201 personality file on Lee Harvey Oswald spans more than six decades of filing actions, from December 1960 intake sheets and October 1963 cable routing to ARRB declassification and the March 2025 Executive Order 14176 re-releases.",
+    scopeNote: ARCHIVAL_SCOPE_NOTE,
+    updatedAt: UPDATED_AT,
+    relatedTopicSlugs: [
+      "cia",
+      "mexico-city",
+      "oswald-defection-ussr",
+      "arrb-releases",
+      "2017-2025-release-waves",
     ],
+    relatedEntitySlugs: ["cia", "angleton", "jane-roman", "win-scott", "goodpasture", "oswald"],
+    featuredStorySlug: "mexico-city-to-arrb-releases",
+    eventIds: [
+      "tl-1959-10-31-oswald-moscow",
+      "tl-1963-10-04-roman-reads-fbi-report",
+      "tl-1963-10-10-roman-signs-cable",
+      "tl-2025-03-18-release-6a",
+    ],
+    primaryTrackId: "operational",
+    chapters: [
+      {
+        id: "cia201-opening-dec1960",
+        number: 1,
+        title: "Opening Volume I and Personality File Criteria",
+        summary: "December 9, 1960 creation date and early Office of Security links.",
+        prose: [
+          "Although Lee Harvey Oswald appeared at the U.S. Embassy in Moscow on October 31, 1959 [event:tl-1959-10-31-oswald-moscow], Volume I of his CIA 201 personality file was formally opened on December 9, 1960 [doc:oswald-201-file-vol1].",
+          "That opening folder compiles intake memoranda, routing slips, and correspondence with the Office of Security, providing the baseline administrative record against which later 1963 routing actions are measured [doc:oswald-201-file-vol1].",
+        ],
+        keyTakeaways: [
+          "Opening date and cross-office routing slips appear directly inside NAID 104-10004-10156 [doc:oswald-201-file-vol1].",
+          "A 201 personality file serves as a central biographic registry entry and does not by itself denote an operational asset.",
+        ],
+        linkedEventIds: ["tl-1959-10-31-oswald-moscow"],
+        documentIds: ["oswald-201-file-vol1"],
+      },
+      {
+        id: "cia201-routing-1963",
+        number: 2,
+        title: "1963 Station Cables, CI/SIG Routing, and Nosenko",
+        summary: "Mexico City traffic, Angleton-initialed routing, and 1968 debriefing records.",
+        prose: [
+          "Following the October 8, 1963 Mexico City station cable reporting contact with Soviet consular officer Valery V. Kostikov [doc:mexico-city-cable-oct8], Headquarters routing moved through Counterintelligence Staff desks. Logs record Jane Roman reading an FBI report on October 4 [event:tl-1963-10-04-roman-reads-fbi-report] and signing the October 10 response cable [event:tl-1963-10-10-roman-signs-cable], alongside the CI/SIG routing memorandum initialed by James J. Angleton [doc:angleton-memo-ci-routing].",
+          "Later additions to CIA holdings included the February 1968 Soviet Russia Division summary of Yuri Nosenko's debriefing regarding Minsk residency [doc:nosenko-debriefing-summary], illustrating how Cold War counterintelligence files continued expanding years after 1963.",
+        ],
+        keyTakeaways: [
+          "Comparing Mexico City cables with Headquarters routing slips exposes which prior reports accompanied outgoing traffic [doc:mexico-city-cable-oct8] [doc:angleton-memo-ci-routing].",
+          "Post-assassination counterintelligence summaries reflect later analytical debates rather than contemporaneous 1963 knowledge [doc:nosenko-debriefing-summary].",
+        ],
+        linkedEventIds: ["tl-1963-10-04-roman-reads-fbi-report", "tl-1963-10-10-roman-signs-cable"],
+        documentIds: ["mexico-city-cable-oct8", "angleton-memo-ci-routing", "nosenko-debriefing-summary"],
+      },
+      {
+        id: "cia201-liaison-and-releases",
+        number: 3,
+        title: "Segregated HSCA Access and 2025 Unredactions",
+        summary: "Congressional premises rules, ARRB transfer, and March 2025 EO 14176 re-releases.",
+        prose: [
+          "During the late 1970s, congressional access to CIA holdings—including Oswald 201 volumes—operated through the Office of Legislative Counsel under segregated collection rules requiring staff notes taken on CIA premises to remain classified pending review [doc:hsca-cia-liaison-file].",
+          "Under the 1992 JFK Records Act, the ARRB supervised progressive release of RG 263 materials [doc:ps-arrb-report]. Decades later, the March 18, 2025 tranche under Executive Order 14176 [event:tl-2025-03-18-release-6a] re-released portions of Oswald's 201 file with fewer redactions [doc:oswald-201-file-vol1], making edition-by-edition comparison essential.",
+        ],
+        keyTakeaways: [
+          "Segregated liaison agreements explain why congressional working notes lagged underlying file transfers [doc:hsca-cia-liaison-file].",
+          "Modern release waves revise prior redaction blocks on existing Record Identification Numbers rather than exclusively adding new files [event:tl-2025-03-18-release-6a].",
+        ],
+        linkedEventIds: ["tl-2025-03-18-release-6a"],
+        documentIds: ["hsca-cia-liaison-file", "ps-arrb-report", "oswald-201-file-vol1"],
+      },
+    ],
+    openTensions: [
+      {
+        id: "cia201-opening-delay",
+        title: "Thirteen-month gap before December 1960 file opening",
+        summary:
+          "Archival scholars continue examining routine administrative triggers versus special routing criteria to explain why Volume I opened in December 1960 rather than immediately after Moscow reporting in late 1959 [doc:oswald-201-file-vol1] [doc:ps-arrb-report].",
+        status: "open",
+        documentIds: ["oswald-201-file-vol1", "ps-arrb-report"],
+      },
+      {
+        id: "cia201-routing-completeness",
+        title: "Divergence between CI routing logs and outbound cable text",
+        summary:
+          "The CI/SIG routing record documents internal awareness of intervening reports that do not appear inside the October 10 reply cable to Mexico City [doc:angleton-memo-ci-routing] [doc:mexico-city-cable-oct8].",
+        status: "documented",
+        documentIds: ["angleton-memo-ci-routing", "mexico-city-cable-oct8"],
+      },
+      {
+        id: "cia201-edition-redaction-diffs",
+        title: "Reconciling redacted 1990s releases with 2025 editions",
+        summary:
+          "Tracking lifted names and cryptonyms across successive versions of Volume I and liaison notes avoids counting re-released RIFs as newly discovered records [doc:oswald-201-file-vol1] [doc:hsca-cia-liaison-file].",
+        status: "partially_resolved",
+        documentIds: ["oswald-201-file-vol1", "hsca-cia-liaison-file"],
+      },
+    ],
+    documentRefs: pickDocRefs([
+      "oswald-201-file-vol1",
+      "mexico-city-cable-oct8",
+      "angleton-memo-ci-routing",
+      "nosenko-debriefing-summary",
+      "hsca-cia-liaison-file",
+      "ps-arrb-report",
+    ]),
   },
   {
     slug: "fbi-dallas-field-office",
     title: "FBI Dallas Field Office",
-    eyebrow: "1962 – 1964 · Planned",
+    eyebrow: "1962 – 1964",
     group: "Agencies",
-    status: "seed",
+    status: "published",
     summary:
-      "Planned dossier on DL 100-10461, witness interviews, chain-of-custody transfers, and Bureau-Commission correspondence.",
-    relatedTopicSlugs: ["fbi", "warren-commission", "tippit-murder"],
-    plannedQuestions: [
-      "How were FD-302 interview reports indexed and forwarded between Dallas and Washington in late 1963?",
+      "Dual HQ 105-82555 and DL 100-10461 filing, arrest weekend FD-302 surge, Hoover's November 24 memorandum, and Commission handoff.",
+    lead:
+      "The FBI Dallas Field Office assembled the immediate domestic evidentiary core following November 22, 1963, linking pre-assassination file DL 100-10461 with thousands of post-assassination FD-302 interview summaries transmitted to Washington.",
+    scopeNote: ARCHIVAL_SCOPE_NOTE,
+    updatedAt: UPDATED_AT,
+    relatedTopicSlugs: [
+      "fbi",
+      "warren-commission",
+      "tippit-murder",
+      "ruby-and-dallas-police",
+      "witness-testimony-index",
     ],
+    relatedEntitySlugs: ["fbi", "hoover", "oswald", "ruby", "marina-oswald", "warren-commission"],
+    featuredStorySlug: "dealey-plaza-1229-1235",
+    eventIds: [
+      "tl-1962-06-13-oswald-returns",
+      "tl-1963-11-22-theatre-arrest",
+      "tl-1963-11-24-ruby-shoots-oswald",
+      "tl-1963-11-29-wc-established",
+    ],
+    primaryTrackId: "investigation",
+    chapters: [
+      {
+        id: "fbi-dl-pre-assassination",
+        number: 1,
+        title: "Headquarters 105-82555 and Dallas File DL 100-10461",
+        summary: "Pre-assassination Bureau indexing opened after June 1962.",
+        prose: [
+          "Bureau files on Lee Harvey Oswald were maintained under two core serial trees: Headquarters file 105-82555 and Dallas Field Office file DL 100-10461. Following Oswald's June 13, 1962 return to the United States [event:tl-1962-06-13-oswald-returns], agents conducted arrival and follow-up interviews while tracking changes of address across Fort Worth and Dallas [doc:wc-report-1964].",
+          "Twelve years later, Senate Church Committee Book V examined how pre-assassination Dallas field office communications and internal memoranda were managed and summarized for federal investigators [doc:ps-church-book-v].",
+        ],
+        keyTakeaways: [
+          "Distinguishing HQ 105-82555 from DL 100-10461 prevents conflating Washington summaries with field office intake serials [doc:wc-report-1964].",
+          "Book V documented internal communication gaps without attributing operational involvement to the Bureau [doc:ps-church-book-v].",
+        ],
+        linkedEventIds: ["tl-1962-06-13-oswald-returns"],
+        documentIds: ["wc-report-1964", "ps-church-book-v"],
+      },
+      {
+        id: "fbi-dl-november-surge",
+        number: 2,
+        title: "Arrest Weekend, Hoover's Memo, and FD-302 Surge",
+        summary: "Post-shooting directive and Dallas Police headquarters interviews.",
+        prose: [
+          "Following Oswald's arrest at the Texas Theatre on November 22 [event:tl-1963-11-22-theatre-arrest] and the Sunday basement shooting by Jack Ruby [event:tl-1963-11-24-ruby-shoots-oswald], FBI Director J. Edgar Hoover recorded a November 24 memorandum noting concern about issuing something to convince the public of Oswald's responsibility [doc:fbi-hoover-memo-nov24].",
+          "Across late November and December 1963, Dallas Field Office agents produced a surge of FD-302 interview reports, including a December 3, 1963 interview documenting a Dallas Police officer's account of Jack Ruby's frequent visits to headquarters [doc:dallas-police-fd302-dec3].",
+        ],
+        keyTakeaways: [
+          "Hoover's November 24 memo establishes immediate headquarters posture hours after Oswald died [doc:fbi-hoover-memo-nov24].",
+          "FD-302 forms record agent summaries of witness statements rather than verbatim stenographic transcripts [doc:dallas-police-fd302-dec3].",
+        ],
+        linkedEventIds: ["tl-1963-11-22-theatre-arrest", "tl-1963-11-24-ruby-shoots-oswald"],
+        documentIds: ["fbi-hoover-memo-nov24", "dallas-police-fd302-dec3"],
+      },
+      {
+        id: "fbi-dl-commission-handoff",
+        number: 3,
+        title: "Transmission to the Warren Commission and Ruby Polygraph",
+        summary: "Supplying investigative exhibits and administering the July 1964 examination.",
+        prose: [
+          "After Executive Order 11130 established the Warren Commission on November 29, 1963 [event:tl-1963-11-29-wc-established], the Commission relied chiefly on FBI reports forwarded from Dallas and Washington rather than operating its own field staff [doc:wc-report-1964].",
+          "On July 18, 1964, Bureau examiners conducted Jack Ruby's requested polygraph examination at the Dallas County Jail, recording his denials of prior acquaintance with Oswald [doc:ruby-polygraph-transcript]. Subsequent ARRB indexing transferred additional RG 65 field holdings into the centralized collection [doc:ps-arrb-report].",
+        ],
+        keyTakeaways: [
+          "Bureau field reports constituted the primary investigative input evaluated by Commission counsel in 1964 [doc:wc-report-1964].",
+          "Archival review pairs the July 1964 polygraph transcript with context on examination conditions and evidentiary limits [doc:ruby-polygraph-transcript].",
+        ],
+        linkedEventIds: ["tl-1963-11-29-wc-established"],
+        documentIds: ["wc-report-1964", "ruby-polygraph-transcript", "ps-arrb-report"],
+      },
+    ],
+    openTensions: [
+      {
+        id: "fbi-dl-internal-note-disclosure",
+        title: "Pre-assassination Dallas field notes withheld from the Commission",
+        summary:
+          "Church Committee Book V documented gaps in how internal Bureau memoranda and Dallas field file notes were communicated to the Warren Commission during 1964 [doc:ps-church-book-v] [doc:fbi-hoover-memo-nov24].",
+        status: "documented",
+        documentIds: ["ps-church-book-v", "fbi-hoover-memo-nov24"],
+      },
+      {
+        id: "fbi-dl-fd302-summary-format",
+        title: "Agent summary phrasing vs. contemporaneous interview notes",
+        summary:
+          "Because FD-302 reports condense oral interviews into typed prose, researchers compare phrasing against sworn depositions where underlying handwritten notes survive [doc:dallas-police-fd302-dec3] [doc:wc-report-1964].",
+        status: "partially_resolved",
+        documentIds: ["dallas-police-fd302-dec3", "wc-report-1964"],
+      },
+      {
+        id: "fbi-dl-polygraph-interpretation",
+        title: "Evidentiary weight of the July 1964 Ruby polygraph",
+        summary:
+          "Analysts note procedural limitations and Ruby's stated mental stress during the Dallas County Jail polygraph, treating the transcript as contextual record rather than conclusive proof [doc:ruby-polygraph-transcript] [doc:ps-arrb-report].",
+        status: "open",
+        documentIds: ["ruby-polygraph-transcript", "ps-arrb-report"],
+      },
+    ],
+    documentRefs: pickDocRefs([
+      "fbi-hoover-memo-nov24",
+      "dallas-police-fd302-dec3",
+      "ruby-polygraph-transcript",
+      "wc-report-1964",
+      "ps-church-book-v",
+      "ps-arrb-report",
+    ]),
   },
   {
     slug: "2017-2025-release-waves",
     title: "2017–2025 Release Waves",
-    eyebrow: "2017 – 2026 · Planned",
+    eyebrow: "2017 – 2026",
     group: "Releases & Method",
-    status: "seed",
+    status: "published",
     summary:
-      "Planned dossier cataloging page counts, agency distributions, and edition-to-edition unredactions across modern NARA waves.",
-    relatedTopicSlugs: ["arrb-releases", "cia"],
-    plannedQuestions: [
-      "Which high-interest CIA and FBI files saw the largest substantive redaction lifts in March 2025?",
+      "Page counts, release-set indexing, edition-to-edition unredactions, and pending ingestion across NARA waves from July 2017 through January 2026.",
+    lead:
+      "Following the 25-year statutory deadline under the 1992 JFK Records Act, the National Archives published staged release tranches in 2017–2018, 2021, 2022, 2023, March 2025, and January 2026, frequently re-releasing earlier Record Identification Numbers with fewer redactions.",
+    scopeNote: ARCHIVAL_SCOPE_NOTE,
+    updatedAt: UPDATED_AT,
+    relatedTopicSlugs: ["arrb-releases", "cia", "cia-201-file-history", "fbi"],
+    relatedEntitySlugs: ["arrb", "cia", "fbi", "oswald"],
+    featuredStorySlug: "mexico-city-to-arrb-releases",
+    eventIds: [
+      "tl-1992-10-26-jfk-act",
+      "tl-1998-09-30-arrb-report",
+      "tl-2017-07-24-release-1",
+      "tl-2018-04-26-release-2",
+      "tl-2021-12-15-release-3",
+      "tl-2022-12-15-release-4",
+      "tl-2023-06-27-release-5",
+      "tl-2025-01-23-eo-14176",
+      "tl-2025-03-18-release-6a",
+      "tl-2026-01-30-release-7",
     ],
+    primaryTrackId: "release",
+    chapters: [
+      {
+        id: "waves-2017-2018",
+        number: 1,
+        title: "Statutory Baseline and the 2017–2018 Release Cycle",
+        summary: "From P.L. 102-526 and the 1998 ARRB report through April 2018.",
+        prose: [
+          "The JFK Records Act of October 26, 1992 [event:tl-1992-10-26-jfk-act] established a statutory presumption favoring public release and empowered the ARRB to transfer over 4 million pages to NARA before closing in September 1998 [event:tl-1998-09-30-arrb-report] [doc:ps-arrb-report].",
+          "As the 25-year statutory clock arrived, NARA released 3,810 documents in July 2017 [event:tl-2017-07-24-release-1] followed by 19,045 additional records in April 2018 [event:tl-2018-04-26-release-2], a cycle that included full releases of key FBI memoranda such as Hoover's November 24 memo [doc:fbi-hoover-memo-nov24].",
+        ],
+        keyTakeaways: [
+          "The 2017–2018 cycle accounts for more than 22,800 released document entries logged in the archive index [event:tl-2017-07-24-release-1] [event:tl-2018-04-26-release-2].",
+          "Statutory deadlines trigger staggered agency re-reviews rather than a single monolithic upload [doc:ps-arrb-report].",
+        ],
+        linkedEventIds: [
+          "tl-1992-10-26-jfk-act",
+          "tl-1998-09-30-arrb-report",
+          "tl-2017-07-24-release-1",
+          "tl-2018-04-26-release-2",
+        ],
+        documentIds: ["ps-arrb-report", "fbi-hoover-memo-nov24"],
+      },
+      {
+        id: "waves-2021-2023",
+        number: 2,
+        title: "The 2021, 2022, and 2023 Deferral Reviews",
+        summary: "Staged drops covering postponed CIA and agency holdings.",
+        prose: [
+          "Following pandemic-era deferrals, NARA published 1,491 documents in December 2021 [event:tl-2021-12-15-release-3] and approximately 13,200 documents in December 2022 [event:tl-2022-12-15-release-4], spanning station cables including the October 8, 1963 Mexico City report [doc:mexico-city-cable-oct8].",
+          "A subsequent June 27, 2023 wave [event:tl-2023-06-27-release-5] completed agency transparency reviews directed under the October 2022 presidential memorandum, leaving a smaller residual set of redacted passages subject to further certification.",
+        ],
+        keyTakeaways: [
+          "Each wave retains a distinct release-set marker so researchers can trace when specific redactions lifted [event:tl-2021-12-15-release-3] [event:tl-2022-12-15-release-4].",
+          "Many records in 2022–2023 correspond to previously known RG 263 cable files released in cleaner form [doc:mexico-city-cable-oct8].",
+        ],
+        linkedEventIds: [
+          "tl-2021-12-15-release-3",
+          "tl-2022-12-15-release-4",
+          "tl-2023-06-27-release-5",
+        ],
+        documentIds: ["mexico-city-cable-oct8"],
+      },
+      {
+        id: "waves-eo14176-2026",
+        number: 3,
+        title: "Executive Order 14176, March 2025, and January 2026",
+        summary: "The 63,000-page March 2025 tranche and pending January 2026 manifest.",
+        prose: [
+          "Executive Order 14176, signed January 23, 2025 [event:tl-2025-01-23-eo-14176], directed a release plan for remaining withheld JFK-related records. On March 18, 2025, NARA published approximately 63,000 pages [event:tl-2025-03-18-release-6a], predominantly re-releases with lifted redactions across files such as Oswald's 201 file [doc:oswald-201-file-vol1] and segregated HSCA–CIA liaison records [doc:hsca-cia-liaison-file].",
+          "On January 30, 2026, NARA posted an additional 140 PDFs totaling 11,022 pages [event:tl-2026-01-30-release-7], recorded in the archive timeline as pending manifest reconciliation and corpus ingest.",
+        ],
+        keyTakeaways: [
+          "March 2025 volume figures measure pages including re-released editions, not 63,000 wholly new records [event:tl-2025-03-18-release-6a].",
+          "The January 2026 batch of 140 PDFs (11,022 pages) illustrates ongoing release-tracking lag [event:tl-2026-01-30-release-7].",
+        ],
+        linkedEventIds: [
+          "tl-2025-01-23-eo-14176",
+          "tl-2025-03-18-release-6a",
+          "tl-2026-01-30-release-7",
+        ],
+        documentIds: ["oswald-201-file-vol1", "hsca-cia-liaison-file"],
+      },
+    ],
+    openTensions: [
+      {
+        id: "waves-duplicate-rifs",
+        title: "Deduplicating re-released RIFs across multiple waves",
+        summary:
+          "Summing raw document counts across 2017–2026 waves double-counts records re-issued with fewer redactions, requiring RIF-level edition tracking [doc:ps-arrb-report] [doc:oswald-201-file-vol1].",
+        status: "open",
+        documentIds: ["ps-arrb-report", "oswald-201-file-vol1"],
+      },
+      {
+        id: "waves-ocr-quality-drift",
+        title: "Scan legibility and text-extraction variance across PDF drops",
+        summary:
+          "Older carbon copies, faint cables, and unindexed re-scans reduce automated search recall, making visual PDF inspection necessary for exact names and cryptonyms [doc:mexico-city-cable-oct8] [doc:hsca-cia-liaison-file].",
+        status: "partially_resolved",
+        documentIds: ["mexico-city-cable-oct8", "hsca-cia-liaison-file"],
+      },
+      {
+        id: "waves-manifest-ingest-lag",
+        title: "Reconciling the January 2026 PDF drop against live manifests",
+        summary:
+          "Until manifest reconciliation completes for the 140 PDFs posted on January 30, 2026 [event:tl-2026-01-30-release-7], researchers must cross-check NARA postings directly against indexed release sets [doc:fbi-hoover-memo-nov24].",
+        status: "open",
+        documentIds: ["ps-arrb-report", "fbi-hoover-memo-nov24"],
+      },
+    ],
+    documentRefs: pickDocRefs([
+      "ps-arrb-report",
+      "oswald-201-file-vol1",
+      "mexico-city-cable-oct8",
+      "fbi-hoover-memo-nov24",
+      "hsca-cia-liaison-file",
+    ]),
   },
   {
     slug: "witness-testimony-index",
     title: "Witness Testimony Index",
-    eyebrow: "1964 – 1998 · Planned",
+    eyebrow: "1963 – 1998",
     group: "Releases & Method",
-    status: "seed",
+    status: "published",
     summary:
-      "Planned cross-inquiry index linking Warren Commission, HSCA, and ARRB statements for Dealey Plaza and Oak Cliff witnesses.",
-    relatedTopicSlugs: ["dealey-plaza", "tippit-murder", "warren-commission"],
-    plannedQuestions: [
-      "Where did contemporaneous 1963 affidavits diverge from later sworn committee depositions?",
+      "Cross-inquiry methodological guide linking 1963 police affidavits and FD-302 summaries, 552 Warren Commission witnesses, HSCA re-interviews, and ARRB depositions.",
+    lead:
+      "Witness accounts in the JFK Collection span four distinct record formats produced across thirty-five years: immediate 1963 affidavits, third-person FBI FD-302 summaries, sworn 1964 Warren Commission testimony, and later congressional or Review Board depositions.",
+    scopeNote: ARCHIVAL_SCOPE_NOTE,
+    updatedAt: UPDATED_AT,
+    relatedTopicSlugs: [
+      "dealey-plaza",
+      "tippit-murder",
+      "warren-commission",
+      "hsca",
+      "parkland-and-bethesda",
+      "fbi-dallas-field-office",
     ],
+    relatedEntitySlugs: [
+      "marina-oswald",
+      "connally",
+      "zapruder",
+      "ruby",
+      "specter",
+      "warren-commission",
+      "hsca",
+      "arrb",
+    ],
+    featuredStorySlug: "dealey-plaza-1229-1235",
+    eventIds: [
+      "tl-1963-11-22-shots-fired",
+      "tl-1963-11-22-tippit",
+      "tl-1963-11-23-backyard-photos",
+      "tl-1964-02-03-wc-marina-testimony",
+      "tl-1964-04-21-specter-autopsy-depositions",
+      "tl-1964-11-23-wc-hearings-published",
+      "tl-1979-03-29-hsca-report",
+      "tl-1998-09-30-arrb-report",
+    ],
+    primaryTrackId: "investigation",
+    chapters: [
+      {
+        id: "wti-1963-affidavits-fd302",
+        number: 1,
+        title: "1963 Affidavits, Lineups, and FD-302 Summaries",
+        summary: "Evaluating the earliest post-assassination witness layer.",
+        prose: [
+          "The closest accounts in time to Dealey Plaza [event:tl-1963-11-22-shots-fired] and the Oak Cliff shooting of Officer J. D. Tippit [event:tl-1963-11-22-tippit] originated as handwritten Dallas Police affidavits, lineup sheets, and initial interviews, including Marina Oswald's November 23 review of the CE-133 backyard photographs [event:tl-1963-11-23-backyard-photos] [doc:arrb-oswald-walker].",
+          "FBI field agents simultaneously compiled third-person FD-302 interview summaries—such as the December 3, 1963 Dallas Police officer statement concerning Jack Ruby's visits [doc:dallas-police-fd302-dec3]—which condense spoken dialogue rather than preserving verbatim questions and answers.",
+        ],
+        keyTakeaways: [
+          "Earliest affidavits capture immediate impressions before extensive press coverage, though often under chaotic conditions.",
+          "FD-302 forms are interpretive summaries and should be read alongside verbatim transcripts where available [doc:dallas-police-fd302-dec3].",
+        ],
+        linkedEventIds: [
+          "tl-1963-11-22-shots-fired",
+          "tl-1963-11-22-tippit",
+          "tl-1963-11-23-backyard-photos",
+        ],
+        documentIds: ["dallas-police-fd302-dec3", "arrb-oswald-walker"],
+      },
+      {
+        id: "wti-1964-warren-volumes",
+        number: 2,
+        title: "The 552 Warren Commission Witnesses and 26 Volumes",
+        summary: "Sworn hearings, staff depositions, and GPO publication in November 1964.",
+        prose: [
+          "Sworn Warren Commission hearings opened with Marina Oswald on February 3, 1964 [event:tl-1964-02-03-wc-marina-testimony] [doc:marina-oswald-testimony-feb3]. Assistant counsel Arlen Specter subsequently deposed the Bethesda autopsy physicians in April 1964 [event:tl-1964-04-21-specter-autopsy-depositions], and Commission counsel attended Jack Ruby's July 1964 polygraph examination [doc:ruby-polygraph-transcript].",
+          "Across ten months, the Commission heard testimony from 552 witnesses before the Government Printing Office issued 26 companion volumes of hearings and exhibits on November 23, 1964 [event:tl-1964-11-23-wc-hearings-published] [doc:wc-report-1964].",
+        ],
+        keyTakeaways: [
+          "Sworn questioning adds cross-examination depth but occurred months after November 22 [doc:marina-oswald-testimony-feb3].",
+          "Comparing the final report narrative against the underlying 26 hearing volumes reveals nuances compressed in summary chapters [doc:wc-report-1964].",
+        ],
+        linkedEventIds: [
+          "tl-1964-02-03-wc-marina-testimony",
+          "tl-1964-04-21-specter-autopsy-depositions",
+          "tl-1964-11-23-wc-hearings-published",
+        ],
+        documentIds: ["marina-oswald-testimony-feb3", "ruby-polygraph-transcript", "wc-report-1964"],
+      },
+      {
+        id: "wti-hsca-arrb-reinterviews",
+        number: 3,
+        title: "HSCA Re-Interviews and ARRB Depositions (1976–1998)",
+        summary: "How later congressional and Review Board staff documented witness updates.",
+        prose: [
+          "Between 1976 and 1979, HSCA investigators re-interviewed Dealey Plaza witnesses, medical personnel, and former intelligence officials before publishing the Committee's March 1979 final report and companion appendices [event:tl-1979-03-29-hsca-report] [doc:hsca-final-report].",
+          "During the 1990s, ARRB staff conducted sworn depositions—notably covering Bethesda medical documentation and photographic provenance reviewed in staff memoranda [doc:arrb-oswald-walker]—before closing with its September 1998 final report [event:tl-1998-09-30-arrb-report] [doc:ps-arrb-report].",
+        ],
+        keyTakeaways: [
+          "Later inquiries gained access to declassified files unavailable to 1964 counsel [doc:hsca-final-report].",
+          "Methodological best practice dates every assertion to its earliest recorded statement before weighing 1970s–1990s depositions [doc:ps-arrb-report].",
+        ],
+        linkedEventIds: ["tl-1979-03-29-hsca-report", "tl-1998-09-30-arrb-report"],
+        documentIds: ["hsca-final-report", "arrb-oswald-walker", "ps-arrb-report"],
+      },
+    ],
+    openTensions: [
+      {
+        id: "wti-affidavit-vs-deposition",
+        title: "Differences between 1963 affidavits, FD-302 summaries, and 1964 testimony",
+        summary:
+          "Witness accounts occasionally shift in wording, timing precision, or emphasis between informal 1963 summaries [doc:dallas-police-fd302-dec3] and sworn 1964 transcripts [doc:marina-oswald-testimony-feb3] [doc:wc-report-1964].",
+        status: "open",
+        documentIds: ["dallas-police-fd302-dec3", "marina-oswald-testimony-feb3", "wc-report-1964"],
+      },
+      {
+        id: "wti-acoustic-directional-reports",
+        title: "Diverging Dealey Plaza perceptions of shot count and direction",
+        summary:
+          "Witnesses standing in different areas of Elm Street and Dealey Plaza reported varying shot counts and echo directions, producing interpretive divides across 1964 and 1979 inquiries [doc:wc-report-1964] [doc:hsca-final-report].",
+        status: "open",
+        documentIds: ["wc-report-1964", "hsca-final-report"],
+      },
+      {
+        id: "wti-memory-decay-late-interviews",
+        title: "Weighting contemporaneous notes against decades-later depositions",
+        summary:
+          "Review Board and HSCA investigators documented both newly recalled details and memory drift when questioning witnesses fifteen to thirty-five years after November 1963 [doc:hsca-final-report] [doc:ps-arrb-report].",
+        status: "documented",
+        documentIds: ["hsca-final-report", "ps-arrb-report"],
+      },
+    ],
+    documentRefs: pickDocRefs([
+      "marina-oswald-testimony-feb3",
+      "dallas-police-fd302-dec3",
+      "ruby-polygraph-transcript",
+      "wc-report-1964",
+      "hsca-final-report",
+      "arrb-oswald-walker",
+      "ps-arrb-report",
+    ]),
   },
 ];
+
+/**
+ * 0 planned `seed` roadmap topics remaining — all 25 taxonomy topics are published.
+ * Export preserved as an empty array for consumer import compatibility.
+ */
+export const JFK_SEED_TOPICS: ReadonlyArray<TopicSeedEntry> = [];
 
 /**
  * 2 Flagship Scrollytelling Walkthroughs.
@@ -2182,5 +2996,13 @@ export const JFK_EXPANDED_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> =
       "acoustic-evidence-hsca",
       "ruby-and-dallas-police",
       "conspiracy-hypotheses-matrix",
+      "oswald-defection-ussr",
+      "new-orleans-1963",
+      "fair-play-for-cuba",
+      "secret-service-motorcade",
+      "cia-201-file-history",
+      "fbi-dallas-field-office",
+      "2017-2025-release-waves",
+      "witness-testimony-index",
     ].includes(d.slug),
   );
