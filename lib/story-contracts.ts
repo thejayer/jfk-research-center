@@ -20,6 +20,8 @@ export type TimelineTrackDefinition<TTrack extends string = string> = {
   order: number;
 };
 
+export type ArchiveDataMode = "mock" | "warehouse";
+
 export type DocumentPreviewRef = {
   id: string;
   title: string;
@@ -30,10 +32,23 @@ export type DocumentPreviewRef = {
   sourceUrl?: string;
   documentType?: string;
   hasExtractedText: boolean;
+  /** Whether `/document/<id>` resolves when `JFK_DATA_SOURCE=mock`. */
+  mockResolvable?: boolean;
+  /** Whether `/document/<id>` resolves against live BigQuery (`sql/47` + warehouse aliases). */
+  warehouseResolvable?: boolean;
   /** Bounded preview excerpt (strictly <= 320 chars). */
   previewExcerpt: string;
   citationNote?: string;
 };
+
+export function isDocumentRefResolvable(
+  ref: DocumentPreviewRef,
+  dataMode: ArchiveDataMode,
+): boolean {
+  return dataMode === "mock"
+    ? ref.mockResolvable !== false
+    : ref.warehouseResolvable !== false;
+}
 
 export type StoryTimelineEvent<TTrack extends string = string> = {
   id: string;
@@ -563,43 +578,70 @@ export function normalizeStoryboardState(raw: unknown): StoryboardState | null {
 }
 
 /**
- * Encodes a storyboard state into a bounded `#sb=v1.<base64url>` hash.
+ * Encodes a storyboard state into a bounded `#sb=v1.<base64url>` hash and reports
+ * how many items were truncated to fit `STORYBOARD_MAX_ITEMS` or `STORYBOARD_MAX_HASH_CHARS`.
  */
-export function encodeStoryboardHash(state: StoryboardState): string {
+export function encodeStoryboardHashWithMeta(state: StoryboardState): {
+  hash: string;
+  truncatedCount: number;
+} {
+  const inputCount = Array.isArray(state?.items) ? state.items.length : 0;
   const safe = normalizeStoryboardState(state) ?? {
     version: 1,
     title: "JFK research brief",
     updatedAt: 0,
     items: [],
   };
-  const payload = JSON.stringify({
-    v: 1,
-    t: safe.title,
-    u: safe.updatedAt,
-    i: safe.items.slice(0, STORYBOARD_MAX_ITEMS).map((item) => ({
-      k: item.kind,
-      s: item.sourceId,
-      l: item.title,
-      h: item.href,
-      d: item.date ?? "",
-      c: item.context ?? "",
-      n: item.note ?? "",
-      a: item.addedAt,
-    })),
-  });
-  const encoded = `${STORYBOARD_HASH_PREFIX}${base64UrlEncode(payload)}`;
+  const capped = safe.items.slice(0, STORYBOARD_MAX_ITEMS);
+  const encodeItems = (items: StoryboardItem[]): string => {
+    const payload = JSON.stringify({
+      v: 1,
+      t: safe.title,
+      u: safe.updatedAt,
+      i: items.map((item) => ({
+        k: item.kind,
+        s: item.sourceId,
+        l: item.title,
+        h: item.href,
+        d: item.date ?? "",
+        c: item.context ?? "",
+        n: item.note ?? "",
+        a: item.addedAt,
+      })),
+    });
+    return `${STORYBOARD_HASH_PREFIX}${base64UrlEncode(payload)}`;
+  };
+  const encoded = encodeItems(capped);
   if (encoded.length <= STORYBOARD_MAX_HASH_CHARS) {
-    return encoded;
+    return {
+      hash: encoded,
+      truncatedCount: Math.max(0, inputCount - capped.length),
+    };
   }
-  const truncated: StoryboardState = { ...safe, items: [...safe.items] };
-  while (truncated.items.length > 0) {
-    truncated.items.pop();
-    const attempt = encodeStoryboardHash(truncated);
-    if (attempt.length <= STORYBOARD_MAX_HASH_CHARS) return attempt;
+  const truncated = [...capped];
+  while (truncated.length > 0) {
+    truncated.pop();
+    const attempt = encodeItems(truncated);
+    if (attempt.length <= STORYBOARD_MAX_HASH_CHARS) {
+      return {
+        hash: attempt,
+        truncatedCount: Math.max(0, inputCount - truncated.length),
+      };
+    }
   }
-  return `${STORYBOARD_HASH_PREFIX}${base64UrlEncode(
-    JSON.stringify({ v: 1, t: "JFK research brief", u: 0, i: [] }),
-  )}`;
+  return {
+    hash: `${STORYBOARD_HASH_PREFIX}${base64UrlEncode(
+      JSON.stringify({ v: 1, t: "JFK research brief", u: 0, i: [] }),
+    )}`,
+    truncatedCount: inputCount,
+  };
+}
+
+/**
+ * Encodes a storyboard state into a bounded `#sb=v1.<base64url>` hash.
+ */
+export function encodeStoryboardHash(state: StoryboardState): string {
+  return encodeStoryboardHashWithMeta(state).hash;
 }
 
 const STORYBOARD_TOP_LEVEL_KEYS = new Set(["v", "t", "u", "i"]);
@@ -731,7 +773,8 @@ function hasDuplicateOrInvalidJsonKeys(raw: string): boolean {
 /**
  * Decodes and strictly validates a `#sb=v1.<base64url>` fragment.
  * Rejects extra query/fragment params, duplicate JSON object keys,
- * prototype keys, unexpected object keys, and duplicate `kind:sourceId` entries.
+ * prototype keys, unexpected object keys, invalid/non-string/non-finite fields,
+ * and duplicate `kind:sourceId` entries instead of silently dropping bad items.
  */
 export function decodeStoryboardHash(hash: string): StoryboardState | null {
   if (typeof hash !== "string") return null;
@@ -765,6 +808,17 @@ export function decodeStoryboardHash(hash: string): StoryboardState | null {
   ) {
     return null;
   }
+  if (obj.i.length > STORYBOARD_MAX_ITEMS) return null;
+  if (Object.hasOwn(obj, "t") && typeof obj.t !== "string") return null;
+  if (
+    Object.hasOwn(obj, "u") &&
+    (typeof obj.u !== "number" || !Number.isFinite(obj.u))
+  ) {
+    return null;
+  }
+  if (Object.hasOwn(obj, "t") && HTML_TAG_LIKE_RE.test(obj.t as string)) {
+    return null;
+  }
 
   const seenItemKeys = new Set<string>();
   const mappedItems: Array<Record<string, unknown>> = [];
@@ -774,37 +828,89 @@ export function decodeStoryboardHash(hash: string): StoryboardState | null {
     for (const key of Object.keys(entry)) {
       if (!STORYBOARD_ITEM_KEYS.has(key)) return null;
     }
+    const kind = Object.hasOwn(entry, "k") ? entry.k : undefined;
     if (
-      Object.hasOwn(entry, "k") &&
-      typeof entry.k === "string" &&
-      Object.hasOwn(entry, "s") &&
-      typeof entry.s === "string"
+      kind !== "document" &&
+      kind !== "event" &&
+      kind !== "topic" &&
+      kind !== "story"
     ) {
-      const cleanSource = sanitizePlainText(entry.s, 160);
-      if (cleanSource) {
-        const cleanId = `${entry.k}:${cleanSource}`;
-        if (seenItemKeys.has(cleanId)) return null;
-        seenItemKeys.add(cleanId);
-      }
+      return null;
     }
+    if (
+      !Object.hasOwn(entry, "s") ||
+      typeof entry.s !== "string" ||
+      !Object.hasOwn(entry, "l") ||
+      typeof entry.l !== "string" ||
+      !Object.hasOwn(entry, "h") ||
+      typeof entry.h !== "string"
+    ) {
+      return null;
+    }
+    if (Object.hasOwn(entry, "d") && typeof entry.d !== "string") return null;
+    if (Object.hasOwn(entry, "c") && typeof entry.c !== "string") return null;
+    if (Object.hasOwn(entry, "n") && typeof entry.n !== "string") return null;
+    if (
+      Object.hasOwn(entry, "a") &&
+      (typeof entry.a !== "number" || !Number.isFinite(entry.a))
+    ) {
+      return null;
+    }
+    const cleanSource = sanitizePlainText(entry.s, 160);
+    const cleanTitle = sanitizePlainText(entry.l, 200);
+    const cleanHref = safeInternalPath(entry.h);
+    if (!cleanSource || !cleanTitle || !cleanHref) return null;
+    if (
+      cleanSource === "__proto__" ||
+      cleanSource === "constructor" ||
+      cleanSource === "prototype"
+    ) {
+      return null;
+    }
+    if (HTML_TAG_LIKE_RE.test(cleanSource) || HTML_TAG_LIKE_RE.test(cleanTitle)) {
+      return null;
+    }
+    const cleanId = `${kind}:${cleanSource}`;
+    if (seenItemKeys.has(cleanId)) return null;
+    seenItemKeys.add(cleanId);
+
+    const dateRaw = Object.hasOwn(entry, "d")
+      ? sanitizePlainText(entry.d, 40)
+      : "";
+    const contextRaw = Object.hasOwn(entry, "c")
+      ? sanitizePlainText(entry.c, 180)
+      : "";
+    const noteRaw = Object.hasOwn(entry, "n")
+      ? sanitizePlainText(entry.n, 400)
+      : "";
+    if (
+      HTML_TAG_LIKE_RE.test(dateRaw) ||
+      HTML_TAG_LIKE_RE.test(contextRaw) ||
+      HTML_TAG_LIKE_RE.test(noteRaw)
+    ) {
+      return null;
+    }
+
     mappedItems.push({
-      kind: Object.hasOwn(entry, "k") ? entry.k : undefined,
-      sourceId: Object.hasOwn(entry, "s") ? entry.s : undefined,
-      title: Object.hasOwn(entry, "l") ? entry.l : undefined,
-      href: Object.hasOwn(entry, "h") ? entry.h : undefined,
-      date: Object.hasOwn(entry, "d") ? entry.d : undefined,
-      context: Object.hasOwn(entry, "c") ? entry.c : undefined,
-      note: Object.hasOwn(entry, "n") ? entry.n : undefined,
-      addedAt: Object.hasOwn(entry, "a") ? entry.a : undefined,
+      kind,
+      sourceId: cleanSource,
+      title: cleanTitle,
+      href: cleanHref,
+      date: dateRaw || undefined,
+      context: contextRaw || undefined,
+      note: noteRaw || undefined,
+      addedAt: Object.hasOwn(entry, "a") ? entry.a : 0,
     });
   }
 
-  return normalizeStoryboardState({
+  const state = normalizeStoryboardState({
     version: 1,
     title: Object.hasOwn(obj, "t") ? obj.t : undefined,
     updatedAt: Object.hasOwn(obj, "u") ? obj.u : undefined,
     items: mappedItems,
   });
+  if (!state || state.items.length !== obj.i.length) return null;
+  return state;
 }
 
 export function buildStoryboardJsonPacket(
@@ -1136,6 +1242,9 @@ export function validateStoryCatalog<TTrack extends string = string>(
       errors.push(`Duplicate story slug: ${story.slug}`);
     }
     storySlugs.add(story.slug);
+    if (story.steps.length === 0) {
+      errors.push(`Story ${story.slug} must have at least one step`);
+    }
     validateDocRefs(`story:${story.slug}`, story.documentRefs);
     for (const step of story.steps) {
       for (const docId of step.citationIds) {

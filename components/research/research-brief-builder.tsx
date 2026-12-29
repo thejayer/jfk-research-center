@@ -18,7 +18,7 @@ import {
   normalizeResearchBriefItems,
 } from "@/lib/research-brief";
 import {
-  buildStoryboardHashFromSavedItems,
+  buildStoryboardHashResultFromSavedItems,
   importStoryboardHashToSavedResearch,
 } from "@/lib/jfk-storyboard";
 import {
@@ -124,9 +124,16 @@ export function ResearchBriefBuilder() {
   }, [mounted, title, question, notes, orderedIds, selectedIds]);
 
   const handleCopyShareLink = async () => {
-    const hash = buildStoryboardHashFromSavedItems(title, selectedItems);
+    const { hash, truncatedCount } = buildStoryboardHashResultFromSavedItems(
+      title,
+      selectedItems,
+    );
     const url = `${window.location.origin}/research/brief${hash}`;
-    await copyText(url, "Shareable #sb=v1 link copied.", setStatus);
+    const msg =
+      truncatedCount > 0
+        ? `Shareable #sb=v1 link copied (truncated ${truncatedCount} item(s) to fit link limit).`
+        : "Shareable #sb=v1 link copied.";
+    await copyText(url, msg, setStatus);
   };
 
   const handleImportHash = (rawValue: string) => {
@@ -139,7 +146,15 @@ export function ResearchBriefBuilder() {
     }
     const nextSaved = listSavedResearchItems();
     setItems(nextSaved);
-    setTitle(result.state.title || "JFK research brief");
+    const importedTitle = result.state.title.trim();
+    const hasCustomLocalTitle =
+      title.trim().length > 0 && title.trim() !== "JFK research brief";
+    if (
+      importedTitle &&
+      (importedTitle !== "JFK research brief" || !hasCustomLocalTitle)
+    ) {
+      setTitle(importedTitle);
+    }
     setOrderedIds(mergeOrderedIds(nextSaved, orderedIds));
     setSelectedIds(new Set(nextSaved.map((item) => item.id)));
     setShareInput("");
@@ -147,8 +162,12 @@ export function ResearchBriefBuilder() {
     if (window.location.hash.startsWith("#sb=v1.")) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
+    const preservedNote =
+      question.trim() || notes.trim()
+        ? " Local question and notes were preserved."
+        : "";
     setStatus(
-      `Imported ${result.state.items.length} item(s) (${result.importedCount} new) from #sb=v1 link.`,
+      `Imported ${result.state.items.length} item(s) (${result.importedCount} new) from #sb=v1 link.${preservedNote}`,
     );
   };
 

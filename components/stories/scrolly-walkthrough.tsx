@@ -13,6 +13,7 @@ import {
   type JfkTrackId,
 } from "@/lib/jfk-timeline-tracks";
 import type {
+  ArchiveDataMode,
   DealeySchematicLine,
   DocumentPreviewRef,
   StageFrame,
@@ -36,8 +37,10 @@ const BUNDLE_LABELS: ReadonlyArray<{
 
 export function ScrollyWalkthrough({
   story,
+  dataMode = "warehouse",
 }: {
   story: StoryWalkthrough<JfkTrackId>;
+  dataMode?: ArchiveDataMode;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeDoc, setActiveDoc] = useState<DocumentPreviewRef | null>(null);
@@ -112,7 +115,14 @@ export function ScrollyWalkthrough({
     setSaved(true);
   };
 
-  const activeStep = story.steps[activeIndex] ?? story.steps[0]!;
+  const activeStep = story.steps[activeIndex] ?? story.steps[0];
+  if (!activeStep) {
+    return (
+      <p className="muted" style={{ fontSize: "0.92rem", margin: 0 }}>
+        This guided walkthrough has no published steps yet.
+      </p>
+    );
+  }
 
   return (
     <div style={{ display: "grid", gap: 24 }}>
@@ -294,7 +304,11 @@ export function ScrollyWalkthrough({
         </aside>
       </div>
 
-      <CitationDrawer doc={activeDoc} onClose={() => setActiveDoc(null)} />
+      <CitationDrawer
+        doc={activeDoc}
+        onClose={() => setActiveDoc(null)}
+        dataMode={dataMode}
+      />
     </div>
   );
 }
@@ -312,6 +326,14 @@ function DealeyPlazaSchematicView({
   useEffect(() => {
     setSelectedBundle(stage.activeBundleId);
   }, [stage.activeBundleId, stage.title]);
+
+  const availableBundles = useMemo(
+    () => new Set(stage.lines.map((line) => line.bundleId)),
+    [stage.lines],
+  );
+  const unavailableBundleLabels = BUNDLE_LABELS.filter(
+    (b) => !availableBundles.has(b.id),
+  ).map((b) => b.label);
 
   const visibleLines =
     selectedBundle === "all"
@@ -339,51 +361,64 @@ function DealeyPlazaSchematicView({
         </p>
       </div>
 
-      <div
-        role="group"
-        aria-label="Filter Dealey Plaza hypothesis lines"
-        style={{ display: "flex", flexWrap: "wrap", gap: 6 }}
-      >
-        {BUNDLE_LABELS.map((b) => {
-          const active = selectedBundle === b.id;
-          return (
-            <button
-              key={b.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setSelectedBundle(b.id)}
-              style={{
-                padding: "4px 10px",
-                borderRadius: 999,
-                border: `1px solid ${active ? "var(--accent)" : "var(--border-strong)"}`,
-                background: active ? "var(--accent-soft)" : "var(--bg)",
-                color: "var(--text)",
-                fontSize: "0.74rem",
-                fontWeight: active ? 650 : 500,
-                cursor: "pointer",
-              }}
-            >
-              {b.label}
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          aria-pressed={selectedBundle === "all"}
-          onClick={() => setSelectedBundle("all")}
-          style={{
-            padding: "4px 10px",
-            borderRadius: 999,
-            border: `1px solid ${selectedBundle === "all" ? "var(--accent)" : "var(--border-strong)"}`,
-            background: selectedBundle === "all" ? "var(--accent-soft)" : "var(--bg)",
-            color: "var(--text)",
-            fontSize: "0.74rem",
-            fontWeight: selectedBundle === "all" ? 650 : 500,
-            cursor: "pointer",
-          }}
+      <div style={{ display: "grid", gap: 6 }}>
+        <div
+          role="group"
+          aria-label="Filter Dealey Plaza hypothesis lines"
+          style={{ display: "flex", flexWrap: "wrap", gap: 6 }}
         >
-          Show all lines
-        </button>
+          {BUNDLE_LABELS.map((b) => {
+            const available = availableBundles.has(b.id);
+            const active = available && selectedBundle === b.id;
+            return (
+              <button
+                key={b.id}
+                type="button"
+                aria-pressed={active}
+                disabled={!available}
+                onClick={() => {
+                  if (available) setSelectedBundle(b.id);
+                }}
+                style={{
+                  padding: "4px 10px",
+                  borderRadius: 999,
+                  border: `1px ${available ? "solid" : "dashed"} ${active ? "var(--accent)" : "var(--border-strong)"}`,
+                  background: active ? "var(--accent-soft)" : "var(--bg)",
+                  color: "var(--text)",
+                  opacity: available ? 1 : 0.6,
+                  fontSize: "0.74rem",
+                  fontWeight: active ? 650 : 500,
+                  cursor: available ? "pointer" : "not-allowed",
+                }}
+              >
+                {available ? b.label : `${b.label} (not plotted)`}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            aria-pressed={selectedBundle === "all"}
+            onClick={() => setSelectedBundle("all")}
+            style={{
+              padding: "4px 10px",
+              borderRadius: 999,
+              border: `1px solid ${selectedBundle === "all" ? "var(--accent)" : "var(--border-strong)"}`,
+              background: selectedBundle === "all" ? "var(--accent-soft)" : "var(--bg)",
+              color: "var(--text)",
+              fontSize: "0.74rem",
+              fontWeight: selectedBundle === "all" ? 650 : 500,
+              cursor: "pointer",
+            }}
+          >
+            Show all lines
+          </button>
+        </div>
+        {unavailableBundleLabels.length > 0 && (
+          <p className="muted" style={{ fontSize: "0.74rem", margin: 0 }}>
+            Not plotted in this step&apos;s focused schematic:{" "}
+            {unavailableBundleLabels.join(", ")}. Compare all four bundles in Step 2 or the 3D sandbox.
+          </p>
+        )}
       </div>
 
       <svg

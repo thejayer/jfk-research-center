@@ -8,7 +8,7 @@ import {
 import {
   STORYBOARD_MAX_ITEMS,
   decodeStoryboardHash,
-  encodeStoryboardHash,
+  encodeStoryboardHashWithMeta,
   normalizeStoryboardState,
   type StoryboardItem,
   type StoryboardItemKind,
@@ -186,13 +186,13 @@ export function isItemInStoryboard(
 
 /**
  * Builds a bounded `#sb=v1.<base64url>` hash from JFK's `jfkrc-saved-research`
- * items (plus optional notes/title). Normalizes before encoding.
+ * items and reports how many items were dropped to respect limits.
  */
-export function buildStoryboardHashFromSavedItems(
+export function buildStoryboardHashResultFromSavedItems(
   title: string,
   items: ReadonlyArray<SavedResearchItem>,
   updatedAt = Date.now(),
-): string {
+): { hash: string; truncatedCount: number } {
   const safeState = normalizeStoryboardState({
     version: 1,
     title,
@@ -206,7 +206,26 @@ export function buildStoryboardHashFromSavedItems(
       addedAt: item.savedAt,
     })),
   });
-  return encodeStoryboardHash(safeState ?? emptyState(updatedAt));
+  const encoded = encodeStoryboardHashWithMeta(
+    safeState ?? emptyState(updatedAt),
+  );
+  const droppedBeforeEncode = Math.max(0, items.length - (safeState?.items.length ?? 0));
+  return {
+    hash: encoded.hash,
+    truncatedCount: droppedBeforeEncode + encoded.truncatedCount,
+  };
+}
+
+/**
+ * Builds a bounded `#sb=v1.<base64url>` hash from JFK's `jfkrc-saved-research`
+ * items (plus optional notes/title). Normalizes before encoding.
+ */
+export function buildStoryboardHashFromSavedItems(
+  title: string,
+  items: ReadonlyArray<SavedResearchItem>,
+  updatedAt = Date.now(),
+): string {
+  return buildStoryboardHashResultFromSavedItems(title, items, updatedAt).hash;
 }
 
 /**

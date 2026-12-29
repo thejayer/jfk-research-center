@@ -1,12 +1,16 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   JFK_OFFICIAL_ALLOWED_HOSTS,
   MAX_PREVIEW_EXCERPT_CHARS,
   STORYBOARD_MAX_HASH_CHARS,
+  STORYBOARD_MAX_ITEMS,
   decodeStoryboardHash,
   encodeStoryboardHash,
+  isDocumentRefResolvable,
   isOfficialSourceUrl,
   parseCitationTokens,
   safeInternalPath,
@@ -30,6 +34,7 @@ import {
 } from "../jfk-stories";
 import {
   buildStoryboardHashFromSavedItems,
+  buildStoryboardHashResultFromSavedItems,
   importStoryboardHashToSavedResearch,
 } from "../jfk-storyboard";
 import {
@@ -41,14 +46,15 @@ import {
   buildCatalogSitemapEntries,
   publicSitemapUrl,
 } from "../sitemap-catalog";
+import { TRAJECTORY_PRESETS } from "../trajectory-presets";
 import { listSavedResearchItems } from "../saved-research";
 import { storageKey } from "../constants";
 
 const ROOT = process.cwd();
 const FORBIDDEN_COST_IMPORT_RE =
-  /@google-cloud\/bigquery|(?:from|import\s*\(|require\s*\()\s*["'](?:[^"']*\/)?warehouse(?:\.(?:ts|tsx|js|mjs|cjs))?["']/;
+  /@google-cloud\/bigquery|(?:from|import\s*\(|require\s*\()\s*["'`](?:[^"'`]*\/)?warehouse(?:-(?:search-sql|request-context))?(?:\.(?:ts|tsx|js|mjs|cjs))?["'`]/;
 const FORBIDDEN_THREE_IMPORT_RE =
-  /(?:from|import\s*\(|require\s*\()\s*["'](?:three(?:\/[^"']*)?|@react-three(?:\/[^"']*)?)["']/;
+  /(?:from|import\s*\(|require\s*\()\s*["'`](?:three(?:\/[^"'`]*)?|@react-three(?:\/[^"'`]*)?)["'`]/;
 
 class MemoryStorage {
   private values = new Map<string, string>();
@@ -99,7 +105,24 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
     expect(result.stats.storyCount).toBe(2);
   });
 
-  it("covers all 11 core topics, 6 expanded dossiers, and 8 seed topics (25 total)", () => {
+  it("rejects empty story.steps in validateStoryCatalog", () => {
+    const emptyStory = { ...JFK_STORIES[0]!, slug: "empty-story", steps: [] };
+    const result = validateStoryCatalog({
+      tracks: JFK_TIMELINE_TRACKS,
+      dossiers: JFK_TOPIC_DOSSIERS,
+      seedTopics: JFK_SEED_TOPICS,
+      events: JFK_TIMELINE_EVENTS,
+      marqueeWindows: JFK_MARQUEE_WINDOWS,
+      stories: [emptyStory],
+      allowedExternalHosts: JFK_OFFICIAL_ALLOWED_HOSTS,
+      allowedEntitySlugs: SITEMAP_ENTITY_SLUGS,
+      requireNeutralityCheck: true,
+    });
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.includes("must have at least one step"))).toBe(true);
+  });
+
+  it("covers all 11 core topics, 6 expanded dossiers, and 8 seed topics (25 total) with canonical eventIds", () => {
     expect(JFK_TOPIC_DOSSIERS.length + JFK_SEED_TOPICS.length).toBe(25);
     expect(JFK_EXPANDED_DOSSIERS.length).toBe(6);
     for (const slug of SITEMAP_TOPIC_SLUGS) {
@@ -108,16 +131,28 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
     for (const slug of SITEMAP_EXPANDED_TOPIC_SLUGS) {
       expect(getJfkDossier(slug)?.status).toBe("published");
     }
+    for (const dossier of JFK_TOPIC_DOSSIERS) {
+      for (const evId of dossier.eventIds) {
+        expect(evId.startsWith("case-")).toBe(false);
+      }
+    }
     expect(getJfkStory("dealey-plaza-1229-1235")?.steps.length).toBeGreaterThanOrEqual(6);
     expect(getJfkStory("mexico-city-to-arrb-releases")?.steps.length).toBeGreaterThanOrEqual(6);
   });
 
-  it("ensures all 20 documentRefs are verified in mock-data or sql/47 and bounded <= 320 chars", () => {
+  it("matches dual-mode mockResolvable/warehouseResolvable strictly against mock-data, sql/47, and aliases", () => {
     const mockData = readFileSync(path.resolve(ROOT, "lib/mock-data.ts"), "utf8");
     const sql47 = readFileSync(
       path.resolve(ROOT, "sql/47_timeline_event_documents.sql"),
       "utf8",
     );
+    const mockAliases: Record<string, string> = {
+      "ps-warren-report": "wc-report-1964",
+    };
+    const warehouseAliases: Record<string, string> = {
+      "wc-report-1964": "ps-warren-report",
+    };
+
     const ids = Object.keys(JFK_DOCUMENT_REFS);
     expect(ids.length).toBe(20);
     for (const id of ids) {
@@ -126,11 +161,51 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
       if (ref.sourceUrl) {
         expect(isOfficialSourceUrl(ref.sourceUrl)).toBe(true);
       }
-      const verified =
-        mockData.includes(`id: "${id}"`) ||
-        mockData.includes(`"${id}":`) ||
-        sql47.includes(`'${id}'`);
-      expect(verified).toBe(true);
+      const mockTarget = Object.hasOwn(mockAliases, id) ? mockAliases[id]! : id;
+      const inMock = mockData.includes(`id: "${mockTarget}"`);
+      const warehouseTarget = Object.hasOwn(warehouseAliases, id)
+        ? warehouseAliases[id]!
+        : id;
+      const inSql47 = sql47.includes(`'${warehouseTarget}'`);
+      expect(inMock || inSql47).toBe(true);
+      expect(ref.mockResolvable).toBe(inMock);
+      expect(ref.warehouseResolvable).toBe(inSql47);
+      expect(isDocumentRefResolvable(ref, "mock")).toBe(inMock);
+      expect(isDocumentRefResolvable(ref, "warehouse")).toBe(inSql47);
+    }
+    expect(JFK_DOCUMENT_REFS["ps-arrb-report"]?.mockResolvable).toBe(false);
+    expect(JFK_DOCUMENT_REFS["ps-arrb-report"]?.warehouseResolvable).toBe(true);
+    expect(JFK_DOCUMENT_REFS["ps-church-book-v"]?.mockResolvable).toBe(false);
+    expect(JFK_DOCUMENT_REFS["ps-church-book-v"]?.warehouseResolvable).toBe(true);
+    expect(JFK_DOCUMENT_REFS["hsca-final-report"]?.mockResolvable).toBe(true);
+    expect(JFK_DOCUMENT_REFS["hsca-final-report"]?.warehouseResolvable).toBe(false);
+  });
+
+  it("verifies Dealey Plaza schematic preset IDs and Step 2/3 bundle coverage", () => {
+    const presetIds = new Set(TRAJECTORY_PRESETS.map((p) => p.id));
+    const story = getJfkStory("dealey-plaza-1229-1235")!;
+    const schematicSteps = story.steps.filter(
+      (s) => s.stage.kind === "dealey-plaza-schematic",
+    );
+    expect(schematicSteps.length).toBeGreaterThanOrEqual(2);
+    for (const step of schematicSteps) {
+      if (step.stage.kind !== "dealey-plaza-schematic") continue;
+      expect(presetIds.has(step.stage.activePresetId)).toBe(true);
+      for (const line of step.stage.lines) {
+        if (line.presetId) expect(presetIds.has(line.presetId)).toBe(true);
+      }
+    }
+    const step2 = schematicSteps[0]!.stage;
+    const step3 = schematicSteps[1]!.stage;
+    if (
+      step2.kind === "dealey-plaza-schematic" &&
+      step3.kind === "dealey-plaza-schematic"
+    ) {
+      const step2Bundles = new Set(step2.lines.map((l) => l.bundleId));
+      expect(step2Bundles.size).toBe(4);
+      const step3Bundles = new Set(step3.lines.map((l) => l.bundleId));
+      expect(step3Bundles.has("official-baseline")).toBe(true);
+      expect(step3Bundles.has("files-outfit")).toBe(true);
     }
   });
 
@@ -155,7 +230,7 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
     expect(isOfficialSourceUrl("https://user:pass@archives.gov/")).toBe(false);
   });
 
-  it("rejects unsafe paths, duplicate keys, unknown keys, prototype keys, and oversized #sb=v1 hashes", () => {
+  it("rejects unsafe paths, duplicate keys, unknown keys, prototype keys, bad item fields, and oversized #sb=v1 hashes", () => {
     expect(safeInternalPath("/topic/dealey-plaza")).toBe("/topic/dealey-plaza");
     expect(safeInternalPath("//evil.com")).toBeNull();
     expect(safeInternalPath("https://evil.com")).toBeNull();
@@ -191,13 +266,19 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
         b64('{"v":1,"t":"x","u":0,"i":[{"k":"document","s":"wc-report-1964","l":"W","h":"/document/wc-report-1964","evil":1}]}'),
       ),
     ).toBeNull();
-    // Duplicate JSON object key
+    // Duplicate JSON object key (top-level and nested)
+    expect(decodeStoryboardHash(b64('{"v":1,"v":1,"t":"x","u":0,"i":[]}'))).toBeNull();
     expect(
-      decodeStoryboardHash(b64('{"v":1,"v":1,"t":"x","u":0,"i":[]}')),
+      decodeStoryboardHash(
+        b64('{"v":1,"t":"x","u":0,"i":[{"k":"document","k":"document","s":"a","l":"A","h":"/a"}]}'),
+      ),
     ).toBeNull();
     // Prototype pollution key
+    expect(decodeStoryboardHash(b64('{"v":1,"__proto__":{},"t":"x","u":0,"i":[]}'))).toBeNull();
     expect(
-      decodeStoryboardHash(b64('{"v":1,"__proto__":{},"t":"x","u":0,"i":[]}')),
+      decodeStoryboardHash(
+        b64('{"v":1,"t":"x","u":0,"i":[{"k":"document","s":"__proto__","l":"A","h":"/a"}]}'),
+      ),
     ).toBeNull();
     // Duplicate kind:sourceId entries
     expect(
@@ -205,8 +286,59 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
         b64('{"v":1,"t":"x","u":0,"i":[{"k":"document","s":"a","l":"A","h":"/a"},{"k":"document","s":"a","l":"A2","h":"/a2"}]}'),
       ),
     ).toBeNull();
+    // Invalid item fields (never silently drop to 0 items!)
+    expect(
+      decodeStoryboardHash(
+        b64('{"v":1,"t":"x","u":0,"i":[{"k":"bogus","s":"a","l":"A","h":"/a"}]}'),
+      ),
+    ).toBeNull();
+    expect(
+      decodeStoryboardHash(
+        b64('{"v":1,"t":"x","u":0,"i":[{"k":"document","s":"a","l":"A","h":"https://evil.com"}]}'),
+      ),
+    ).toBeNull();
+    expect(
+      decodeStoryboardHash(
+        b64('{"v":1,"t":"x","u":0,"i":[{"k":"document","s":"a","l":"A","h":"/a","d":123}]}'),
+      ),
+    ).toBeNull();
+    expect(
+      decodeStoryboardHash(
+        b64('{"v":1,"t":"x","u":0,"i":[{"k":"document","s":"a","l":"A","h":"/a","c":true}]}'),
+      ),
+    ).toBeNull();
+    expect(
+      decodeStoryboardHash(
+        b64('{"v":1,"t":"x","u":0,"i":[{"k":"document","s":"a","l":"A","h":"/a","n":{}}]}'),
+      ),
+    ).toBeNull();
+    expect(
+      decodeStoryboardHash(
+        b64('{"v":1,"t":"x","u":0,"i":[{"k":"document","s":"a","l":"A","h":"/a","a":"not-a-number"}]}'),
+      ),
+    ).toBeNull();
+    expect(
+      decodeStoryboardHash(
+        b64('{"v":1,"t":"x","u":1e309,"i":[]}'),
+      ),
+    ).toBeNull();
     // Oversized hash
     expect(decodeStoryboardHash(`#sb=v1.${"a".repeat(STORYBOARD_MAX_HASH_CHARS + 10)}`)).toBeNull();
+  });
+
+  it("reports truncatedCount when items exceed STORYBOARD_MAX_ITEMS", () => {
+    const manyItems = Array.from({ length: STORYBOARD_MAX_ITEMS + 3 }, (_, idx) => ({
+      id: `document:doc-${idx}`,
+      type: "document" as const,
+      sourceId: `doc-${idx}`,
+      title: `Record ${idx}`,
+      href: `/document/doc-${idx}`,
+      savedAt: 1700000000000 + idx,
+    }));
+    const res = buildStoryboardHashResultFromSavedItems("Overflow Test", manyItems);
+    expect(res.truncatedCount).toBe(3);
+    expect(res.hash.length).toBeLessThanOrEqual(STORYBOARD_MAX_HASH_CHARS);
+    expect(decodeStoryboardHash(res.hash)?.items.length).toBe(STORYBOARD_MAX_ITEMS);
   });
 
   it("round-trips #sb=v1 through JFK saved-research storage cleanly", () => {
@@ -253,7 +385,27 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
     }
   });
 
-  it("enforces zero BigQuery/warehouse imports, zero three imports, and zero raw HTML injection tokens in Phase 4 files", () => {
+  it("enforces hardened verify.mjs import regexes and type-only import stripping", async () => {
+    const verifyUrl = pathToFileURL(
+      path.resolve(ROOT, "scripts/topics/verify.mjs"),
+    ).href;
+    const { FORBIDDEN_COST_IMPORT_RE: verifyCostRe, stripTypeOnlyImports } =
+      (await import(/* @vite-ignore */ verifyUrl)) as {
+        FORBIDDEN_COST_IMPORT_RE: RegExp;
+        stripTypeOnlyImports: (source: string, fileName?: string) => string;
+      };
+
+    expect(verifyCostRe.test('import { x } from "@/lib/warehouse-search-sql";')).toBe(true);
+    expect(verifyCostRe.test('import { x } from "./warehouse-request-context";')).toBe(true);
+    expect(verifyCostRe.test("const w = await import(`./warehouse`);")).toBe(true);
+    expect(verifyCostRe.test('require("@google-cloud/bigquery")')).toBe(true);
+
+    const typeOnly = stripTypeOnlyImports(
+      'import type { TopicBrowsePreview } from "@/lib/warehouse";\nexport const ok = 1;',
+      "app/topics/page.tsx",
+    );
+    expect(verifyCostRe.test(typeOnly)).toBe(false);
+
     const rawHtmlToken = ["dangerously", "SetInnerHTML"].join("");
     const files = Array.from(
       new Set([
@@ -261,16 +413,37 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
         "lib/jfk-timeline-tracks.ts",
         "lib/jfk-stories.ts",
         "lib/jfk-storyboard.ts",
+        "app/topics/page.tsx",
+        "app/topic/[slug]/page.tsx",
         ...collectFiles("app/stories"),
         ...collectFiles("components/stories"),
       ]),
     );
-    expect(files.length).toBeGreaterThanOrEqual(10);
+    expect(files.length).toBeGreaterThanOrEqual(12);
     for (const rel of files) {
       const content = readFileSync(path.resolve(ROOT, rel), "utf8");
+      const runtimeCode = stripTypeOnlyImports(content, rel);
       expect(content.includes(rawHtmlToken)).toBe(false);
-      expect(FORBIDDEN_COST_IMPORT_RE.test(content)).toBe(false);
-      expect(FORBIDDEN_THREE_IMPORT_RE.test(content)).toBe(false);
+      expect(FORBIDDEN_COST_IMPORT_RE.test(runtimeCode)).toBe(false);
+      expect(FORBIDDEN_THREE_IMPORT_RE.test(runtimeCode)).toBe(false);
     }
+  });
+
+  it("enforces harvest.mjs CLI guards for --flag=value and out-of-range --limit", () => {
+    const runHarvest = (args: string[]) =>
+      spawnSync("node", ["scripts/topics/harvest.mjs", ...args], {
+        cwd: ROOT,
+        encoding: "utf8",
+      });
+
+    expect(runHarvest(["--project=epstein-vault"]).status).toBe(1);
+    expect(runHarvest(["--project", "epstein-vault"]).status).toBe(1);
+    expect(runHarvest(["--limit=0"]).status).toBe(1);
+    expect(runHarvest(["--limit=101"]).status).toBe(1);
+    expect(runHarvest(["--limit=abc"]).status).toBe(1);
+    expect(runHarvest(["--limit"]).status).toBe(1);
+    const ok = runHarvest(["--dry-run", "--limit=10"]);
+    expect(ok.status).toBe(0);
+    expect(ok.stdout).toContain("LIMIT 10;");
   });
 });

@@ -39,6 +39,10 @@ export default async function StoryDetailPage({
   const { slug } = await params;
   const story = getJfkStory(slug);
   if (!story) notFound();
+  const dataMode =
+    process.env.JFK_DATA_SOURCE?.toLowerCase() === "mock"
+      ? "mock"
+      : "warehouse";
 
   return (
     <div className="container" style={{ paddingTop: 20, paddingBottom: 96 }}>
@@ -136,7 +140,7 @@ export default async function StoryDetailPage({
         )}
       </header>
 
-      <ScrollyWalkthrough story={story} />
+      <ScrollyWalkthrough story={story} dataMode={dataMode} />
 
       <div
         style={{

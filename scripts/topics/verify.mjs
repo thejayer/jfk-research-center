@@ -13,18 +13,73 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import ts from "typescript";
 
 const ROOT = process.cwd();
 
 export const FORBIDDEN_COST_IMPORT_RE =
-  /@google-cloud\/bigquery|(?:from|import\s*\(|require\s*\()\s*["'](?:[^"']*\/)?warehouse(?:\.(?:ts|tsx|js|mjs|cjs))?["']/;
+  /@google-cloud\/bigquery|(?:from|import\s*\(|require\s*\()\s*["'`](?:[^"'`]*\/)?warehouse(?:-(?:search-sql|request-context))?(?:\.(?:ts|tsx|js|mjs|cjs))?["'`]/;
 
 export const FORBIDDEN_THREE_IMPORT_RE =
-  /(?:from|import\s*\(|require\s*\()\s*["'](?:three(?:\/[^"']*)?|@react-three(?:\/[^"']*)?)["']/;
+  /(?:from|import\s*\(|require\s*\()\s*["'`](?:three(?:\/[^"'`]*)?|@react-three(?:\/[^"'`]*)?)["'`]/;
 
 const RAW_HTML_INJECTION_TOKEN = ["dangerously", "SetInnerHTML"].join("");
+
+export function stripTypeOnlyImports(source, fileName = "file.tsx") {
+  const sf = ts.createSourceFile(
+    fileName,
+    source,
+    ts.ScriptTarget.ES2022,
+    true,
+    fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const ranges = [];
+  for (const stmt of sf.statements) {
+    if (ts.isImportDeclaration(stmt) && stmt.importClause?.isTypeOnly) {
+      ranges.push([stmt.getStart(sf), stmt.getEnd()]);
+    }
+  }
+  if (ranges.length === 0) return source;
+  let out = source;
+  for (let i = ranges.length - 1; i >= 0; i -= 1) {
+    const [start, end] = ranges[i];
+    const blanked = out.slice(start, end).replace(/[^\n]/g, " ");
+    out = out.slice(0, start) + blanked + out.slice(end);
+  }
+  return out;
+}
+
+function extractStringRecordMap(sourceText, constName, fileName) {
+  const sf = ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.ES2022, true);
+  const out = new Map();
+  for (const stmt of sf.statements) {
+    if (!ts.isVariableStatement(stmt)) continue;
+    for (const decl of stmt.declarationList.declarations) {
+      if (!ts.isIdentifier(decl.name) || decl.name.text !== constName || !decl.initializer) {
+        continue;
+      }
+      const expr = ts.isAsExpression(decl.initializer)
+        ? decl.initializer.expression
+        : decl.initializer;
+      if (ts.isObjectLiteralExpression(expr)) {
+        for (const prop of expr.properties) {
+          if (!ts.isPropertyAssignment(prop)) continue;
+          const k = ts.isStringLiteral(prop.name)
+            ? prop.name.text
+            : ts.isIdentifier(prop.name)
+              ? prop.name.text
+              : null;
+          if (k && ts.isStringLiteral(prop.initializer)) {
+            out.set(k.toLowerCase(), prop.initializer.text);
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
 
 function collectCodeFiles(relDir) {
   const fullDir = path.resolve(ROOT, relDir);
@@ -132,6 +187,15 @@ function main() {
     errors.push(`Expected 8 seed topics, got ${stories.JFK_SEED_TOPICS.length}`);
   }
 
+  // Ensure canonical tl-* event IDs only in dossier.eventIds (no duplicate mock-only case-* aliases).
+  for (const dossier of stories.JFK_TOPIC_DOSSIERS) {
+    for (const evId of dossier.eventIds) {
+      if (evId.startsWith("case-")) {
+        errors.push(`Dossier ${dossier.slug} eventIds contains mock-only alias: ${evId}`);
+      }
+    }
+  }
+
   // Ensure every live sitemap topic slug and expanded topic slug has a published dossier.
   const publishedSlugs = new Set(stories.JFK_TOPIC_DOSSIERS.map((d) => d.slug));
   for (const slug of sitemap.SITEMAP_TOPIC_SLUGS) {
@@ -145,17 +209,29 @@ function main() {
     }
   }
 
-  // Verify every cited doc ID exists verbatim in lib/mock-data.ts or sql/47_timeline_event_documents.sql.
+  // Verify dual-mode resolvability flags strictly match lib/mock-data.ts and sql/47 + warehouse aliases.
   const mockData = readFileSync(path.resolve(ROOT, "lib/mock-data.ts"), "utf8");
+  const warehouseSource = readFileSync(path.resolve(ROOT, "lib/warehouse.ts"), "utf8");
   const sql47 = readFileSync(
     path.resolve(ROOT, "sql/47_timeline_event_documents.sql"),
     "utf8",
   );
-  for (const docId of Object.keys(stories.JFK_DOCUMENT_REFS)) {
-    const inMock = mockData.includes(`id: "${docId}"`) || mockData.includes(`"${docId}":`);
-    const inSql47 = sql47.includes(`'${docId}'`);
+  const mockAliases = extractStringRecordMap(mockData, "MOCK_DOCUMENT_ID_ALIASES", "lib/mock-data.ts");
+  const warehouseAliases = extractStringRecordMap(warehouseSource, "WAREHOUSE_DOCUMENT_ID_ALIASES", "lib/warehouse.ts");
+
+  for (const [docId, ref] of Object.entries(stories.JFK_DOCUMENT_REFS)) {
+    const mockTarget = mockAliases.get(docId.toLowerCase()) ?? docId;
+    const inMock = mockData.includes(`id: "${mockTarget}"`);
+    const warehouseTarget = warehouseAliases.get(docId.toLowerCase()) ?? docId;
+    const inSql47 = sql47.includes(`'${warehouseTarget}'`);
     if (!inMock && !inSql47) {
       errors.push(`documentRef "${docId}" not found in lib/mock-data.ts or sql/47_timeline_event_documents.sql`);
+    }
+    if (ref.mockResolvable !== inMock) {
+      errors.push(`documentRef "${docId}" mockResolvable=${String(ref.mockResolvable)} does not match lib/mock-data.ts (${inMock})`);
+    }
+    if (ref.warehouseResolvable !== inSql47) {
+      errors.push(`documentRef "${docId}" warehouseResolvable=${String(ref.warehouseResolvable)} does not match sql/47 + alias (${inSql47})`);
     }
   }
 
@@ -172,13 +248,15 @@ function main() {
     }
   }
 
-  // Scan all Phase 4 runtime files (including lib/jfk-storyboard.ts).
+  // Scan all Phase 4 runtime files (including lib/jfk-storyboard.ts and topic pages).
   const phase4Files = Array.from(
     new Set([
       "lib/story-contracts.ts",
       "lib/jfk-timeline-tracks.ts",
       "lib/jfk-stories.ts",
       "lib/jfk-storyboard.ts",
+      "app/topics/page.tsx",
+      "app/topic/[slug]/page.tsx",
       "components/timeline/dallas-view.tsx",
       "components/timeline/category-filter-chips.tsx",
       "components/timeline/zoomable-timeline.tsx",
@@ -191,13 +269,14 @@ function main() {
 
   for (const rel of phase4Files) {
     const content = readFileSync(path.resolve(ROOT, rel), "utf8");
+    const runtimeCode = stripTypeOnlyImports(content, rel);
     if (content.includes(RAW_HTML_INJECTION_TOKEN)) {
       errors.push(`Forbidden raw HTML injection token in ${rel}`);
     }
-    if (FORBIDDEN_COST_IMPORT_RE.test(content)) {
+    if (FORBIDDEN_COST_IMPORT_RE.test(runtimeCode)) {
       errors.push(`Forbidden BigQuery/warehouse import in ${rel}`);
     }
-    if (FORBIDDEN_THREE_IMPORT_RE.test(content)) {
+    if (FORBIDDEN_THREE_IMPORT_RE.test(runtimeCode)) {
       errors.push(`Forbidden three/@react-three import in ${rel}`);
     }
   }
@@ -226,4 +305,9 @@ function main() {
   );
 }
 
-main();
+const isEntrypoint =
+  typeof process.argv[1] === "string" &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isEntrypoint) {
+  main();
+}

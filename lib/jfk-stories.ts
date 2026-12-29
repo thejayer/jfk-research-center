@@ -22,6 +22,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://www.archives.gov/research/jfk/warren-commission-report",
     documentType: "Report",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: true,
     previewExcerpt:
       "Primary-source catalog entry linked to the September 24, 1964 Warren Commission Report (888 pp., 26 companion volumes of hearings and exhibits). Referenced by sql/47_timeline_event_documents.sql and aliased to wc-report-1964 in mock mode.",
     citationNote: "RG 272 · Primary source alias linked from tl-1964-09-24-wc-report.",
@@ -36,6 +38,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://www.archives.gov/research/jfk/review-board/report",
     documentType: "Report",
     hasExtractedText: true,
+    mockResolvable: false,
+    warehouseResolvable: true,
     previewExcerpt:
       "Concluding report of the five-member Assassination Records Review Board under the JFK Records Act (P.L. 102-526), documenting transfer and declassification of more than 4 million pages to the National Archives.",
     citationNote: "RG 541 · Primary source linked from tl-1998-09-30-arrb-report.",
@@ -50,6 +54,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://www.maryferrell.org/showDoc.html?docId=1156",
     documentType: "Report",
     hasExtractedText: true,
+    mockResolvable: false,
+    warehouseResolvable: true,
     previewExcerpt:
       "Senate Select Committee Book V reviewing CIA and FBI performance during the 1963–1964 Kennedy assassination investigation, including information-sharing omissions regarding Mexico City and anti-Castro operations.",
     citationNote: "Book V · Primary source linked from tl-1976-04-23-church-report.",
@@ -64,6 +70,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/193887",
     documentType: "Report",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: true,
     previewExcerpt:
       "The Commission has found no evidence that either Lee Harvey Oswald or Jack Ruby was part of any conspiracy, domestic or foreign, to assassinate President Kennedy.",
     citationNote: "NAID 193887 · Released in full (888 pages).",
@@ -78,6 +86,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/7582727",
     documentType: "Report",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "The Committee believes, on the basis of the evidence available to it, that President Kennedy was probably assassinated as a result of a conspiracy.",
     citationNote: "NAID 7582727 · Released in full (686 pages).",
@@ -92,6 +102,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/104-10004-10156",
     documentType: "Textual Record",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "Subject LEE HARVEY OSWALD, former U.S. Marine, is reported to have renounced his U.S. citizenship in Moscow on October 31, 1959. A 201 file is opened on this date.",
     citationNote: "NAID 104-10004-10156 · Released in part (2025 release set).",
@@ -106,6 +118,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/104-10015-10048",
     documentType: "Cable",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "ON 1 OCTOBER 1963, AN AMERICAN MALE SPOKE BROKEN RUSSIAN, IDENTIFIED HIMSELF AS LEE OSWALD, STATED HE HAD BEEN AT SOVEMB ON 28 SEPT AND SPOKEN WITH CONSUL KOSTIKOV.",
     citationNote: "NAID 104-10015-10048 · 3 pages (2022 release set).",
@@ -120,6 +134,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/124-10055-10001",
     documentType: "Memorandum",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "The thing I am concerned about, and so is Mr. Katzenbach, is having something issued so we can convince the public that Oswald is the real assassin.",
     citationNote: "NAID 124-10055-10001 · Released in full (2017–2018 release set).",
@@ -134,6 +150,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/198511",
     documentType: "Textual Record",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "OSWALD, LEE H. 1653230. Recruited 24 October 1956, San Diego, California. Trained in aviation electronics (MOS 6741). Assigned MCAS Atsugi, Japan, 12 September 1957.",
     citationNote: "NAID 198511 · 62 pages.",
@@ -148,6 +166,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/124-10223-10008",
     documentType: "Testimony",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "Q: Did you ever know Lee Harvey Oswald before November 22, 1963? A: No. Q: Did you shoot Oswald to silence him? A: No.",
     citationNote: "NAID 124-10223-10008 · Dallas County Jail examination.",
@@ -162,6 +182,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/197323",
     documentType: "Testimony",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "Mrs. OSWALD. I did not like the idea of him going to Mexico. He had told me he wanted to go to Cuba. I objected to this trip.",
     citationNote: "NAID 197323 · 203 pages.",
@@ -176,6 +198,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/124-10089-10234",
     documentType: "Memorandum",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "Officer advised that RUBY was known to frequent Police Headquarters and had, on several occasions, brought sandwiches to officers working the night shift.",
     citationNote: "NAID 124-10089-10234 · Dallas Field Office FD-302.",
@@ -190,6 +214,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/104-10067-10012",
     documentType: "Memorandum",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "Attached cable from Mexico City station concerns an American male who identified himself as LEE OSWALD, reportedly in contact with Soviet consular officer KOSTIKOV. For CI/SIG review.",
     citationNote: "NAID 104-10067-10012 · Initialed by James J. Angleton.",
@@ -204,6 +230,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/7582729",
     documentType: "Report",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "The acoustics panel concludes, with a probability of 95 percent or better, that there were four shots fired at the Presidential limousine in Dealey Plaza.",
     citationNote: "NAID 7582729 · HSCA Volume VIII.",
@@ -218,6 +246,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/180-10110-10009",
     documentType: "Memorandum",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "The photographic evidence, including the backyard photographs, the Walker residence reconnaissance photograph, and the note left for Marina Oswald, is reviewed in Part II.",
     citationNote: "NAID 180-10110-10009 · 14 pages.",
@@ -232,6 +262,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/87671",
     documentType: "Report",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "Motorcade will proceed from Love Field via Mockingbird Lane, Lemmon Avenue, Turtle Creek, Cedar Springs, Harwood, Main, Houston and Elm Streets to the Trade Mart.",
     citationNote: "NAID 87671 · Protective Research advance report.",
@@ -246,6 +278,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/2110042",
     documentType: "Textual Record",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "Passport issued to LEE HARVEY OSWALD on 25 June 1963 at New Orleans, Louisiana. Prior passport surrendered at Moscow, 9 July 1961.",
     citationNote: "NAID 2110042 · 78 pages.",
@@ -260,6 +294,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/104-10185-10144",
     documentType: "Memorandum",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "Subject NOSENKO states the KGB had no operational interest in OSWALD during his Minsk residency and did not debrief him in any systematic fashion.",
     citationNote: "NAID 104-10185-10144 · Soviet Russia Division summary.",
@@ -274,6 +310,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/104-10172-10002",
     documentType: "Report",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "During the reporting period, DRE leadership in Miami maintained contact with their New Orleans delegate, who reported an encounter with a subject named LEE OSWALD in August.",
     citationNote: "NAID 104-10172-10002 · CIA Miami station.",
@@ -288,6 +326,8 @@ export const JFK_DOCUMENT_REFS: Record<string, DocumentPreviewRef> = {
     sourceUrl: "https://catalog.archives.gov/id/180-10143-10440",
     documentType: "Textual Record",
     hasExtractedText: true,
+    mockResolvable: true,
+    warehouseResolvable: false,
     previewExcerpt:
       "Staff access to CIA holdings is coordinated through the Office of Legislative Counsel on a need-to-know basis; all notes taken on CIA premises remain classified pending review.",
     citationNote: "NAID 180-10143-10440 · Segregated collection.",
@@ -579,7 +619,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
         id: "cia-redaction-persistence",
         title: "Multi-decade redactions and late unredacted re-releases",
         summary:
-          "Many CIA names, cryptonyms, and station operational details remained redacted until the 2022–2025 tranches [tl-2025-03-18-release-6a], requiring cross-checking across release editions.",
+          "Many CIA names, cryptonyms, and station operational details remained redacted until the 2022–2025 tranches [event:tl-2025-03-18-release-6a], requiring cross-checking across release editions.",
         status: "partially_resolved",
         documentIds: ["oswald-201-file-vol1", "hsca-cia-liaison-file"],
       },
@@ -785,7 +825,6 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
       "tl-1963-11-18-motorcade-published",
       "tl-1963-11-22-motorcade-departs",
       "tl-1963-11-22-shots-fired",
-      "case-motorcade",
     ],
     primaryTrackId: "operational",
     chapters: [
@@ -808,7 +847,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
         summary: "Neutral geometry framing across TSBD, Dal-Tex, and grassy knoll lines.",
         prose: [
           "Commission Exhibit 884 tabulates the southeast sixth-floor TSBD window baseline [doc:wc-report-1964], whereas the HSCA acoustics panel evaluated a possible fourth impulse originating near the grassy knoll [doc:hsca-acoustics-report].",
-          "Interactive trajectory presets on /dealey-plaza/trajectory model both official baseline coordinates and researcher-attributed hypotheses using identical math without endorsing any single claim.",
+          "Interactive trajectory presets in the Dealey Plaza trajectory sandbox model both official baseline coordinates and researcher-attributed hypotheses using identical math without endorsing any single claim.",
         ],
         documentIds: ["wc-report-1964", "hsca-acoustics-report", "hsca-final-report"],
       },
@@ -909,7 +948,6 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
       "tl-2025-01-23-eo-14176",
       "tl-2025-03-18-release-6a",
       "tl-2026-01-30-release-7",
-      "case-arrb",
     ],
     primaryTrackId: "release",
     chapters: [
@@ -1174,7 +1212,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
         title: "Exhibit Custody and Geometric Uncertainty",
         summary: "Reviewing CE 399 recovery notes alongside angular tolerance cones.",
         prose: [
-          "Critics of the model question the condition of Exhibit CE 399, its Parkland stretcher chain of custody, and exact seating alignment [event:tl-1963-11-22-shots-fired]. The /dealey-plaza/trajectory sandbox displays uncertainty cones around CE 884 tabulations so assumptions remain visible.",
+          "Critics of the model question the condition of Exhibit CE 399, its Parkland stretcher chain of custody, and exact seating alignment [event:tl-1963-11-22-shots-fired]. The Dealey Plaza trajectory sandbox displays uncertainty cones around CE 884 tabulations so assumptions remain visible.",
         ],
         linkedEventIds: ["tl-1963-11-22-shots-fired"],
         documentIds: ["wc-report-1964", "ps-arrb-report"],
@@ -1271,7 +1309,6 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
       "tl-1963-11-24-ruby-shoots-oswald",
       "tl-1963-11-24-oswald-dies",
       "tl-1967-01-03-ruby-dies",
-      "case-ruby-shoots-oswald",
     ],
     primaryTrackId: "death",
     chapters: [
@@ -1326,7 +1363,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
     summary:
       "Neutral side-by-side matrix cataloging the official lone-gunman baseline alongside researcher-attributed alternate models.",
     lead:
-      "Rather than asserting a single verdict, this dossier catalogs the major historical and geometric hypotheses referenced across official inquiries and the /dealey-plaza/trajectory sandbox, stating each hypothesis's primary source base and unresolved evidentiary gaps.",
+      "Rather than asserting a single verdict, this dossier catalogs the major historical and geometric hypotheses referenced across official inquiries and the Dealey Plaza trajectory sandbox, stating each hypothesis's primary source base and unresolved evidentiary gaps.",
     scopeNote: ARCHIVAL_SCOPE_NOTE,
     updatedAt: UPDATED_AT,
     relatedTopicSlugs: [
@@ -1357,7 +1394,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
         id: "matrix-trajectory-bundles",
         number: 2,
         title: "Attributed Dealey Plaza Trajectory Bundles",
-        summary: "How competing geometric models map to /dealey-plaza/trajectory.",
+        summary: "How competing geometric models map to the Dealey Plaza trajectory sandbox.",
         prose: [
           "The site's trajectory sandbox compares four attributed bundles using identical math: official-baseline (TSBD 6th-floor SE window), files-outfit (James Files knoll fence + Dal-Tex 2nd floor), fiester-plumlee (South Knoll + Dal-Tex + TSBD SE), and three-team-crossfire (TSBD SE + Dal-Tex + County Records roof + knoll fence).",
           "Inclusion in the matrix documents what a researcher or committee proposed; it does not validate uncorroborated claims or replace primary archival documents.",
@@ -1527,7 +1564,7 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
         title: "From Love Field toward Main, Houston, and Elm",
         prose: [
           "The presidential motorcade left Dallas Love Field at 11:55 a.m. CST [event:tl-1963-11-22-motorcade-departs] along a route published four days earlier [event:tl-1963-11-18-motorcade-published] and detailed in the Secret Service advance report [doc:secret-service-trip-report].",
-          "To place Dealey Plaza in its full weekend sequence, cross-link these timestamps with the 72-hour DallasView ledger on /timeline?view=dallas.",
+          "To place Dealey Plaza in its full weekend sequence, cross-link these timestamps with the 72-hour Dallas view on the Timeline page.",
         ],
         citationIds: ["secret-service-trip-report"],
         eventIds: ["tl-1963-11-18-motorcade-published", "tl-1963-11-22-motorcade-departs"],
@@ -1571,7 +1608,7 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
         kicker: "12:30 p.m. CST · Official baseline",
         title: "TSBD 6th-floor SE window (CE 883/884 baseline)",
         prose: [
-          "The Warren Commission Report tabulated two primary stations—Z225 (`tsbd-window-generic`) and Z313 (`tsbd-window-lower-elm`)—from the southeast sixth-floor bay of the Texas School Book Depository [doc:wc-report-1964] [event:tl-1963-11-22-shots-fired].",
+          "The Warren Commission Report tabulated two primary stations—Z225 (tsbd-window-generic) and Z313 (tsbd-window-lower-elm)—from the southeast sixth-floor bay of the Texas School Book Depository [doc:wc-report-1964] [event:tl-1963-11-22-shots-fired].",
           "The lightweight schematic on the right plots CE 884 baseline rays alongside attributed alternative origins without running WebGL or endorsing any single hypothesis.",
         ],
         citationIds: ["wc-report-1964"],
@@ -1677,7 +1714,7 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
         title: "Grassy knoll candidate line and HSCA dictabelt",
         prose: [
           "During 1978–1979, the House Select Committee on Assassinations evaluated a Dallas Police dictabelt recording and concluded there was a high probability of a shot from the grassy knoll area [doc:hsca-acoustics-report] [doc:hsca-final-report].",
-          "Four years later, the 1982 NAS/Ramsey Panel contested that acoustic synchronization [event:tl-1982-05-14-nas-ramsey]. The schematic compares the `knoll-candidate-line` ray (attributed to the `files-outfit` and `three-team-crossfire` bundles) alongside official findings.",
+          "Four years later, the 1982 NAS/Ramsey Panel contested that acoustic synchronization [event:tl-1982-05-14-nas-ramsey]. This focused schematic compares the knoll-candidate-line and Dal-Tex rays from the files-outfit bundle alongside the official-baseline TSBD ray (see Step 2 for all four bundles).",
         ],
         citationIds: ["hsca-acoustics-report", "hsca-final-report"],
         eventIds: ["tl-1978-12-29-hsca-acoustic", "tl-1982-05-14-nas-ramsey"],
@@ -1685,7 +1722,7 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
           kind: "dealey-plaza-schematic",
           title: "Schematic: Grassy knoll comparison (files-outfit)",
           caption:
-            "Select any bundle chip below the schematic to inspect competing attributed lines alongside the baseline.",
+            "Focused schematic showing the official-baseline TSBD ray alongside the files-outfit knoll and Dal-Tex rays. Compare all four bundles in Step 2 or the 3D sandbox.",
           ariaTitle: "Dealey Plaza schematic comparing knoll candidate line and Dal-Tex ray",
           ariaDesc:
             "Interactive diagram highlighting the James Files / Chicago Outfit attributed hypothesis bundle compared with the TSBD official baseline.",
@@ -1750,7 +1787,7 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
         kicker: "Attributed comparison",
         title: "Fiester/Plumlee and three-team crossfire hypotheses",
         prose: [
-          "Other published reconstructions propose multi-origin geometries, modeled in the trajectory sandbox as `fiester-plumlee` (South Knoll, Dal-Tex, and TSBD SE) and `three-team-crossfire` (adding the County Records Building roof).",
+          "Other published reconstructions propose multi-origin geometries, modeled in the trajectory sandbox as fiester-plumlee (South Knoll, Dal-Tex, and TSBD SE) and three-team-crossfire (adding the County Records Building roof).",
           "Comparing all four bundles inside a single coordinate frame highlights where witness claims, physical elevation, and line-of-sight constraints agree or conflict.",
         ],
         citationIds: ["wc-report-1964", "hsca-final-report"],
@@ -1855,7 +1892,7 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
         title: "Basement transfer and immediate public posture",
         prose: [
           "Two days later, Jack Ruby shot Oswald during the Dallas Police basement transfer [event:tl-1963-11-24-ruby-shoots-oswald], ending any criminal trial. FBI FD-302 statements documented Ruby's headquarters visits [doc:dallas-police-fd302-dec3], and Hoover wrote his November 24 memo hours later [doc:fbi-hoover-memo-nov24].",
-          "Continue directly to the 72-hour Dallas chronology (/timeline?view=dallas), witness map (/dealey-plaza), or 3D trajectory sandbox (/dealey-plaza/trajectory).",
+          "Continue directly to the 72-hour Dallas view, the Dealey Plaza witness map, or the 3D trajectory sandbox.",
         ],
         citationIds: ["dallas-police-fd302-dec3", "fbi-hoover-memo-nov24", "ruby-polygraph-transcript"],
         eventIds: ["tl-1963-11-24-ruby-shoots-oswald", "tl-1963-11-24-oswald-dies"],
@@ -1944,7 +1981,7 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
           ],
           edges: [
             { from: "Mexico City", to: "CI/SIG", label: "Oct 8 cable traffic" },
-            { from: "FBI report", to: "Jane Roman", label: "Oct 4 routing omission" },
+            { from: "FBI report", to: "Jane Roman", label: "Oct 4 report read; Oct 10 cable omission" },
           ],
         },
       },

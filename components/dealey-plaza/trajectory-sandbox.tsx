@@ -160,6 +160,20 @@ export function TrajectorySandbox({
         window.history.replaceState(window.history.state, "", url);
       }
     }
+    const requestedPreset = url.searchParams.get("preset");
+    if (requestedPreset) {
+      const matched = TRAJECTORY_PRESETS.find(
+        (candidate) => candidate.id === requestedPreset,
+      );
+      if (matched) {
+        setLoadedHypothesis(null);
+        setActivePresetId(matched.id);
+        setOrigin(matched.origin);
+        setTarget(matched.target);
+        setUncertaintyDegrees(matched.uncertaintyDegrees);
+        setActiveFrameSample(null);
+      }
+    }
   }, []);
 
   const changeView = (next: PlazaView) => {

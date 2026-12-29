@@ -16,7 +16,9 @@ import {
 } from "@/lib/jfk-storyboard";
 import {
   JFK_SITE_ORIGIN,
+  isDocumentRefResolvable,
   isOfficialSourceUrl,
+  type ArchiveDataMode,
   type CitationFormatKey,
   type DocumentPreviewRef,
 } from "@/lib/story-contracts";
@@ -29,7 +31,10 @@ const FORMAT_TABS: ReadonlyArray<{ key: CitationFormatKey; label: string }> = [
   { key: "apa", label: "APA" },
 ];
 
-function buildCitations(doc: DocumentPreviewRef): Record<CitationFormatKey, string> {
+function buildCitations(
+  doc: DocumentPreviewRef,
+  resolvable: boolean,
+): Record<CitationFormatKey, string> {
   const year = doc.date?.slice(0, 4) || "n.d.";
   const author = doc.agency || "National Archives";
   const collection = doc.collectionName || "JFK Assassination Records Collection";
@@ -37,12 +42,17 @@ function buildCitations(doc: DocumentPreviewRef): Record<CitationFormatKey, stri
     doc.sourceUrl && isOfficialSourceUrl(doc.sourceUrl) ? doc.sourceUrl : null;
   const url =
     officialUrl ??
-    `${JFK_SITE_ORIGIN}/document/${encodeURIComponent(doc.id)}`;
+    (resolvable
+      ? `${JFK_SITE_ORIGIN}/document/${encodeURIComponent(doc.id)}`
+      : null);
+  const urlSuffix = url ? `, ${url}` : "";
+  const urlSentence = url ? ` ${url}.` : "";
+  const urlApa = url ? ` ${url}` : "";
   const dateLabel = doc.dateLabel || (doc.date ? formatDate(doc.date) : null) || year;
   return {
-    bluebook: `${doc.title}, ${doc.id} (${author} ${dateLabel}), ${collection}, ${url}.`,
-    chicago: `${author}. "${doc.title}." ${doc.id}, ${dateLabel}. ${collection}. ${url}.`,
-    apa: `${author}. (${year}). ${doc.title} [${doc.id}]. ${collection}. ${url}`,
+    bluebook: `${doc.title}, ${doc.id} (${author} ${dateLabel}), ${collection}${urlSuffix}.`,
+    chicago: `${author}. "${doc.title}." ${doc.id}, ${dateLabel}. ${collection}.${urlSentence}`,
+    apa: `${author}. (${year}). ${doc.title} [${doc.id}]. ${collection}.${urlApa}`,
   };
 }
 
@@ -55,9 +65,11 @@ function buildCitations(doc: DocumentPreviewRef): Record<CitationFormatKey, stri
 export function CitationDrawer({
   doc,
   onClose,
+  dataMode = "warehouse",
 }: {
   doc: DocumentPreviewRef | null;
   onClose: () => void;
+  dataMode?: ArchiveDataMode;
 }) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const tabRefs = useRef<Partial<Record<CitationFormatKey, HTMLButtonElement | null>>>({});
@@ -70,7 +82,11 @@ export function CitationDrawer({
   const [copied, setCopied] = useState<string>("");
   const [saved, setSaved] = useState(false);
 
-  const citations = useMemo(() => (doc ? buildCitations(doc) : null), [doc]);
+  const isResolvable = doc ? isDocumentRefResolvable(doc, dataMode) : false;
+  const citations = useMemo(
+    () => (doc ? buildCitations(doc, isResolvable) : null),
+    [doc, isResolvable],
+  );
   const safeExternalUrl = useMemo(
     () => (doc?.sourceUrl && isOfficialSourceUrl(doc.sourceUrl) ? doc.sourceUrl : null),
     [doc?.sourceUrl],
@@ -395,83 +411,99 @@ export function CitationDrawer({
                         >
                           Copy {tab.label}
                         </button>
-                        {copied && (
-                          <span
-                            role="status"
-                            aria-live="polite"
-                            className="muted"
-                            style={{ fontSize: "0.76rem" }}
-                          >
-                            {copied}
-                          </span>
-                        )}
                       </div>
                     </div>
                   </div>
                 );
               })}
+
+              <div
+                role="status"
+                aria-live="polite"
+                className="muted"
+                style={{ fontSize: "0.76rem", minHeight: "1.1em", marginTop: 6 }}
+              >
+                {copied}
+              </div>
             </section>
 
             <div
               style={{
-                display: "flex",
-                flexWrap: "wrap",
+                display: "grid",
                 gap: 8,
                 paddingTop: 8,
                 borderTop: "1px solid var(--border)",
               }}
             >
-              <button
-                type="button"
-                aria-pressed={saved}
-                onClick={handleSave}
-                style={{
-                  padding: "8px 14px",
-                  border: saved ? "1px solid var(--accent)" : "1px solid var(--border-strong)",
-                  borderRadius: "var(--radius-sm)",
-                  background: saved ? "var(--accent-soft)" : "var(--surface)",
-                  color: "var(--text)",
-                  fontSize: "0.84rem",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-              >
-                {saved ? "Saved to brief & tray" : "Save to brief"}
-              </button>
-              <Link
-                prefetch={false}
-                href={`/document/${encodeURIComponent(doc.id)}`}
-                style={{
-                  padding: "8px 14px",
-                  border: "1px solid var(--text)",
-                  borderRadius: "var(--radius-sm)",
-                  background: "var(--text)",
-                  color: "var(--bg)",
-                  fontSize: "0.84rem",
-                  fontWeight: 600,
-                  textDecoration: "none",
-                }}
-              >
-                Open full record
-              </Link>
-              {safeExternalUrl && (
-                <a
-                  href={safeExternalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+              {!isResolvable && (
+                <p
+                  className="muted"
+                  style={{ fontSize: "0.78rem", lineHeight: 1.45, margin: 0 }}
+                >
+                  Full record page unavailable in this data mode
+                  {safeExternalUrl
+                    ? " — use the official external source link below."
+                    : " (archived seed reference)."}
+                </p>
+              )}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <button
+                  type="button"
+                  aria-pressed={saved}
+                  onClick={handleSave}
                   style={{
-                    padding: "8px 12px",
-                    border: "1px solid var(--border-strong)",
+                    padding: "8px 14px",
+                    border: saved ? "1px solid var(--accent)" : "1px solid var(--border-strong)",
                     borderRadius: "var(--radius-sm)",
-                    background: "var(--surface)",
-                    color: "var(--link)",
-                    fontSize: "0.82rem",
-                    textDecoration: "none",
+                    background: saved ? "var(--accent-soft)" : "var(--surface)",
+                    color: "var(--text)",
+                    fontSize: "0.84rem",
+                    fontWeight: 600,
+                    cursor: "pointer",
                   }}
                 >
-                  Official source ↗
-                </a>
-              )}
+                  {saved ? "Saved to brief & tray" : "Save to brief"}
+                </button>
+                {isResolvable && (
+                  <Link
+                    prefetch={false}
+                    href={`/document/${encodeURIComponent(doc.id)}`}
+                    style={{
+                      padding: "8px 14px",
+                      border: "1px solid var(--text)",
+                      borderRadius: "var(--radius-sm)",
+                      background: "var(--text)",
+                      color: "var(--bg)",
+                      fontSize: "0.84rem",
+                      fontWeight: 600,
+                      textDecoration: "none",
+                    }}
+                  >
+                    Open full record →
+                  </Link>
+                )}
+                {safeExternalUrl && (
+                  <a
+                    href={safeExternalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      padding: "8px 12px",
+                      border: isResolvable
+                        ? "1px solid var(--border-strong)"
+                        : "1px solid var(--text)",
+                      borderRadius: "var(--radius-sm)",
+                      background: isResolvable ? "var(--surface)" : "var(--text)",
+                      color: isResolvable ? "var(--link)" : "var(--bg)",
+                      fontSize: "0.82rem",
+                      fontWeight: isResolvable ? 500 : 600,
+                      textDecoration: "none",
+                    }}
+                  >
+                    Official source ↗
+                  </a>
+                )}
+              </div>
             </div>
           </div>
         </>

@@ -12,7 +12,11 @@ import {
   JFK_TRACK_BY_ID,
   type JfkTrackId,
 } from "@/lib/jfk-timeline-tracks";
-import type { DocumentPreviewRef, TopicDossier } from "@/lib/story-contracts";
+import type {
+  ArchiveDataMode,
+  DocumentPreviewRef,
+  TopicDossier,
+} from "@/lib/story-contracts";
 import { formatDate } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { CitationDrawer } from "./citation-drawer";
@@ -21,8 +25,10 @@ import { TrackMarker } from "./track-marker";
 
 export function DossierReader({
   dossier,
+  dataMode = "warehouse",
 }: {
   dossier: TopicDossier<JfkTrackId>;
+  dataMode?: ArchiveDataMode;
 }) {
   const [activeDoc, setActiveDoc] = useState<DocumentPreviewRef | null>(null);
   const [saved, setSaved] = useState(false);
@@ -310,9 +316,32 @@ export function DossierReader({
                         {tension.status.replace("_", " ")}
                       </Badge>
                     </div>
-                    <p className="muted" style={{ fontSize: "0.88rem", lineHeight: 1.55, margin: 0 }}>
-                      {tension.summary}
-                    </p>
+                    <CitedProse
+                      paragraphs={[tension.summary]}
+                      documentRefs={dossier.documentRefs}
+                      onSelectDocument={setActiveDoc}
+                      eventTitleById={eventTitleById}
+                    />
+                    {tension.documentIds.length > 0 && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
+                        {tension.documentIds.map((docId) => {
+                          const ref = Object.hasOwn(dossier.documentRefs, docId)
+                            ? dossier.documentRefs[docId]
+                            : undefined;
+                          if (!ref) return null;
+                          return (
+                            <button
+                              key={docId}
+                              type="button"
+                              className="cite-chip cite-token-btn"
+                              onClick={() => setActiveDoc(ref)}
+                            >
+                              {docId}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -407,7 +436,11 @@ export function DossierReader({
         </div>
       </div>
 
-      <CitationDrawer doc={activeDoc} onClose={() => setActiveDoc(null)} />
+      <CitationDrawer
+        doc={activeDoc}
+        onClose={() => setActiveDoc(null)}
+        dataMode={dataMode}
+      />
     </section>
   );
 }

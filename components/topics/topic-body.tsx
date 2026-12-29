@@ -4,7 +4,10 @@ import { Fragment, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import type { TopicDetail } from "@/lib/api-types";
 import { formatNumber } from "@/lib/format";
-import type { DocumentPreviewRef } from "@/lib/story-contracts";
+import type {
+  ArchiveDataMode,
+  DocumentPreviewRef,
+} from "@/lib/story-contracts";
 import { CitationDrawer } from "@/components/stories/citation-drawer";
 
 type Ai = NonNullable<TopicDetail["aiSummary"]>;
@@ -12,9 +15,11 @@ type Ai = NonNullable<TopicDetail["aiSummary"]>;
 export function TopicBody({
   topic,
   documentRefs,
+  dataMode = "warehouse",
 }: {
   topic: TopicDetail;
   documentRefs?: Record<string, DocumentPreviewRef>;
+  dataMode?: ArchiveDataMode;
 }) {
   const summary = topic.aiSummary;
   const article = topic.aiArticle;
@@ -75,7 +80,11 @@ export function TopicBody({
       ) : null}
 
       {documentRefs && Object.keys(documentRefs).length > 0 && (
-        <CitationDrawer doc={activeDoc} onClose={() => setActiveDoc(null)} />
+        <CitationDrawer
+          doc={activeDoc}
+          onClose={() => setActiveDoc(null)}
+          dataMode={dataMode}
+        />
       )}
     </div>
   );

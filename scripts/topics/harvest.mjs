@@ -21,6 +21,17 @@ const ALLOWED_TABLES = [
   "search_text_document_detail",
 ];
 
+function parseLimit(raw) {
+  if (typeof raw !== "string" || !/^\d+$/.test(raw.trim())) {
+    throw new Error(`Invalid --limit value "${raw}". Must be an integer between 1 and 100.`);
+  }
+  const parsed = Number.parseInt(raw.trim(), 10);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 100) {
+    throw new Error(`Out-of-range --limit value "${raw}". Must be between 1 and 100.`);
+  }
+  return parsed;
+}
+
 function parseArgs(argv) {
   const args = {
     apply: false,
@@ -33,19 +44,39 @@ function parseArgs(argv) {
     const token = argv[i];
     if (token === "--dry-run") {
       args.apply = false;
-    } else if (token === "--apply") {
+      continue;
+    }
+    if (token === "--apply") {
       args.apply = true;
-    } else if (token === "--project" && argv[i + 1]) {
-      args.project = argv[++i];
-    } else if (token === "--confirm-project" && argv[i + 1]) {
-      args.confirmProject = argv[++i];
-    } else if (token === "--topic" && argv[i + 1]) {
-      args.topic = argv[++i];
-    } else if (token === "--limit" && argv[i + 1]) {
-      const parsed = Number.parseInt(argv[++i], 10);
-      if (Number.isFinite(parsed) && parsed > 0 && parsed <= 100) {
-        args.limit = parsed;
+      continue;
+    }
+    const eqIdx = token.indexOf("=");
+    const flag = eqIdx >= 0 ? token.slice(0, eqIdx) : token;
+    const inlineVal = eqIdx >= 0 ? token.slice(eqIdx + 1) : undefined;
+    const readVal = () => {
+      if (inlineVal !== undefined) {
+        if (!inlineVal.length) {
+          throw new Error(`Missing value for ${flag}.`);
+        }
+        return inlineVal;
       }
+      if (i + 1 >= argv.length || argv[i + 1].startsWith("--")) {
+        throw new Error(`Missing value for ${flag}.`);
+      }
+      i += 1;
+      return argv[i];
+    };
+
+    if (flag === "--project") {
+      args.project = readVal();
+    } else if (flag === "--confirm-project") {
+      args.confirmProject = readVal();
+    } else if (flag === "--topic") {
+      args.topic = readVal();
+    } else if (flag === "--limit") {
+      args.limit = parseLimit(readVal());
+    } else if (flag.startsWith("--")) {
+      throw new Error(`Unknown option: ${flag}`);
     }
   }
   return args;
@@ -110,7 +141,13 @@ function runBqJson(sql) {
 }
 
 function main() {
-  const opts = parseArgs(process.argv.slice(2));
+  let opts;
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  }
 
   if (opts.project !== ALLOWED_PROJECT) {
     console.error(

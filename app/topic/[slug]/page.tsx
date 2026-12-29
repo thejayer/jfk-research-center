@@ -88,16 +88,18 @@ export default async function TopicPage({
   const { slug } = await params;
   if (slug === "physical-evidence") redirect("/evidence");
 
-  const [topicResult, mediaResult] = await Promise.allSettled([
-    fetchTopic(slug),
-    fetchMediaIndex(),
-  ]);
-  if (topicResult.status === "rejected") {
+  const dataMode =
+    process.env.JFK_DATA_SOURCE?.toLowerCase() === "mock"
+      ? "mock"
+      : "warehouse";
+
+  let data: Awaited<ReturnType<typeof fetchTopic>>;
+  try {
+    data = await fetchTopic(slug);
+  } catch (error) {
     applyHtmlPageCacheControl("error");
-    throw topicResult.reason;
+    throw error;
   }
-  const data = topicResult.value;
-  const media = mediaResult.status === "fulfilled" ? mediaResult.value : null;
   const dossier = getJfkDossier(slug);
   if (!data) {
     if (dossier) {
@@ -198,7 +200,7 @@ export default async function TopicPage({
             </div>
           </header>
 
-          <DossierReader dossier={dossier} />
+          <DossierReader dossier={dossier} dataMode={dataMode} />
 
           {dossier.relatedTopicSlugs.length > 0 && (
             <section aria-label="Related topic dossiers" style={{ marginTop: 40 }}>
@@ -258,6 +260,7 @@ export default async function TopicPage({
     if (!applyHtmlNotFoundResponse()) notFound();
     return <ArchiveNotFound />;
   }
+  const media = await fetchMediaIndex().catch(() => null);
   const cache = decideTopicHtmlCache({
     fetchStatus: "fulfilled",
     topic: data,
@@ -380,7 +383,11 @@ export default async function TopicPage({
                   title="AI-generated reading"
                   description="A synthesized view of this topic, with inline citations to the underlying records."
                 />
-                <TopicBody topic={data.topic} documentRefs={dossier?.documentRefs} />
+                <TopicBody
+                  topic={data.topic}
+                  documentRefs={dossier?.documentRefs}
+                  dataMode={dataMode}
+                />
                 {data.releaseAddenda.map((addendum) => (
                   <ReleaseAddendum key={addendum.releaseSet} addendum={addendum} />
                 ))}
@@ -404,7 +411,7 @@ export default async function TopicPage({
         </section>
       )}
 
-      {dossier && <DossierReader dossier={dossier} />}
+      {dossier && <DossierReader dossier={dossier} dataMode={dataMode} />}
 
       <section
         style={{
