@@ -542,7 +542,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
         title: "Headquarters Routing and Omitted FBI Reports",
         summary: "The October 4–10, 1963 routing gap documented in declassified memos.",
         prose: [
-          "Counterintelligence Staff routing logs show Jane Roman read an FBI report describing Oswald's September 1963 New Orleans activities on October 4 [event:tl-1963-10-04-roman-reads-fbi-report]. Six days later, the October 10 Headquarters response cable—and accompanying CI routing memorandum initialed by James J. Angleton—omitted those intervening reports [doc:angleton-memo-ci-routing] [event:tl-1963-10-10-roman-signs-cable].",
+          "Counterintelligence Staff routing logs show Jane Roman read an FBI report describing Oswald's September 1963 New Orleans activities on October 4 [event:tl-1963-10-04-roman-reads-fbi-report]. Six days later, Roman signed the October 10 Headquarters response cable omitting those intervening FBI submissions [event:tl-1963-10-10-roman-signs-cable]; a companion CI routing memorandum initialed by James J. Angleton logged the underlying Mexico City cable for CI/SIG review [doc:angleton-memo-ci-routing].",
           "Researchers review the discrepancy alongside Oswald's 201 personality file [doc:oswald-201-file-vol1] to distinguish routine bureaucratic compartmentalization from intentional withholding.",
         ],
         linkedEventIds: ["tl-1963-10-04-roman-reads-fbi-report", "tl-1963-10-10-roman-signs-cable"],
@@ -1573,7 +1573,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
         summary: "Tracing how New Orleans reporting crossed CIA desks prior to October 10.",
         prose: [
           "After Oswald traveled from New Orleans to Mexico City in late September [event:tl-1963-09-27-oswald-mexico-city], Counterintelligence routing logs record that Jane Roman read an FBI report describing Oswald's New Orleans activities on October 4, 1963 [event:tl-1963-10-04-roman-reads-fbi-report].",
-          "Six days later, Roman signed the October 10 Headquarters cable responding to Mexico City [event:tl-1963-10-10-roman-signs-cable], accompanied by a CI routing memorandum initialed by James J. Angleton [doc:angleton-memo-ci-routing]. Subsequent reviewers highlighted that the cable omitted those intervening September FBI reports from New Orleans.",
+          "Six days later, Roman signed the October 10 Headquarters response cable to Mexico City, omitting those intervening September FBI submissions from New Orleans [event:tl-1963-10-10-roman-signs-cable]; a companion CI routing memorandum initialed by James J. Angleton logged the underlying Mexico City cable for CI/SIG review [doc:angleton-memo-ci-routing].",
         ],
         keyTakeaways: [
           "Routing logs link New Orleans FBI reporting directly to the October 4–10 Headquarters cable sequence [event:tl-1963-10-04-roman-reads-fbi-report] [event:tl-1963-10-10-roman-signs-cable].",
@@ -1616,7 +1616,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
         id: "nola-october-cable-omission",
         title: "Omission of New Orleans FBI reports from the October 10 cable",
         summary:
-          "Declassified routing sheets confirm the FBI New Orleans material was reviewed on October 4 [event:tl-1963-10-04-roman-reads-fbi-report] yet omitted from the October 10 outbound text [doc:angleton-memo-ci-routing].",
+          "Declassified routing sheets confirm the intervening September FBI submissions from New Orleans were reviewed on October 4 [event:tl-1963-10-04-roman-reads-fbi-report] yet omitted from Jane Roman's October 10 Headquarters response cable, while a companion CI routing memorandum initialed by James J. Angleton logged the underlying Mexico City cable for CI/SIG review [doc:angleton-memo-ci-routing].",
         status: "documented",
         documentIds: ["angleton-memo-ci-routing", "ps-arrb-report"],
       },
@@ -1723,7 +1723,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
         id: "fpcc-interagency-routing-omission",
         title: "Bureaucratic compartmentalization vs. deliberate omission in October 1963",
         summary:
-          "Why FBI reports on New Orleans FPCC activity read on October 4 [event:tl-1963-10-04-roman-reads-fbi-report] were excluded from the October 10 Mexico City cable [doc:angleton-memo-ci-routing] remains a central interpretive tension in Book V and later scholarship [doc:ps-church-book-v].",
+          "Why intervening September FBI submissions on New Orleans FPCC activity read on October 4 [event:tl-1963-10-04-roman-reads-fbi-report] were excluded from Jane Roman's October 10 Headquarters response cable—distinct from James J. Angleton's companion CI routing memorandum logging the Mexico City cable for CI/SIG review [doc:angleton-memo-ci-routing]—remains a central interpretive tension in Book V and later scholarship [doc:ps-church-book-v].",
         status: "open",
         documentIds: ["angleton-memo-ci-routing", "ps-church-book-v"],
       },
@@ -3060,7 +3060,7 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
         id: "omn-step-3-return-texas",
         stepNumber: 3,
         kicker: "June 1962 – April 1963 · Repatriation & Dallas",
-        title: "June 1962 return, FBI arrival interviews, and North Texas",
+        title: "June 1962 return, Fort Worth FBI interview, and North Texas",
         prose: [
           "Oswald arrived in New York on June 13, 1962, with Marina and infant daughter June, reached Fort Worth on June 14, and underwent his first post-return FBI interview there on June 26, 1962 [event:tl-1962-06-13-oswald-returns] [doc:wc-report-1964].",
           "Subsequent domestic records in North Texas span the April 10, 1963 shooting at Major General Edwin A. Walker's residence [event:tl-1963-04-10-walker-shooting], reviewed alongside photographic evidence and notes in a 1998 ARRB staff memorandum [doc:arrb-oswald-walker], before the couple relocated to New Orleans later that spring.",

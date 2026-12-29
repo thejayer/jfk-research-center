@@ -159,27 +159,27 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
       expect(dossier?.chapters.length).toBeGreaterThanOrEqual(3);
       expect(dossier?.openTensions.length).toBeGreaterThanOrEqual(2);
       expect(sitemapUrls.has(publicSitemapUrl(`/topic/${slug}`))).toBe(true);
+    }
+    for (const dossier of JFK_TOPIC_DOSSIERS) {
       const texts = [
-        dossier!.title,
-        dossier!.eyebrow,
-        dossier!.summary,
-        dossier!.lead,
-        dossier!.scopeNote,
-        ...dossier!.chapters.flatMap((c) => [c.title, c.summary, ...c.prose, ...(c.keyTakeaways ?? [])]),
-        ...dossier!.openTensions.flatMap((t) => [t.title, t.summary]),
+        dossier.title,
+        dossier.eyebrow,
+        dossier.summary,
+        dossier.lead,
+        dossier.scopeNote,
+        ...dossier.chapters.flatMap((c) => [c.title, c.summary, ...c.prose, ...(c.keyTakeaways ?? [])]),
+        ...dossier.openTensions.flatMap((t) => [t.title, t.summary]),
       ];
       for (const text of texts) {
         expect(text.includes("`")).toBe(false);
         expect(rawRoutePathRe.test(text)).toBe(false);
         expect(text.includes("[tl-")).toBe(false);
       }
-      for (const chapter of dossier!.chapters) {
+      for (const chapter of dossier.chapters) {
         for (const evId of chapter.linkedEventIds ?? []) {
           expect(evId.startsWith("case-")).toBe(false);
         }
       }
-    }
-    for (const dossier of JFK_TOPIC_DOSSIERS) {
       for (const evId of dossier.eventIds) {
         expect(evId.startsWith("case-")).toBe(false);
       }
