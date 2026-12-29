@@ -155,6 +155,9 @@ function readSitemapArray(name) {
   throw new Error(`Could not extract exported array "${name}" from lib/sitemap-catalog.ts`);
 }
 
+export const RAW_ROUTE_PATH_RE =
+  /(?<![A-Za-z0-9_/-])\/(?:timeline|topic|topics|document|entity|entities|search|stories|evidence)(?=[/?#\s.,;:!?)\]}"']|$)/;
+
 function main() {
   const contracts = loadTsModule("lib/story-contracts.ts");
   const tracks = loadTsModule("lib/jfk-timeline-tracks.ts");
@@ -163,6 +166,7 @@ function main() {
     SITEMAP_ENTITY_SLUGS: readSitemapArray("SITEMAP_ENTITY_SLUGS"),
     SITEMAP_TOPIC_SLUGS: readSitemapArray("SITEMAP_TOPIC_SLUGS"),
     SITEMAP_EXPANDED_TOPIC_SLUGS: readSitemapArray("SITEMAP_EXPANDED_TOPIC_SLUGS"),
+    SITEMAP_STORY_SLUGS: readSitemapArray("SITEMAP_STORY_SLUGS"),
   };
 
   const result = contracts.validateStoryCatalog({
@@ -179,7 +183,7 @@ function main() {
 
   const errors = [...result.errors];
 
-  // Enforce 25-topic taxonomy: 11 core + 14 expanded = 25 published + 0 seed.
+  // Enforce 25-topic taxonomy: 11 core + 14 expanded = 25 published + 0 seed, and 3 flagship stories.
   const PROMOTED_SLUGS = [
     "oswald-defection-ussr",
     "new-orleans-1963",
@@ -204,11 +208,17 @@ function main() {
       `Expected 14 SITEMAP_EXPANDED_TOPIC_SLUGS entries, got ${sitemap.SITEMAP_EXPANDED_TOPIC_SLUGS.length}`,
     );
   }
+  if (stories.JFK_STORIES.length !== 3) {
+    errors.push(`Expected 3 stories, got ${stories.JFK_STORIES.length}`);
+  }
+  if (sitemap.SITEMAP_STORY_SLUGS.length !== 3) {
+    errors.push(
+      `Expected 3 SITEMAP_STORY_SLUGS entries, got ${sitemap.SITEMAP_STORY_SLUGS.length}`,
+    );
+  }
 
-  // Ensure canonical tl-* event IDs only in dossier.eventIds and linkedEventIds (no case-* aliases),
-  // and verify prose hygiene (zero backticks, zero raw route paths, zero bare [tl- tokens).
-  const RAW_ROUTE_PATH_RE =
-    /\/(?:timeline|topic|topics|document|entity|entities|search|stories|evidence)(?:[/?#]|$)/;
+  // Ensure canonical tl-* event IDs only in dossier.eventIds, linkedEventIds, and story step.eventIds
+  // (no case-* aliases), and verify prose hygiene (zero backticks, zero raw route paths, zero bare [tl- tokens).
   const BARE_TL_TOKEN_RE = /\[tl-/;
   const allEventIds = new Set(tracks.JFK_TIMELINE_EVENTS.map((ev) => ev.id));
   const checkProseHygiene = (label, text, docRefs) => {
@@ -256,14 +266,19 @@ function main() {
         errors.push(`Dossier ${dossier.slug} eventIds contains mock-only alias: ${evId}`);
       }
     }
+    checkProseHygiene(`${dossier.slug}.title`, dossier.title, dossier.documentRefs);
+    checkProseHygiene(`${dossier.slug}.eyebrow`, dossier.eyebrow, dossier.documentRefs);
     checkProseHygiene(`${dossier.slug}.summary`, dossier.summary, dossier.documentRefs);
     checkProseHygiene(`${dossier.slug}.lead`, dossier.lead, dossier.documentRefs);
+    checkProseHygiene(`${dossier.slug}.scopeNote`, dossier.scopeNote, dossier.documentRefs);
     for (const chapter of dossier.chapters) {
       for (const evId of chapter.linkedEventIds ?? []) {
         if (evId.startsWith("case-")) {
           errors.push(`Dossier ${dossier.slug} chapter ${chapter.id} linkedEventIds contains mock-only alias: ${evId}`);
         }
       }
+      checkProseHygiene(`${dossier.slug}.${chapter.id}.title`, chapter.title, dossier.documentRefs);
+      checkProseHygiene(`${dossier.slug}.${chapter.id}.summary`, chapter.summary, dossier.documentRefs);
       chapter.prose.forEach((p, idx) =>
         checkProseHygiene(`${dossier.slug}.${chapter.id}.prose[${idx}]`, p, dossier.documentRefs),
       );
@@ -272,11 +287,89 @@ function main() {
       );
     }
     for (const tension of dossier.openTensions) {
+      checkProseHygiene(`${dossier.slug}.${tension.id}.title`, tension.title, dossier.documentRefs);
       checkProseHygiene(`${dossier.slug}.${tension.id}.summary`, tension.summary, dossier.documentRefs);
     }
   }
 
-  // Ensure every live sitemap topic slug and expanded topic slug has a published dossier.
+  for (const story of stories.JFK_STORIES) {
+    checkProseHygiene(`story:${story.slug}.title`, story.title, story.documentRefs);
+    checkProseHygiene(`story:${story.slug}.subtitle`, story.subtitle, story.documentRefs);
+    checkProseHygiene(`story:${story.slug}.eyebrow`, story.eyebrow, story.documentRefs);
+    checkProseHygiene(`story:${story.slug}.summary`, story.summary, story.documentRefs);
+    checkProseHygiene(`story:${story.slug}.attributionNote`, story.attributionNote, story.documentRefs);
+    for (const step of story.steps) {
+      for (const evId of step.eventIds ?? []) {
+        if (evId.startsWith("case-")) {
+          errors.push(`Story ${story.slug} step ${step.id} eventIds contains mock-only alias: ${evId}`);
+        }
+      }
+      checkProseHygiene(`story:${story.slug}.${step.id}.kicker`, step.kicker, story.documentRefs);
+      checkProseHygiene(`story:${story.slug}.${step.id}.title`, step.title, story.documentRefs);
+      step.prose.forEach((p, idx) =>
+        checkProseHygiene(`story:${story.slug}.${step.id}.prose[${idx}]`, p, story.documentRefs),
+      );
+      const { stage } = step;
+      checkProseHygiene(`story:${story.slug}.${step.id}.stage.title`, stage.title, story.documentRefs);
+      checkProseHygiene(`story:${story.slug}.${step.id}.stage.caption`, stage.caption, story.documentRefs);
+      if (stage.kind === "document-excerpt") {
+        checkProseHygiene(`story:${story.slug}.${step.id}.stage.attribution`, stage.attribution, story.documentRefs);
+        checkProseHygiene(`story:${story.slug}.${step.id}.stage.excerpt`, stage.excerpt, story.documentRefs);
+      } else if (stage.kind === "comparison-split") {
+        checkProseHygiene(`story:${story.slug}.${step.id}.stage.left.heading`, stage.left.heading, story.documentRefs);
+        checkProseHygiene(`story:${story.slug}.${step.id}.stage.left.sourceNote`, stage.left.sourceNote, story.documentRefs);
+        stage.left.items.forEach((item, idx) =>
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.left.items[${idx}]`, item, story.documentRefs),
+        );
+        checkProseHygiene(`story:${story.slug}.${step.id}.stage.right.heading`, stage.right.heading, story.documentRefs);
+        checkProseHygiene(`story:${story.slug}.${step.id}.stage.right.sourceNote`, stage.right.sourceNote, story.documentRefs);
+        stage.right.items.forEach((item, idx) =>
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.right.items[${idx}]`, item, story.documentRefs),
+        );
+      } else if (stage.kind === "timeline-focus") {
+        stage.events.forEach((ev, idx) => {
+          if (ev.id.startsWith("case-")) {
+            errors.push(`Story ${story.slug} step ${step.id} stage.events[${idx}] contains mock-only alias: ${ev.id}`);
+          }
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.events[${idx}].title`, ev.title, story.documentRefs);
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.events[${idx}].label`, ev.label, story.documentRefs);
+        });
+      } else if (stage.kind === "entity-network") {
+        stage.nodes.forEach((node, idx) => {
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.nodes[${idx}].label`, node.label, story.documentRefs);
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.nodes[${idx}].role`, node.role, story.documentRefs);
+        });
+        stage.edges.forEach((edge, idx) => {
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.edges[${idx}].from`, edge.from, story.documentRefs);
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.edges[${idx}].to`, edge.to, story.documentRefs);
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.edges[${idx}].label`, edge.label, story.documentRefs);
+        });
+      } else if (stage.kind === "spatial-diagram") {
+        checkProseHygiene(`story:${story.slug}.${step.id}.stage.ariaTitle`, stage.ariaTitle, story.documentRefs);
+        checkProseHygiene(`story:${story.slug}.${step.id}.stage.ariaDesc`, stage.ariaDesc, story.documentRefs);
+        stage.lanes.forEach((lane, idx) => {
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.lanes[${idx}].label`, lane.label, story.documentRefs);
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.lanes[${idx}].host`, lane.host, story.documentRefs);
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.lanes[${idx}].detail`, lane.detail, story.documentRefs);
+        });
+        stage.legend.forEach((leg, idx) => {
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.legend[${idx}].label`, leg.label, story.documentRefs);
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.legend[${idx}].meaning`, leg.meaning, story.documentRefs);
+        });
+      } else if (stage.kind === "dealey-plaza-schematic") {
+        checkProseHygiene(`story:${story.slug}.${step.id}.stage.ariaTitle`, stage.ariaTitle, story.documentRefs);
+        checkProseHygiene(`story:${story.slug}.${step.id}.stage.ariaDesc`, stage.ariaDesc, story.documentRefs);
+        checkProseHygiene(`story:${story.slug}.${step.id}.stage.attributionNote`, stage.attributionNote, story.documentRefs);
+        stage.lines.forEach((line, idx) => {
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.lines[${idx}].label`, line.label, story.documentRefs);
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.lines[${idx}].statusNote`, line.statusNote, story.documentRefs);
+          checkProseHygiene(`story:${story.slug}.${step.id}.stage.lines[${idx}].attribution`, line.attribution, story.documentRefs);
+        });
+      }
+    }
+  }
+
+  // Ensure every live sitemap topic slug, expanded topic slug, and story slug matches published catalog.
   const publishedSlugs = new Set(stories.JFK_TOPIC_DOSSIERS.map((d) => d.slug));
   for (const slug of sitemap.SITEMAP_TOPIC_SLUGS) {
     if (!publishedSlugs.has(slug)) {
@@ -286,6 +379,12 @@ function main() {
   for (const slug of sitemap.SITEMAP_EXPANDED_TOPIC_SLUGS) {
     if (!publishedSlugs.has(slug)) {
       errors.push(`Missing published dossier for SITEMAP_EXPANDED_TOPIC_SLUGS entry: ${slug}`);
+    }
+  }
+  const storySlugs = new Set(stories.JFK_STORIES.map((s) => s.slug));
+  for (const slug of sitemap.SITEMAP_STORY_SLUGS) {
+    if (!storySlugs.has(slug)) {
+      errors.push(`Missing story for SITEMAP_STORY_SLUGS entry: ${slug}`);
     }
   }
 

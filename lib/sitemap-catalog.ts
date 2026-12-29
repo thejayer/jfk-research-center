@@ -87,6 +87,7 @@ export const SITEMAP_EXPANDED_TOPIC_SLUGS = [
 export const SITEMAP_STORY_SLUGS = [
   "dealey-plaza-1229-1235",
   "mexico-city-to-arrb-releases",
+  "oswald-1959-minsk-to-new-orleans-1963",
 ] as const;
 
 /**

@@ -102,7 +102,7 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
     expect(result.stats.publishedDossierCount).toBe(25);
     expect(result.stats.seedTopicCount).toBe(0);
     expect(result.stats.trackCount).toBe(5);
-    expect(result.stats.storyCount).toBe(2);
+    expect(result.stats.storyCount).toBe(3);
   });
 
   it("rejects empty story.steps in validateStoryCatalog", () => {
@@ -134,7 +134,7 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
       "witness-testimony-index",
     ] as const;
     const rawRoutePathRe =
-      /\/(?:timeline|topic|topics|document|entity|entities|search|stories|evidence)(?:[/?#]|$)/;
+      /(?<![A-Za-z0-9_/-])\/(?:timeline|topic|topics|document|entity|entities|search|stories|evidence)(?=[/?#\s.,;:!?)\]}"']|$)/;
     const sitemapUrls = new Set(
       buildCatalogSitemapEntries({ loginGateEnabled: false }).map((e) => e.url),
     );
@@ -156,10 +156,13 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
       expect(dossier?.openTensions.length).toBeGreaterThanOrEqual(2);
       expect(sitemapUrls.has(publicSitemapUrl(`/topic/${slug}`))).toBe(true);
       const texts = [
+        dossier!.title,
+        dossier!.eyebrow,
         dossier!.summary,
         dossier!.lead,
-        ...dossier!.chapters.flatMap((c) => [...c.prose, ...(c.keyTakeaways ?? [])]),
-        ...dossier!.openTensions.map((t) => t.summary),
+        dossier!.scopeNote,
+        ...dossier!.chapters.flatMap((c) => [c.title, c.summary, ...c.prose, ...(c.keyTakeaways ?? [])]),
+        ...dossier!.openTensions.flatMap((t) => [t.title, t.summary]),
       ];
       for (const text of texts) {
         expect(text.includes("`")).toBe(false);
@@ -179,6 +182,7 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
     }
     expect(getJfkStory("dealey-plaza-1229-1235")?.steps.length).toBeGreaterThanOrEqual(6);
     expect(getJfkStory("mexico-city-to-arrb-releases")?.steps.length).toBeGreaterThanOrEqual(6);
+    expect(getJfkStory("oswald-1959-minsk-to-new-orleans-1963")?.steps.length).toBe(6);
   });
 
   it("matches dual-mode mockResolvable/warehouseResolvable strictly against mock-data, sql/47, and aliases", () => {
@@ -416,6 +420,8 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
 
   it("exports stories and expanded topics in sitemap while respecting loginGateEnabled", () => {
     expect((SITEMAP_STATIC_PATHS as readonly string[]).includes("/stories")).toBe(true);
+    expect(SITEMAP_STORY_SLUGS.length).toBe(3);
+    expect((SITEMAP_STORY_SLUGS as readonly string[]).includes("oswald-1959-minsk-to-new-orleans-1963")).toBe(true);
     const urls = new Set(buildCatalogSitemapEntries({ loginGateEnabled: false }).map((e) => e.url));
     expect(urls.has(publicSitemapUrl("/stories"))).toBe(true);
     for (const slug of SITEMAP_STORY_SLUGS) {
@@ -426,15 +432,30 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
     }
   });
 
-  it("enforces hardened verify.mjs import regexes and type-only import stripping", async () => {
+  it("enforces hardened verify.mjs import regexes, RAW_ROUTE_PATH_RE, and type-only import stripping", async () => {
     const verifyUrl = pathToFileURL(
       path.resolve(ROOT, "scripts/topics/verify.mjs"),
     ).href;
-    const { FORBIDDEN_COST_IMPORT_RE: verifyCostRe, stripTypeOnlyImports } =
-      (await import(/* @vite-ignore */ verifyUrl)) as {
-        FORBIDDEN_COST_IMPORT_RE: RegExp;
-        stripTypeOnlyImports: (source: string, fileName?: string) => string;
-      };
+    const {
+      FORBIDDEN_COST_IMPORT_RE: verifyCostRe,
+      RAW_ROUTE_PATH_RE: verifyRouteRe,
+      stripTypeOnlyImports,
+    } = (await import(/* @vite-ignore */ verifyUrl)) as {
+      FORBIDDEN_COST_IMPORT_RE: RegExp;
+      RAW_ROUTE_PATH_RE: RegExp;
+      stripTypeOnlyImports: (source: string, fileName?: string) => string;
+    };
+
+    expect(verifyRouteRe.test("See /search for records.")).toBe(true);
+    expect(verifyRouteRe.test("Open /topic/cia.")).toBe(true);
+    expect(verifyRouteRe.test("Read (/document/wc-report-1964) next.")).toBe(true);
+    expect(verifyRouteRe.test("Jump to /timeline?view=dallas")).toBe(true);
+    expect(verifyRouteRe.test("Browse /stories, then /evidence.")).toBe(true);
+    expect(verifyRouteRe.test("/entities")).toBe(true);
+    expect(verifyRouteRe.test("pre/search notes")).toBe(false);
+    expect(verifyRouteRe.test("CIA/evidence files")).toBe(false);
+    expect(verifyRouteRe.test("Use /evidence-based methods")).toBe(false);
+    expect(verifyRouteRe.test("https://www.archives.gov/research/jfk")).toBe(false);
 
     expect(verifyCostRe.test('import { x } from "@/lib/warehouse-search-sql";')).toBe(true);
     expect(verifyCostRe.test('import { x } from "./warehouse-request-context";')).toBe(true);
