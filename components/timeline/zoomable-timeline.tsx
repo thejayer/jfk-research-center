@@ -29,6 +29,9 @@ import type {
   CaseTimelineIndex,
 } from "@/lib/api-types";
 import { formatDate } from "@/lib/format";
+import { JFK_TRACK_BY_ID } from "@/lib/jfk-timeline-tracks";
+import type { MarkerShape } from "@/lib/story-contracts";
+import { TrackMarker } from "@/components/stories/track-marker";
 import { EventCard } from "./event-card";
 
 const VIEW_W = 1200;
@@ -689,6 +692,16 @@ export function ZoomableTimeline({ data }: { data: CaseTimelineIndex }) {
               const isSelected = selectedId === e.id;
               const isFocused = focusedId === e.id;
               const style = CATEGORY_STYLE[e.category];
+              const track = JFK_TRACK_BY_ID[e.category];
+              const markR = isHovered || isSelected || isFocused ? r + 2 : r;
+              const markOpacity =
+                isSelected || isFocused
+                  ? 1
+                  : isHovered
+                    ? 0.95
+                    : isHeadline
+                      ? 0.85
+                      : 0.65;
               return (
                 <g
                   key={e.id}
@@ -723,18 +736,11 @@ export function ZoomableTimeline({ data }: { data: CaseTimelineIndex }) {
                       opacity={0.75}
                     />
                   )}
-                  <circle
-                    r={isHovered || isSelected || isFocused ? r + 2 : r}
+                  <TimelineSvgMark
+                    shape={track.markerShape}
+                    r={markR}
                     fill={style.fill}
-                    fillOpacity={
-                      isSelected || isFocused
-                        ? 1
-                        : isHovered
-                          ? 0.95
-                          : isHeadline
-                            ? 0.85
-                            : 0.65
-                    }
+                    opacity={markOpacity}
                     stroke={isSelected ? "var(--bg)" : "transparent"}
                     strokeWidth={isSelected ? 2 : 0}
                   />
@@ -925,6 +931,7 @@ function Toolbar({
       >
         {CATEGORIES.map((c) => {
           const on = activeCategories.has(c.value);
+          const track = JFK_TRACK_BY_ID[c.value];
           return (
             <button
               key={c.value}
@@ -932,6 +939,9 @@ function Toolbar({
               onClick={() => toggleCategory(c.value)}
               aria-pressed={on}
               style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
                 padding: "5px 10px",
                 border: "1px solid var(--border-strong)",
                 borderRadius: 999,
@@ -943,7 +953,14 @@ function Toolbar({
                 letterSpacing: "0.04em",
               }}
             >
-              {c.label} · {countByCategory[c.value] ?? 0}
+              <TrackMarker
+                shape={track.markerShape}
+                color={on ? "currentColor" : `var(${track.cssVar})`}
+                size={8}
+              />
+              <span>
+                {c.label} · {countByCategory[c.value] ?? 0}
+              </span>
             </button>
           );
         })}
@@ -1277,3 +1294,81 @@ const srOnlyStyle: CSSProperties = {
   whiteSpace: "nowrap",
   border: 0,
 };
+
+function TimelineSvgMark({
+  shape,
+  r,
+  fill,
+  opacity,
+  stroke,
+  strokeWidth,
+}: {
+  shape: MarkerShape;
+  r: number;
+  fill: string;
+  opacity: number;
+  stroke: string;
+  strokeWidth: number;
+}) {
+  if (shape === "diamond") {
+    return (
+      <polygon
+        points={`0,${-r * 1.2} ${r * 1.2},0 0,${r * 1.2} ${-r * 1.2},0`}
+        fill={fill}
+        fillOpacity={opacity}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+      />
+    );
+  }
+  if (shape === "square") {
+    return (
+      <rect
+        x={-r}
+        y={-r}
+        width={r * 2}
+        height={r * 2}
+        rx={1}
+        fill={fill}
+        fillOpacity={opacity}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+      />
+    );
+  }
+  if (shape === "triangle") {
+    return (
+      <polygon
+        points={`0,${-r * 1.2} ${r * 1.15},${r} ${-r * 1.15},${r}`}
+        fill={fill}
+        fillOpacity={opacity}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+      />
+    );
+  }
+  if (shape === "bar") {
+    return (
+      <rect
+        x={-r * 1.3}
+        y={-r * 0.55}
+        width={r * 2.6}
+        height={r * 1.1}
+        rx={1}
+        fill={fill}
+        fillOpacity={opacity}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+      />
+    );
+  }
+  return (
+    <circle
+      r={r}
+      fill={fill}
+      fillOpacity={opacity}
+      stroke={stroke}
+      strokeWidth={strokeWidth}
+    />
+  );
+}

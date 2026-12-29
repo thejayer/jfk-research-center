@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { CaseTimelineCategory } from "@/lib/api-types";
+import { JFK_TRACK_BY_ID } from "@/lib/jfk-timeline-tracks";
+import { TrackMarker } from "@/components/stories/track-marker";
 
 const CATEGORIES: ReadonlyArray<{
   value: CaseTimelineCategory;
@@ -99,16 +101,29 @@ export function CategoryFilterChips({
         </button>
         {CATEGORIES.map((category) => {
           const on = active.has(category.value);
+          const track = JFK_TRACK_BY_ID[category.value];
           return (
             <button
               key={category.value}
               type="button"
               onClick={() => toggle(category.value)}
               aria-pressed={on}
-              style={chipStyle(on)}
+              style={{
+                ...chipStyle(on),
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+              }}
             >
-              {category.label} /{" "}
-              {(counts[category.value] ?? 0).toLocaleString()}
+              <TrackMarker
+                shape={track.markerShape}
+                color={on ? "currentColor" : `var(${track.cssVar})`}
+                size={9}
+              />
+              <span>
+                {category.label} /{" "}
+                {(counts[category.value] ?? 0).toLocaleString()}
+              </span>
             </button>
           );
         })}

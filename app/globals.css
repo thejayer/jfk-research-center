@@ -2024,3 +2024,415 @@ form[role="search"]:focus-within {
     page-break-inside: avoid;
   }
 }
+
+/* ============================================================================
+   Phase 4: Topics, Dossiers, Stories, Native Citation Drawer & MWG primitives
+   ============================================================================ */
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.citation-drawer {
+  margin: auto;
+  margin-inline-end: 0;
+  width: min(460px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  border-inline-start: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  overflow: auto;
+}
+
+dialog.citation-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.citation-drawer::backdrop {
+  background: color-mix(in srgb, var(--bg) 62%, rgba(0, 0, 0, 0.35));
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.citation-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 2;
+}
+
+.dialog-title {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.citation-drawer-body {
+  padding: 18px 22px 28px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.citation-drawer-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.citation-drawer-close:hover {
+  background: var(--surface-2);
+}
+
+@media (max-width: 560px) {
+  dialog.citation-drawer {
+    margin: 0;
+    margin-block-start: auto;
+    width: 100vw;
+    height: auto;
+    max-height: 90dvh;
+    border-inline-start: 0;
+    border-top: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+}
+
+/* Accessible in-page tabs (forced-colors-safe ::after underline, no aria-controls) */
+.mwg-tablist {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: thin;
+}
+
+.mwg-tab {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 8px 12px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mwg-tab:hover {
+  color: var(--text);
+}
+
+.mwg-tab[aria-selected="true"] {
+  color: var(--accent);
+}
+
+.mwg-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--accent);
+}
+
+.mwg-tabpanel-inner {
+  padding-top: 12px;
+  min-width: 0;
+}
+
+/* Inline citation tokens */
+.cite-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-inline: 2px;
+  padding: 1px 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--link);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  vertical-align: baseline;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.cite-chip:hover,
+.cite-chip:focus-visible {
+  background: var(--accent-soft);
+  color: var(--text);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.cite-chip--event {
+  color: var(--accent);
+}
+
+/* Reduced-motion-safe scroll progress bar */
+.story-scroll-progress {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+    @keyframes jfk-grow-progress {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .story-scroll-progress {
+      display: block;
+      position: fixed;
+      inset: var(--header-height, 64px) 0 auto 0;
+      height: 3px;
+      background: var(--accent);
+      transform-origin: 0 50%;
+      z-index: 45;
+      pointer-events: none;
+      animation: jfk-grow-progress auto linear;
+      animation-timeline: scroll(root block);
+      animation-range: 0% 100%;
+    }
+  }
+}
+
+/* Responsive container-queried data table */
+.phase4-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(520px, 78vh);
+  container-type: inline-size;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.phase4-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  text-align: left;
+}
+
+@container (width < 600px) {
+  .phase4-table,
+  .phase4-table thead,
+  .phase4-table tbody,
+  .phase4-table tr,
+  .phase4-table th,
+  .phase4-table td {
+    display: block;
+  }
+
+  .phase4-table thead {
+    display: none;
+  }
+
+  .phase4-table tr {
+    width: auto;
+    margin-block-end: 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+}
+
+/* Topic dossier reader */
+.dossier-shell {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  margin-top: 32px;
+}
+
+.dossier-rail {
+  position: sticky;
+  top: calc(var(--header-height, 64px) + 18px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.dossier-rail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.dossier-rail-link {
+  display: block;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  border-inline-start: 2px solid transparent;
+  text-decoration: none;
+}
+
+.dossier-rail-link:hover,
+.dossier-rail-link:focus-visible {
+  color: var(--text);
+  background: var(--surface-2);
+  text-decoration: none;
+}
+
+.dossier-chapter {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 22px 24px;
+  scroll-margin-top: calc(var(--header-height, 64px) + 20px);
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+@media (max-width: 860px) {
+  .dossier-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dossier-rail {
+    position: static;
+  }
+  .dossier-chapter {
+    padding: 18px;
+  }
+}
+
+/* Scrollytelling two-column layout */
+.scrolly-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 42%) minmax(0, 58%);
+  gap: 28px;
+  align-items: start;
+}
+
+.scrolly-steps {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.scrolly-step {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 20px 22px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  scroll-margin-top: calc(var(--header-height, 64px) + 24px);
+}
+
+.scrolly-step[data-active="true"] {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.scrolly-stage-desktop {
+  position: sticky;
+  top: calc(var(--header-height, 64px) + 24px);
+  min-width: 0;
+}
+
+.scrolly-stage-inline {
+  display: none;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .scrolly-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scrolly-stage-desktop {
+    display: none;
+  }
+  .scrolly-stage-inline {
+    display: block;
+    margin-top: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrolly-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scrolly-stage-desktop {
+    display: none;
+  }
+  .scrolly-stage-inline {
+    display: block;
+    margin-top: 6px;
+  }
+}
+
+.stage-card {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .mwg-tab[aria-selected="true"]::after {
+    border-block-end-color: Highlight;
+  }
+  .cite-chip,
+  .scrolly-step[data-active="true"] {
+    border-color: Highlight;
+  }
+}
+

@@ -10,6 +10,12 @@ import {
 import type { TopicCard } from "@/lib/api-types";
 import type { TopicBrowsePreview } from "@/lib/warehouse";
 import { isRedirectOnlyTopicSlug } from "@/lib/topic-slugs";
+import {
+  JFK_EXPANDED_DOSSIERS,
+  JFK_SEED_TOPICS,
+  JFK_STORIES,
+  JFK_TOPIC_DOSSIERS,
+} from "@/lib/jfk-stories";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -229,6 +235,9 @@ export default async function TopicsPage() {
                 Start with {primaryTheme.theme.toLowerCase()}
               </LinkButton>
             )}
+            <LinkButton href="/stories" variant="secondary" size="sm">
+              Guided stories ({JFK_STORIES.length})
+            </LinkButton>
             <LinkButton href="/search" variant="secondary" size="sm">
               Search all records
             </LinkButton>
@@ -347,6 +356,126 @@ export default async function TopicsPage() {
           </div>
         </section>
       ))}
+
+      <section
+        id="expanded-dossiers"
+        aria-label="Expanded topic dossiers"
+        style={{
+          marginTop: 20,
+          marginBottom: 48,
+          scrollMarginTop: "calc(var(--header-height) + 20px)",
+        }}
+      >
+        <SectionHeading
+          eyebrow={`${formatNumber(JFK_EXPANDED_DOSSIERS.length)} new dossiers · ${formatNumber(JFK_TOPIC_DOSSIERS.length)} published total`}
+          title="Expanded forensic & comparative dossiers"
+          description="Served from checked-in primary record references with zero live warehouse queries."
+        />
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
+            gap: 14,
+          }}
+        >
+          {JFK_EXPANDED_DOSSIERS.map((dossier) => (
+            <article
+              key={dossier.slug}
+              style={{
+                border: "1px solid var(--border)",
+                borderRadius: "var(--radius-md)",
+                background: "var(--surface)",
+                padding: "18px 20px",
+                display: "grid",
+                gap: 10,
+              }}
+            >
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <span className="eyebrow">{dossier.group}</span>
+                <Badge tone="accent" size="sm">
+                  Published · {dossier.chapters.length} chapters
+                </Badge>
+              </div>
+              <Link
+                prefetch={false}
+                href={`/topic/${encodeURIComponent(dossier.slug)}`}
+                style={{
+                  color: "var(--text)",
+                  textDecoration: "none",
+                  fontFamily: "var(--font-serif)",
+                  fontSize: "1.2rem",
+                  lineHeight: 1.25,
+                }}
+              >
+                {dossier.title}
+              </Link>
+              <p className="muted" style={{ fontSize: "0.88rem", lineHeight: 1.5, margin: 0 }}>
+                {dossier.summary}
+              </p>
+              <div style={{ marginTop: "auto", paddingTop: 4 }}>
+                <LinkButton
+                  href={`/topic/${encodeURIComponent(dossier.slug)}`}
+                  size="sm"
+                  variant="secondary"
+                >
+                  Open dossier
+                </LinkButton>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section
+        id="topic-roadmap"
+        aria-label="Planned roadmap topics"
+        style={{
+          marginBottom: 48,
+          scrollMarginTop: "calc(var(--header-height) + 20px)",
+        }}
+      >
+        <SectionHeading
+          eyebrow={`${formatNumber(JFK_SEED_TOPICS.length)} planned · ${formatNumber(JFK_TOPIC_DOSSIERS.length + JFK_SEED_TOPICS.length)}-topic taxonomy`}
+          title="Planned dossiers on the roadmap"
+          description="Seed topics queued for future archival citation harvesting and review."
+        />
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
+            gap: 12,
+          }}
+        >
+          {JFK_SEED_TOPICS.map((seed) => (
+            <article
+              key={seed.slug}
+              style={{
+                border: "1px dashed var(--border-strong)",
+                borderRadius: "var(--radius-sm)",
+                background: "var(--bg)",
+                padding: "14px 16px",
+                display: "grid",
+                gap: 6,
+              }}
+            >
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                <Badge tone="muted" size="sm">
+                  Seed · Planned
+                </Badge>
+                <span className="muted" style={{ fontSize: "0.72rem" }}>
+                  {seed.group}
+                </span>
+              </div>
+              <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.06rem", margin: 0 }}>
+                {seed.title}
+              </h3>
+              <p className="muted" style={{ fontSize: "0.82rem", lineHeight: 1.45, margin: 0 }}>
+                {seed.summary}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
 
       <section
         aria-label="Evidence and reading paths"

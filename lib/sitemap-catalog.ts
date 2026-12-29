@@ -21,6 +21,7 @@ export const SITEMAP_STATIC_PATHS = [
   "/about/roadmap",
   "/entities",
   "/topics",
+  "/stories",
   "/evidence",
   "/timeline",
   "/dealey-plaza",
@@ -57,6 +58,27 @@ export const SITEMAP_TOPIC_SLUGS = [
   "church-committee",
   "arrb-releases",
   "mob-castro-plots",
+] as const;
+
+/**
+ * Newly published expanded Phase 4 dossiers served with $0 BigQuery
+ * alongside the 11 core SITEMAP_TOPIC_SLUGS.
+ */
+export const SITEMAP_EXPANDED_TOPIC_SLUGS = [
+  "parkland-and-bethesda",
+  "zapruder-and-photography",
+  "single-bullet-and-ballistics",
+  "acoustic-evidence-hsca",
+  "ruby-and-dallas-police",
+  "conspiracy-hypotheses-matrix",
+] as const;
+
+/**
+ * Flagship Phase 4 scrollytelling walkthrough slugs under /stories/[slug].
+ */
+export const SITEMAP_STORY_SLUGS = [
+  "dealey-plaza-1229-1235",
+  "mexico-city-to-arrb-releases",
 ] as const;
 
 /**
@@ -329,6 +351,10 @@ export function buildCatalogSitemapEntries(
 
   for (const path of SITEMAP_STATIC_PATHS) add(entry(path));
   for (const item of prefixedEntries("topic", SITEMAP_TOPIC_SLUGS)) add(item);
+  for (const item of prefixedEntries("topic", SITEMAP_EXPANDED_TOPIC_SLUGS)) {
+    add(item);
+  }
+  for (const item of prefixedEntries("stories", SITEMAP_STORY_SLUGS)) add(item);
   for (const item of prefixedEntries("entity", SITEMAP_ENTITY_SLUGS)) add(item);
   for (const item of prefixedEntries("evidence", SITEMAP_EVIDENCE_IDS)) add(item);
   for (const item of prefixedEntries("timeline/event", SITEMAP_TIMELINE_EVENT_IDS)) {
