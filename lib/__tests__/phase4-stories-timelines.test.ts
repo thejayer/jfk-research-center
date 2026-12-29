@@ -122,7 +122,7 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
     expect(result.errors.some((e) => e.includes("must have at least one step"))).toBe(true);
   });
 
-  it("covers all 11 core topics and 14 expanded dossiers (25 published, 0 seed) with canonical eventIds", () => {
+  it("covers all 11 core topics and 14 expanded dossiers (25 published, 0 seed) with canonical eventIds", async () => {
     const promotedSlugs = [
       "oswald-defection-ussr",
       "new-orleans-1963",
@@ -133,8 +133,12 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
       "2017-2025-release-waves",
       "witness-testimony-index",
     ] as const;
-    const rawRoutePathRe =
-      /(?<![A-Za-z0-9_/-])\/(?:timeline|topic|topics|document|entity|entities|search|stories|evidence)(?=[/?#\s.,;:!?)\]}"']|$)/;
+    const verifyUrl = pathToFileURL(
+      path.resolve(ROOT, "scripts/topics/verify.mjs"),
+    ).href;
+    const { RAW_ROUTE_PATH_RE: rawRoutePathRe } = (await import(
+      /* @vite-ignore */ verifyUrl
+    )) as { RAW_ROUTE_PATH_RE: RegExp };
     const sitemapUrls = new Set(
       buildCatalogSitemapEntries({ loginGateEnabled: false }).map((e) => e.url),
     );
@@ -421,6 +425,8 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
   it("exports stories and expanded topics in sitemap while respecting loginGateEnabled", () => {
     expect((SITEMAP_STATIC_PATHS as readonly string[]).includes("/stories")).toBe(true);
     expect(SITEMAP_STORY_SLUGS.length).toBe(3);
+    expect(SITEMAP_STORY_SLUGS.length).toBe(JFK_STORIES.length);
+    expect(new Set(SITEMAP_STORY_SLUGS)).toEqual(new Set(JFK_STORIES.map((s) => s.slug)));
     expect((SITEMAP_STORY_SLUGS as readonly string[]).includes("oswald-1959-minsk-to-new-orleans-1963")).toBe(true);
     const urls = new Set(buildCatalogSitemapEntries({ loginGateEnabled: false }).map((e) => e.url));
     expect(urls.has(publicSitemapUrl("/stories"))).toBe(true);
@@ -451,11 +457,13 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
     expect(verifyRouteRe.test("Read (/document/wc-report-1964) next.")).toBe(true);
     expect(verifyRouteRe.test("Jump to /timeline?view=dallas")).toBe(true);
     expect(verifyRouteRe.test("Browse /stories, then /evidence.")).toBe(true);
+    expect(verifyRouteRe.test("Check /search—note below.")).toBe(true);
+    expect(verifyRouteRe.test("See “/stories” for walkthroughs.")).toBe(true);
     expect(verifyRouteRe.test("/entities")).toBe(true);
     expect(verifyRouteRe.test("pre/search notes")).toBe(false);
     expect(verifyRouteRe.test("CIA/evidence files")).toBe(false);
     expect(verifyRouteRe.test("Use /evidence-based methods")).toBe(false);
-    expect(verifyRouteRe.test("https://www.archives.gov/research/jfk")).toBe(false);
+    expect(verifyRouteRe.test("https://www.archives.gov/evidence")).toBe(false);
 
     expect(verifyCostRe.test('import { x } from "@/lib/warehouse-search-sql";')).toBe(true);
     expect(verifyCostRe.test('import { x } from "./warehouse-request-context";')).toBe(true);

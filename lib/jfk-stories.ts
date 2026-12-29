@@ -3002,7 +3002,7 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
         kicker: "September – October 1959",
         title: "Marine discharge and the Moscow embassy appearance",
         prose: [
-          "Lee Harvey Oswald enlisted in the U.S. Marine Corps in October 1956 [event:tl-1956-10-24-oswald-enlists], serving under MOS 6741 in aviation electronics at MCAS Atsugi before his September 1959 separation [doc:oswald-marines-service-record].",
+          "Lee Harvey Oswald enlisted in the U.S. Marine Corps in October 1956 [event:tl-1956-10-24-oswald-enlists], serving under MOS 6741 in aviation electronics at MCAS Atsugi before his September 11, 1959 release from active duty at MCAS El Toro to the reserve [doc:oswald-marines-service-record].",
           "On October 31, 1959, he appeared at the U.S. Embassy in Moscow and declared his intent to renounce U.S. citizenship [event:tl-1959-10-31-oswald-moscow]. State Department passport files anchor both his travel documentation and the later July 9, 1961 surrender of his prior passport in Moscow [doc:state-dept-oswald-passport].",
         ],
         citationIds: ["oswald-marines-service-record", "state-dept-oswald-passport"],
@@ -3062,7 +3062,7 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
         kicker: "June 1962 – April 1963 · Repatriation & Dallas",
         title: "June 1962 return, FBI arrival interviews, and North Texas",
         prose: [
-          "Oswald arrived back in the United States on June 13, 1962, with Marina and infant daughter June, undergoing FBI arrival interviews before settling in Fort Worth and Dallas [event:tl-1962-06-13-oswald-returns] [doc:wc-report-1964].",
+          "Oswald arrived in New York on June 13, 1962, with Marina and infant daughter June, reached Fort Worth on June 14, and underwent his first post-return FBI interview there on June 26, 1962 [event:tl-1962-06-13-oswald-returns] [doc:wc-report-1964].",
           "Subsequent domestic records in North Texas span the April 10, 1963 shooting at Major General Edwin A. Walker's residence [event:tl-1963-04-10-walker-shooting], reviewed alongside photographic evidence and notes in a 1998 ARRB staff memorandum [doc:arrb-oswald-walker], before the couple relocated to New Orleans later that spring.",
         ],
         citationIds: ["wc-report-1964", "arrb-oswald-walker"],
@@ -3076,7 +3076,7 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
             items: [
               "Prior passport surrendered in Moscow on July 9, 1961 [doc:state-dept-oswald-passport].",
               "June 13, 1962 arrival in New York with Marina and daughter June [event:tl-1962-06-13-oswald-returns].",
-              "Initial FBI interviews followed by settlement in Fort Worth and Dallas [doc:wc-report-1964].",
+              "Fort Worth arrival on June 14 and first post-return FBI interview on June 26, 1962 [doc:wc-report-1964].",
             ],
             sourceNote: "RG 59 Passport File & Warren Commission Report",
           },
@@ -3095,7 +3095,7 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
         id: "omn-step-4-new-orleans-fpcc",
         stepNumber: 4,
         kicker: "June – August 1963 · New Orleans",
-        title: "Passport reissuance, FPCC leafletting, and exile reporting",
+        title: "Passport reissuance, FPCC leafleting, and exile reporting",
         prose: [
           "State Department records document a replacement passport issued to Oswald in New Orleans on June 25, 1963 [doc:state-dept-oswald-passport]. During August 1963, he distributed pro-Castro Fair Play for Cuba Committee handbills on New Orleans streets, prompting local police contact and local media appearances summarized by the Warren Commission [doc:wc-report-1964].",
           "A November 15, 1963 CIA JMWAVE station report recorded that Miami DRE exile leadership maintained contact with its New Orleans delegate, who reported an August encounter with Oswald [doc:cuba-project-jmwave]. The Commission concluded the local FPCC chapter operated largely as an individual effort, while noting unresolved questions over select handbill addresses.",
@@ -3190,7 +3190,7 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
             {
               id: "omn-lane-inv",
               label: "Federal Inquiries",
-              host: "RG 272 / RG 233",
+              host: "RG 272 / RG 46 / RG 233",
               detail: "Warren Commission Report (1964), Church Book V (1976), and HSCA review (1979).",
               tone: "investigation",
             },
