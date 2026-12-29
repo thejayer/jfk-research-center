@@ -172,6 +172,29 @@
   display: grid;
   gap: 16px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cardGridTwoCol {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 640px) {
+  .cardGridTwoCol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cardItem {
+  display: flex;
+  min-width: 0;
+}
+
+.cardItem > .card {
+  width: 100%;
+  height: 100%;
 }
 
 .card {

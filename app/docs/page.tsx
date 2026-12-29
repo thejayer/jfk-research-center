@@ -4,6 +4,8 @@ import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { publicPageMetadata } from "@/lib/seo";
 import { PUBLIC_API_DOCS, formatRateWindow } from "@/lib/public-api-docs";
 import { publicApiDefaultKeyedLimit } from "@/lib/public-api-access";
+import { JFK_STORIES, JFK_TOPIC_DOSSIERS } from "@/lib/jfk-stories";
+import { JFK_TIMELINE_TRACKS } from "@/lib/jfk-timeline-tracks";
 import styles from "./docs.module.css";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +58,37 @@ const GUIDES = [
     title: "AI agents & offline archive",
     description:
       "Crawler policy, /llms.txt instructions, citation and untrusted-evidence guardrails, and visitor-side CLI / local stdio MCP tooling.",
+  },
+] as const;
+
+const RESEARCH_SURFACES = [
+  {
+    href: "/topics",
+    eyebrow: `${JFK_TOPIC_DOSSIERS.length} published dossiers`,
+    title: "Topic dossiers",
+    description:
+      "Chaptered dossiers across core and expanded subjects, compiled from checked-in primary record references and archival timelines.",
+  },
+  {
+    href: "/stories",
+    eyebrow: `${JFK_STORIES.length} guided walkthroughs`,
+    title: "Guided stories",
+    description:
+      "Interactive walkthroughs covering Dealey Plaza (12:29–12:35 CST), Mexico City 1963 to the 2025 release waves, and Oswald from Minsk to New Orleans.",
+  },
+  {
+    href: "/timeline",
+    eyebrow: `${JFK_TIMELINE_TRACKS.length}-track & Dallas 72h view`,
+    title: "Case timeline",
+    description:
+      "Multi-track chronology (biographical, operational, investigation, release, and death) with the November 22–25, 1963 72-hour Dallas view, reading list, and custom comparison.",
+  },
+  {
+    href: "/research/brief",
+    eyebrow: "#sb=v1 local brief builder",
+    title: "Research brief",
+    description:
+      "Assemble saved citations, notes, and research questions locally in the browser, export JSON, or share bounded #sb=v1 URL-fragment links with zero server upload.",
   },
 ] as const;
 
@@ -154,27 +187,62 @@ export default function DocsHubPage() {
         <h2 id="docs-guides-heading" className={styles.cardsHeading}>
           Documentation guides
         </h2>
-        <div className={styles.cardGrid}>
+        <ul role="list" className={styles.cardGrid}>
           {GUIDES.map((guide) => (
-            <Link
-              key={guide.href}
-              prefetch={false}
-              href={guide.href}
-              className={styles.card}
-            >
-              <span className={styles.cardBody}>
-                <span className={`eyebrow ${styles.cardEyebrow}`}>
-                  {guide.eyebrow}
+            <li key={guide.href} className={styles.cardItem}>
+              <Link
+                prefetch={false}
+                href={guide.href}
+                className={styles.card}
+              >
+                <span className={styles.cardBody}>
+                  <span className={`eyebrow ${styles.cardEyebrow}`}>
+                    {guide.eyebrow}
+                  </span>
+                  <span className={styles.cardTitle}>{guide.title}</span>
+                  <span className={`muted ${styles.cardDesc}`}>
+                    {guide.description}
+                  </span>
                 </span>
-                <span className={styles.cardTitle}>{guide.title}</span>
-                <span className={`muted ${styles.cardDesc}`}>
-                  {guide.description}
-                </span>
-              </span>
-              <ArrowRightIcon />
-            </Link>
+                <ArrowRightIcon />
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
+      </section>
+
+      <section
+        aria-labelledby="research-surfaces-heading"
+        className={styles.cardsSection}
+      >
+        <h2 id="research-surfaces-heading" className={styles.cardsHeading}>
+          Curated research surfaces
+        </h2>
+        <ul
+          role="list"
+          className={`${styles.cardGrid} ${styles.cardGridTwoCol}`}
+        >
+          {RESEARCH_SURFACES.map((surface) => (
+            <li key={surface.href} className={styles.cardItem}>
+              <Link
+                prefetch={false}
+                href={surface.href}
+                className={styles.card}
+              >
+                <span className={styles.cardBody}>
+                  <span className={`eyebrow ${styles.cardEyebrow}`}>
+                    {surface.eyebrow}
+                  </span>
+                  <span className={styles.cardTitle}>{surface.title}</span>
+                  <span className={`muted ${styles.cardDesc}`}>
+                    {surface.description}
+                  </span>
+                </span>
+                <ArrowRightIcon />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="access-model-heading" className={styles.section}>

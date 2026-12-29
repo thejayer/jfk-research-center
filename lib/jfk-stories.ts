@@ -1463,13 +1463,14 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
         id: "ussr-minsk-and-return",
         number: 2,
         title: "Minsk Residency, Marriage, and June 1962 Return",
-        summary: "Work at the Gorizont factory, marriage to Marina Prusakova, and FBI arrival interviews.",
+        summary:
+          "Work at the Gorizont factory, marriage to Marina Prusakova, June 13–14 return, and June 26, 1962 Fort Worth FBI interview.",
         prose: [
-          "Allowed to reside in the Belorussian SSR, Oswald worked at the Gorizont radio and television factory in Minsk and married Marina Nikolaevna Prusakova in April 1961. The family departed Europe and arrived back in the United States on June 13, 1962 [event:tl-1962-06-13-oswald-returns], where FBI agents conducted initial post-return interviews before the Oswalds settled in North Texas [doc:wc-report-1964].",
+          "Allowed to reside in the Belorussian SSR, Oswald worked at the Gorizont radio and television factory in Minsk and married Marina Nikolaevna Prusakova in April 1961. The family departed Europe, arrived in New York on June 13, 1962 [event:tl-1962-06-13-oswald-returns], reached Fort Worth on June 14, and Oswald underwent his first post-return FBI interview there on June 26, 1962 [doc:wc-report-1964].",
           "State Department files show a replacement passport was subsequently issued to Oswald on June 25, 1963, in New Orleans [doc:state-dept-oswald-passport]. Marina Oswald's February 1964 testimony later addressed the couple's post-return plans and her objections to foreign travel toward Cuba [doc:marina-oswald-testimony-feb3].",
         ],
         keyTakeaways: [
-          "Repatriation documentation combines State Department passport logs with early FBI arrival reports [doc:state-dept-oswald-passport].",
+          "Repatriation documentation pairs State Department passport logs with the Warren Commission record of the June 13 New York arrival, June 14 Fort Worth arrival, and June 26, 1962 Fort Worth FBI interview [doc:state-dept-oswald-passport] [doc:wc-report-1964].",
           "Sworn Warren Commission testimony supplies domestic context that supplements consular and intelligence files [doc:marina-oswald-testimony-feb3].",
         ],
         linkedEventIds: ["tl-1962-06-13-oswald-returns"],
@@ -1944,7 +1945,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
         id: "cia201-routing-completeness",
         title: "Divergence between CI routing logs and outbound cable text",
         summary:
-          "The CI/SIG routing record documents internal awareness of intervening reports that do not appear inside the October 10 reply cable to Mexico City [doc:angleton-memo-ci-routing] [doc:mexico-city-cable-oct8].",
+          "Jane Roman's October 10 reply cable to Mexico City omitted intervening September FBI submissions read on October 4 [event:tl-1963-10-04-roman-reads-fbi-report] [event:tl-1963-10-10-roman-signs-cable]—distinct from James J. Angleton's companion CI routing memorandum, which logged the October 8 Mexico City station cable for CI/SIG review [doc:angleton-memo-ci-routing] [doc:mexico-city-cable-oct8].",
         status: "documented",
         documentIds: ["angleton-memo-ci-routing", "mexico-city-cable-oct8"],
       },
