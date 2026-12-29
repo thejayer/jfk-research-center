@@ -18,6 +18,10 @@ import {
   normalizeResearchBriefItems,
 } from "@/lib/research-brief";
 import {
+  buildStoryboardHashResultFromSavedItems,
+  importStoryboardHashToSavedResearch,
+} from "@/lib/jfk-storyboard";
+import {
   listSavedResearchItems,
   removeSavedResearchItem,
   savedResearchTypeLabel,
@@ -34,6 +38,8 @@ export function ResearchBriefBuilder() {
   const [question, setQuestion] = useState("");
   const [notes, setNotes] = useState("");
   const [status, setStatus] = useState("");
+  const [shareInput, setShareInput] = useState("");
+  const [hashNotice, setHashNotice] = useState("");
 
   useEffect(() => {
     setMounted(true);
@@ -50,6 +56,10 @@ export function ResearchBriefBuilder() {
       setTitle(draft.title || "JFK research brief");
       setQuestion(draft.question);
       setNotes(draft.notes);
+    }
+
+    if (window.location.hash.startsWith("#sb=v1.")) {
+      setHashNotice(window.location.hash);
     }
 
     const sync = () => {
@@ -113,6 +123,54 @@ export function ResearchBriefBuilder() {
     });
   }, [mounted, title, question, notes, orderedIds, selectedIds]);
 
+  const handleCopyShareLink = async () => {
+    const { hash, truncatedCount } = buildStoryboardHashResultFromSavedItems(
+      title,
+      selectedItems,
+    );
+    const url = `${window.location.origin}/research/brief${hash}`;
+    const msg =
+      truncatedCount > 0
+        ? `Shareable #sb=v1 link copied (truncated ${truncatedCount} item(s) to fit link limit).`
+        : "Shareable #sb=v1 link copied.";
+    await copyText(url, msg, setStatus);
+  };
+
+  const handleImportHash = (rawValue: string) => {
+    const hashIdx = rawValue.indexOf("#sb=v1.");
+    const candidate = hashIdx >= 0 ? rawValue.slice(hashIdx) : rawValue.trim();
+    const result = importStoryboardHashToSavedResearch(candidate);
+    if (!result) {
+      setStatus("Invalid or unsafe #sb=v1 link. Nothing was imported.");
+      return;
+    }
+    const nextSaved = listSavedResearchItems();
+    setItems(nextSaved);
+    const importedTitle = result.state.title.trim();
+    const hasCustomLocalTitle =
+      title.trim().length > 0 && title.trim() !== "JFK research brief";
+    if (
+      importedTitle &&
+      (importedTitle !== "JFK research brief" || !hasCustomLocalTitle)
+    ) {
+      setTitle(importedTitle);
+    }
+    setOrderedIds(mergeOrderedIds(nextSaved, orderedIds));
+    setSelectedIds(new Set(nextSaved.map((item) => item.id)));
+    setShareInput("");
+    setHashNotice("");
+    if (window.location.hash.startsWith("#sb=v1.")) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+    const preservedNote =
+      question.trim() || notes.trim()
+        ? " Local question and notes were preserved."
+        : "";
+    setStatus(
+      `Imported ${result.state.items.length} item(s) (${result.importedCount} new) from #sb=v1 link.${preservedNote}`,
+    );
+  };
+
   const hasItems = mounted && orderedItems.length > 0;
 
   return (
@@ -144,8 +202,54 @@ export function ResearchBriefBuilder() {
         </aside>
       </header>
 
+      {hashNotice && (
+        <section
+          aria-label="Incoming shareable brief link"
+          style={{
+            marginBottom: 20,
+            padding: "14px 16px",
+            border: "1px solid var(--accent)",
+            borderRadius: "var(--radius-sm)",
+            background: "var(--accent-soft)",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+          }}
+        >
+          <span style={{ fontSize: "0.88rem" }}>
+            A shareable <code>#sb=v1</code> storyboard link was detected in the URL.
+          </span>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className={styles.button}
+              onClick={() => handleImportHash(hashNotice)}
+            >
+              Import shared brief
+            </button>
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={() => {
+                setHashNotice("");
+                window.history.replaceState(null, "", window.location.pathname + window.location.search);
+              }}
+            >
+              Dismiss
+            </button>
+          </div>
+        </section>
+      )}
+
       {!hasItems ? (
-        <EmptyState />
+        <EmptyState
+          shareInput={shareInput}
+          onShareInputChange={setShareInput}
+          onImport={() => handleImportHash(shareInput)}
+          status={status}
+        />
       ) : (
         <div className={styles.workspace}>
           <section className={styles.panel} aria-labelledby="brief-setup-title">
@@ -305,15 +409,44 @@ export function ResearchBriefBuilder() {
                   disabled={briefItems.length === 0}>
                   Download JSON
                 </button>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={() => void handleCopyShareLink()}
+                  disabled={briefItems.length === 0}
+                >
+                  Copy share link
+                </button>
               </div>
             </div>
-            <p className="muted">JSON includes your question, notes, and numbered source links in the order shown. Saved excerpts are included. Full transcripts are excluded. Your browser creates the file locally for use with your own tools.</p>
+            <p className="muted">JSON includes your question, notes, and numbered source links in the order shown. Shareable <code>#sb=v1</code> links carry only normalized item references in the URL fragment with zero server upload.</p>
             <textarea
               className={styles.preview}
               value={markdown}
               readOnly
               aria-label="Generated Markdown brief"
             />
+            <div style={{ marginTop: 14, display: "grid", gap: 8 }}>
+              <label className={styles.field}>
+                <span>Import shared #sb=v1 link</span>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <input
+                    value={shareInput}
+                    onChange={(event) => setShareInput(event.target.value)}
+                    placeholder="Paste a /research/brief#sb=v1... URL or fragment"
+                    style={{ flex: "1 1 220px", minWidth: 0 }}
+                  />
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={() => handleImportHash(shareInput)}
+                    disabled={!shareInput.trim()}
+                  >
+                    Import link
+                  </button>
+                </div>
+              </label>
+            </div>
             <div className={styles.status} aria-live="polite" aria-atomic="true">
               {status}
             </div>
@@ -324,7 +457,17 @@ export function ResearchBriefBuilder() {
   );
 }
 
-function EmptyState() {
+function EmptyState({
+  shareInput,
+  onShareInputChange,
+  onImport,
+  status,
+}: {
+  shareInput: string;
+  onShareInputChange: (value: string) => void;
+  onImport: () => void;
+  status: string;
+}) {
   return (
     <section className={styles.empty} aria-labelledby="empty-brief-title">
       <div className="eyebrow">No saved sources</div>
@@ -338,9 +481,38 @@ function EmptyState() {
         <Link prefetch={false} href="/search" className={styles.button}>
           Search records
         </Link>
+        <Link prefetch={false} href="/stories" className={styles.secondaryButton}>
+          Guided stories
+        </Link>
         <Link prefetch={false} href="/research-paths" className={styles.secondaryButton}>
           Open research paths
         </Link>
+      </div>
+      <div style={{ marginTop: 18, maxWidth: "56ch", display: "grid", gap: 8 }}>
+        <label className={styles.field}>
+          <span>Or import a shared #sb=v1 storyboard link</span>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <input
+              value={shareInput}
+              onChange={(event) => onShareInputChange(event.target.value)}
+              placeholder="Paste #sb=v1... URL or fragment"
+              style={{ flex: "1 1 220px", minWidth: 0 }}
+            />
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={onImport}
+              disabled={!shareInput.trim()}
+            >
+              Import link
+            </button>
+          </div>
+        </label>
+        {status && (
+          <div className={styles.status} aria-live="polite" aria-atomic="true">
+            {status}
+          </div>
+        )}
       </div>
     </section>
   );

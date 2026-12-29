@@ -24,6 +24,7 @@ type MenuKey = "dealey" | "explore";
 const PRIMARY_NAV: NavItem[] = [
   { label: "Evidence", href: "/evidence" },
   { label: "Timeline", href: "/timeline" },
+  { label: "Stories", href: "/stories" },
   { label: "Graph", href: "/graph" },
 ];
 
@@ -171,6 +172,7 @@ const MOBILE_GROUPS: NavGroup[] = [
       { label: "Search", href: "/search" },
       { label: "Evidence", href: "/evidence" },
       { label: "Timeline", href: "/timeline" },
+      { label: "Stories", href: "/stories" },
       { label: "Compare events", href: "/timeline?view=custom" },
       { label: "Relationship graph", href: "/graph" },
       { label: "Topics", href: "/topics" },

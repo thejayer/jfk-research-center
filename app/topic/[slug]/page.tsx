@@ -30,6 +30,9 @@ import {
   notFoundMetadata,
   publicPageMetadata,
 } from "@/lib/seo";
+import { getJfkDossier } from "@/lib/jfk-stories";
+import { DossierReader } from "@/components/stories/dossier-reader";
+import { Badge } from "@/components/ui/badge";
 
 // Public archival HTML. CDN may reuse the page for an hour; recrawls can
 // keep a stale copy for a day. Shared caching is required so crawler
@@ -59,12 +62,22 @@ export async function generateMetadata({
     });
   }
   const data = await fetchTopic(slug);
-  if (!data) return notFoundMetadata();
-  return publicPageMetadata({
-    path: data.topic.href,
-    title: data.topic.title,
-    description: data.topic.summary,
-  });
+  if (data) {
+    return publicPageMetadata({
+      path: data.topic.href,
+      title: data.topic.title,
+      description: data.topic.summary,
+    });
+  }
+  const dossier = getJfkDossier(slug);
+  if (dossier) {
+    return publicPageMetadata({
+      path: `/topic/${encodeURIComponent(dossier.slug)}`,
+      title: dossier.title,
+      description: dossier.summary,
+    });
+  }
+  return notFoundMetadata();
 }
 
 export default async function TopicPage({
@@ -75,24 +88,183 @@ export default async function TopicPage({
   const { slug } = await params;
   if (slug === "physical-evidence") redirect("/evidence");
 
-  const [topicResult, mediaResult] = await Promise.allSettled([
-    fetchTopic(slug),
-    fetchMediaIndex(),
-  ]);
-  if (topicResult.status === "rejected") {
+  const dataMode =
+    process.env.JFK_DATA_SOURCE?.toLowerCase() === "mock"
+      ? "mock"
+      : "warehouse";
+
+  let data: Awaited<ReturnType<typeof fetchTopic>>;
+  try {
+    data = await fetchTopic(slug);
+  } catch (error) {
     applyHtmlPageCacheControl("error");
-    throw topicResult.reason;
+    throw error;
   }
-  const data = topicResult.value;
-  const media = mediaResult.status === "fulfilled" ? mediaResult.value : null;
+  const dossier = getJfkDossier(slug);
+  if (!data) {
+    if (dossier) {
+      applyHtmlPageCacheControl("complete");
+      const dossierHref = `/topic/${encodeURIComponent(dossier.slug)}`;
+      return (
+        <div className={`container ${styles.dossier}`} style={{ paddingBottom: 96 }}>
+          <JsonLd
+            data={breadcrumbListJsonLd([
+              { name: "Home", path: "/" },
+              { name: "Topics", path: "/topics" },
+              { name: dossier.title, path: dossierHref },
+            ])}
+          />
+          <ResearchHistoryTracker
+            item={{
+              type: "topic",
+              sourceId: dossier.slug,
+              title: dossier.title,
+              href: dossierHref,
+              context: `${dossier.chapters.length} dossier chapters`,
+            }}
+          />
+          <nav
+            aria-label="Breadcrumb"
+            style={{
+              paddingTop: 20,
+              color: "var(--text-muted)",
+              fontSize: "0.85rem",
+            }}
+          >
+            <Link prefetch={false} href="/" style={{ color: "var(--text-muted)" }}>
+              Home
+            </Link>
+            <span aria-hidden="true" style={{ margin: "0 6px" }}>
+              /
+            </span>
+            <Link prefetch={false} href="/topics" style={{ color: "var(--text-muted)" }}>
+              Topics
+            </Link>
+            <span aria-hidden="true" style={{ margin: "0 6px" }}>
+              /
+            </span>
+            <span aria-current="page" style={{ color: "var(--text)" }}>
+              {dossier.title}
+            </span>
+          </nav>
+
+          <header
+            style={{
+              paddingTop: 30,
+              paddingBottom: 24,
+              borderBottom: "1px solid var(--border)",
+              display: "grid",
+              gap: 12,
+              maxWidth: "74ch",
+            }}
+          >
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <span className="eyebrow">{dossier.eyebrow}</span>
+              <Badge tone="neutral" size="sm">
+                {dossier.group}
+              </Badge>
+              <Badge tone="accent" size="sm">
+                Curated dossier · Zero live queries
+              </Badge>
+            </div>
+            <h1
+              style={{
+                fontFamily: "var(--font-serif)",
+                fontWeight: 500,
+                letterSpacing: "-0.02em",
+                margin: 0,
+              }}
+            >
+              {dossier.title}
+            </h1>
+            <p className="muted" style={{ fontSize: "1rem", lineHeight: 1.6, margin: 0 }}>
+              {dossier.summary}
+            </p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              <LinkButton
+                href={`/search?q=${encodeURIComponent(dossier.title)}&mode=document`}
+                variant="secondary"
+                size="sm"
+              >
+                Search related records
+              </LinkButton>
+              {dossier.featuredStorySlug && (
+                <LinkButton
+                  href={`/stories/${encodeURIComponent(dossier.featuredStorySlug)}`}
+                  variant="primary"
+                  size="sm"
+                >
+                  Open guided walkthrough →
+                </LinkButton>
+              )}
+            </div>
+          </header>
+
+          <DossierReader dossier={dossier} dataMode={dataMode} />
+
+          {dossier.relatedTopicSlugs.length > 0 && (
+            <section aria-label="Related topic dossiers" style={{ marginTop: 40 }}>
+              <SectionHeading
+                eyebrow="Keep reading"
+                title="Related dossiers"
+              />
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {dossier.relatedTopicSlugs.map((relSlug) => (
+                  <Link
+                    key={relSlug}
+                    prefetch={false}
+                    href={`/topic/${encodeURIComponent(relSlug)}`}
+                    className="cite-chip"
+                  >
+                    {relSlug}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {dossier.relatedEntitySlugs.length > 0 && (
+            <section aria-label="Related entities" style={{ marginTop: 28 }}>
+              <div className="eyebrow" style={{ marginBottom: 8 }}>
+                Connected entities
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {dossier.relatedEntitySlugs.map((entSlug) => (
+                  <Link
+                    key={entSlug}
+                    prefetch={false}
+                    href={`/entity/${encodeURIComponent(entSlug)}`}
+                    style={{
+                      padding: "4px 10px",
+                      border: "1px solid var(--border-strong)",
+                      borderRadius: "var(--radius-sm)",
+                      color: "var(--text)",
+                      textDecoration: "none",
+                      fontSize: "0.82rem",
+                      background: "var(--surface)",
+                    }}
+                  >
+                    {entSlug}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <div style={{ marginTop: 28, textAlign: "right" }}>
+            <ReportErrorLink surface="topic_summary" targetId={dossier.slug} />
+          </div>
+        </div>
+      );
+    }
+    if (!applyHtmlNotFoundResponse()) notFound();
+    return <ArchiveNotFound />;
+  }
+  const media = await fetchMediaIndex().catch(() => null);
   const cache = decideTopicHtmlCache({
     fetchStatus: "fulfilled",
     topic: data,
   });
-  if (!data) {
-    if (!applyHtmlNotFoundResponse()) notFound();
-    return <ArchiveNotFound />;
-  }
   applyHtmlPageCacheControl(cache.kind);
 
   const topicSearchHref = `/search?topic=${encodeURIComponent(data.topic.slug)}`;
@@ -211,7 +383,11 @@ export default async function TopicPage({
                   title="AI-generated reading"
                   description="A synthesized view of this topic, with inline citations to the underlying records."
                 />
-                <TopicBody topic={data.topic} />
+                <TopicBody
+                  topic={data.topic}
+                  documentRefs={dossier?.documentRefs}
+                  dataMode={dataMode}
+                />
                 {data.releaseAddenda.map((addendum) => (
                   <ReleaseAddendum key={addendum.releaseSet} addendum={addendum} />
                 ))}
@@ -234,6 +410,8 @@ export default async function TopicPage({
           </div>
         </section>
       )}
+
+      {dossier && <DossierReader dossier={dossier} dataMode={dataMode} />}
 
       <section
         style={{

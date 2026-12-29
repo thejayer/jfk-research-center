@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "test:login-gate": "vitest run lib/__tests__/login-next-start-gate.test.ts",
     "check:bundle-size": "node scripts/check-bundle-size.mjs",
-    "critic:plaza": "node scripts/plaza-critic/critic.mjs"
+    "critic:plaza": "node scripts/plaza-critic/critic.mjs",
+    "topics:verify": "node scripts/topics/verify.mjs"
   },
   "dependencies": {
     "@google-cloud/bigquery": "^8.3.0",

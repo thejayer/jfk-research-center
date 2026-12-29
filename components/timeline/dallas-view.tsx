@@ -1,4 +1,7 @@
+import Link from "next/link";
 import type { CaseTimelineEvent, CaseTimelineIndex } from "@/lib/api-types";
+import { JFK_MARQUEE_WINDOWS, JFK_TRACK_BY_ID } from "@/lib/jfk-timeline-tracks";
+import { TrackMarker } from "@/components/stories/track-marker";
 import { EventCard } from "./event-card";
 
 const DALLAS_START = "1963-11-22";
@@ -27,6 +30,9 @@ export function DallasView({ data }: { data: CaseTimelineIndex }) {
     byDay.get(e.date)!.push(e);
   }
   const days = Array.from(byDay.keys()).sort();
+  const marquee = JFK_MARQUEE_WINDOWS.find((w) => w.id === "dallas-1963-11-22-25");
+  const discrepancies =
+    marquee?.milestones.filter((m) => Boolean(m.discrepancyNote)) ?? [];
 
   return (
     <section aria-label="72 hours in Dallas, November 22–25 1963">
@@ -37,24 +43,168 @@ export function DallasView({ data }: { data: CaseTimelineIndex }) {
           border: "1px solid var(--border-strong)",
           borderRadius: "var(--radius-md)",
           background: "color-mix(in srgb, var(--text) 4%, var(--surface))",
-          maxWidth: "72ch",
+          display: "grid",
+          gap: 14,
         }}
       >
-        <div
-          className="eyebrow"
-          style={{ fontSize: "0.7rem", marginBottom: 6, letterSpacing: "0.12em" }}
-        >
-          Marquee window
+        <div style={{ maxWidth: "72ch" }}>
+          <div
+            className="eyebrow"
+            style={{ fontSize: "0.7rem", marginBottom: 6, letterSpacing: "0.12em" }}
+          >
+            Marquee window
+          </div>
+          <p
+            className="muted"
+            style={{ margin: 0, fontSize: "0.95rem", lineHeight: 1.55 }}
+          >
+            {events.length} hour-by-hour events from the motorcade through the
+            transfer of Oswald and his shooting by Ruby. Times are local Central
+            Standard Time as recorded in the Warren Commission Report and HSCA
+            chronology.
+          </p>
         </div>
-        <p
-          className="muted"
-          style={{ margin: 0, fontSize: "0.95rem", lineHeight: 1.55 }}
-        >
-          {events.length} hour-by-hour events from the motorcade through the
-          transfer of Oswald and his shooting by Ruby. Times are local Central
-          Standard Time as recorded in the Warren Commission Report and HSCA
-          chronology.
-        </p>
+
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <Link
+            prefetch={false}
+            href="/stories/dealey-plaza-1229-1235"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              padding: "7px 12px",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--text)",
+              background: "var(--text)",
+              color: "var(--bg)",
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              textDecoration: "none",
+            }}
+          >
+            Open Dealey Plaza walkthrough (12:29–12:35 CST) →
+          </Link>
+          <Link
+            prefetch={false}
+            href="/dealey-plaza/trajectory"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              padding: "7px 12px",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--border-strong)",
+              background: "var(--surface)",
+              color: "var(--text)",
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              textDecoration: "none",
+            }}
+          >
+            3D trajectory sandbox →
+          </Link>
+          <Link
+            prefetch={false}
+            href="/dealey-plaza"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              padding: "7px 12px",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--border-strong)",
+              background: "var(--surface)",
+              color: "var(--text)",
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              textDecoration: "none",
+            }}
+          >
+            Witness map →
+          </Link>
+        </div>
+
+        {marquee && marquee.milestones.length > 0 && (
+          <nav aria-label="Dallas quick-jump milestones" style={{ display: "grid", gap: 8 }}>
+            <div className="eyebrow" style={{ fontSize: "0.66rem" }}>
+              Quick-jump milestones
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {days.map((day) => {
+                const label = DAY_LABELS[day]?.weekday ?? day;
+                return (
+                  <a
+                    key={day}
+                    href={`#dallas-${day}`}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                      padding: "4px 10px",
+                      borderRadius: 999,
+                      border: "1px solid var(--border-strong)",
+                      background: "var(--bg)",
+                      color: "var(--text)",
+                      fontSize: "0.74rem",
+                      textDecoration: "none",
+                    }}
+                  >
+                    {label} ({byDay.get(day)?.length ?? 0})
+                  </a>
+                );
+              })}
+              {marquee.milestones
+                .filter((ms) => ms.eventId && events.some((ev) => ev.id === ms.eventId))
+                .slice(0, 6)
+                .map((ms) => {
+                  const track = JFK_TRACK_BY_ID[ms.trackId];
+                  return (
+                    <a
+                      key={ms.id}
+                      href={`#${encodeURIComponent(ms.eventId!)}`}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 5,
+                        padding: "4px 10px",
+                        borderRadius: 999,
+                        border: "1px solid var(--border)",
+                        background: "var(--surface)",
+                        color: "var(--text-muted)",
+                        fontSize: "0.74rem",
+                        textDecoration: "none",
+                      }}
+                    >
+                      <TrackMarker
+                        shape={track.markerShape}
+                        color={`var(${track.cssVar})`}
+                        size={8}
+                      />
+                      <span className="num">{ms.timeLabel ?? ms.date}</span>
+                      <span>{ms.title}</span>
+                    </a>
+                  );
+                })}
+            </div>
+          </nav>
+        )}
+
+        {discrepancies.length > 0 && (
+          <details style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
+            <summary style={{ cursor: "pointer", color: "var(--text)", fontWeight: 600 }}>
+              Documented clock & record discrepancies ({discrepancies.length})
+            </summary>
+            <ul style={{ margin: "8px 0 0", paddingInlineStart: 18, display: "grid", gap: 6 }}>
+              {discrepancies.map((item) => (
+                <li key={item.id}>
+                  <strong style={{ color: "var(--text)" }}>
+                    {item.timeLabel ? `${item.timeLabel} — ` : ""}
+                    {item.title}:
+                  </strong>{" "}
+                  {item.discrepancyNote}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
 
       <ol

@@ -4,13 +4,27 @@ import { Fragment, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import type { TopicDetail } from "@/lib/api-types";
 import { formatNumber } from "@/lib/format";
+import type {
+  ArchiveDataMode,
+  DocumentPreviewRef,
+} from "@/lib/story-contracts";
+import { CitationDrawer } from "@/components/stories/citation-drawer";
 
 type Ai = NonNullable<TopicDetail["aiSummary"]>;
 
-export function TopicBody({ topic }: { topic: TopicDetail }) {
+export function TopicBody({
+  topic,
+  documentRefs,
+  dataMode = "warehouse",
+}: {
+  topic: TopicDetail;
+  documentRefs?: Record<string, DocumentPreviewRef>;
+  dataMode?: ArchiveDataMode;
+}) {
   const summary = topic.aiSummary;
   const article = topic.aiArticle;
   const [mode, setMode] = useState<"summary" | "article">("summary");
+  const [activeDoc, setActiveDoc] = useState<DocumentPreviewRef | null>(null);
   const baseId = useId();
 
   if (!summary && !article) {
@@ -45,13 +59,33 @@ export function TopicBody({ topic }: { topic: TopicDetail }) {
           aria-labelledby={`${baseId}-tab-${mode}`}
           tabIndex={0}
         >
-          {mode === "summary" ? <SummaryBlock ai={summary} /> : <ArticleBlock ai={article} />}
+          {mode === "summary" ? (
+            <SummaryBlock ai={summary} />
+          ) : (
+            <ArticleBlock
+              ai={article}
+              documentRefs={documentRefs}
+              onSelectDocument={setActiveDoc}
+            />
+          )}
         </div>
       ) : summary ? (
         <SummaryBlock ai={summary} />
       ) : article ? (
-        <ArticleBlock ai={article} />
+        <ArticleBlock
+          ai={article}
+          documentRefs={documentRefs}
+          onSelectDocument={setActiveDoc}
+        />
       ) : null}
+
+      {documentRefs && Object.keys(documentRefs).length > 0 && (
+        <CitationDrawer
+          doc={activeDoc}
+          onClose={() => setActiveDoc(null)}
+          dataMode={dataMode}
+        />
+      )}
     </div>
   );
 }
@@ -166,10 +200,18 @@ function SummaryBlock({ ai }: { ai: Ai }) {
   );
 }
 
-function ArticleBlock({ ai }: { ai: Ai }) {
+function ArticleBlock({
+  ai,
+  documentRefs,
+  onSelectDocument,
+}: {
+  ai: Ai;
+  documentRefs?: Record<string, DocumentPreviewRef>;
+  onSelectDocument?: (doc: DocumentPreviewRef) => void;
+}) {
   const { paragraphs, citationMap } = useMemo(
-    () => parseArticle(ai.text),
-    [ai.text],
+    () => parseArticle(ai.text, documentRefs, onSelectDocument),
+    [ai.text, documentRefs, onSelectDocument],
   );
   const generated = toISODate(ai.generatedAt);
   return (
@@ -274,10 +316,15 @@ function toISODate(raw: string): string {
 
 /**
  * Parse article text into paragraphs of ReactNodes, replacing
- * [doc:<id>] tokens with numbered superscript links. Citation numbers
+ * [doc:<id>] tokens with numbered citation drawer buttons (when a verified
+ * DocumentPreviewRef is provided) or fallback document links. Citation numbers
  * are assigned in order of first appearance and deduped per doc_id.
  */
-function parseArticle(text: string): {
+function parseArticle(
+  text: string,
+  documentRefs?: Record<string, DocumentPreviewRef>,
+  onSelectDocument?: (doc: DocumentPreviewRef) => void,
+): {
   paragraphs: ReactNode[][];
   citationMap: Map<string, number>;
 } {
@@ -301,23 +348,47 @@ function parseArticle(text: string): {
         n = citationMap.size + 1;
         citationMap.set(rawId, n);
       }
+      const ref =
+        documentRefs && Object.hasOwn(documentRefs, rawId)
+          ? documentRefs[rawId]
+          : undefined;
       nodes.push(
         <Fragment key={`c-${key++}`}>
           <sup style={{ fontSize: "0.7em", lineHeight: 0 }}>
-            <a
-              href={`/document/${encodeURIComponent(rawId)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={`Source: ${rawId} (opens in new tab)`}
-              style={{
-                padding: "0 3px",
-                color: "var(--link, var(--text))",
-                textDecoration: "none",
-                borderBottom: "1px dotted currentColor",
-              }}
-            >
-              [{n}]
-            </a>
+            {ref && onSelectDocument ? (
+              <button
+                type="button"
+                className="cite-token-btn"
+                onClick={() => onSelectDocument(ref)}
+                aria-label={`[${n}] Open citation preview for ${ref.title}`}
+                style={{
+                  padding: "0 3px",
+                  border: 0,
+                  background: "transparent",
+                  color: "var(--link, var(--text))",
+                  borderBottom: "1px dotted currentColor",
+                  cursor: "pointer",
+                  font: "inherit",
+                }}
+              >
+                [{n}]
+              </button>
+            ) : (
+              <a
+                href={`/document/${encodeURIComponent(rawId)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Source: ${rawId} (opens in new tab)`}
+                style={{
+                  padding: "0 3px",
+                  color: "var(--link, var(--text))",
+                  textDecoration: "none",
+                  borderBottom: "1px dotted currentColor",
+                }}
+              >
+                [{n}]
+              </a>
+            )}
           </sup>
         </Fragment>,
       );
