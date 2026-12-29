@@ -288,6 +288,7 @@ export function ScrollyWalkthrough({
                     stage={step.stage}
                     documentRefs={story.documentRefs}
                     onSelectDocument={setActiveDoc}
+                    eventTitleById={eventTitleById}
                   />
                 </div>
               </article>
@@ -300,6 +301,7 @@ export function ScrollyWalkthrough({
             stage={activeStep.stage}
             documentRefs={story.documentRefs}
             onSelectDocument={setActiveDoc}
+            eventTitleById={eventTitleById}
           />
         </aside>
       </div>
@@ -698,10 +700,12 @@ function StageFrameView({
   stage,
   documentRefs,
   onSelectDocument,
+  eventTitleById,
 }: {
   stage: StageFrame<JfkTrackId>;
   documentRefs: Record<string, DocumentPreviewRef>;
   onSelectDocument: (doc: DocumentPreviewRef) => void;
+  eventTitleById?: Record<string, string>;
 }) {
   const svgTitleId = useId();
 
@@ -1085,7 +1089,15 @@ function StageFrameView({
               }}
             >
               {col.items.map((item, i) => (
-                <li key={i}>{item}</li>
+                <li key={i} style={{ lineHeight: 1.55 }}>
+                  <CitedProse
+                    paragraphs={[item]}
+                    documentRefs={documentRefs}
+                    onSelectDocument={onSelectDocument}
+                    eventTitleById={eventTitleById}
+                    inline
+                  />
+                </li>
               ))}
             </ul>
             <span className="muted" style={{ fontSize: "0.74rem" }}>

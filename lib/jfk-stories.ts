@@ -1435,7 +1435,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
     updatedAt: UPDATED_AT,
     relatedTopicSlugs: ["cia", "cia-201-file-history", "fbi", "mexico-city"],
     relatedEntitySlugs: ["oswald", "marina-oswald", "cia", "fbi", "de-mohrenschildt"],
-    featuredStorySlug: "mexico-city-to-arrb-releases",
+    featuredStorySlug: "oswald-1959-minsk-to-new-orleans-1963",
     eventIds: [
       "tl-1956-10-24-oswald-enlists",
       "tl-1959-10-31-oswald-moscow",
@@ -1542,7 +1542,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
     updatedAt: UPDATED_AT,
     relatedTopicSlugs: ["fair-play-for-cuba", "cuba", "fbi", "mexico-city", "mob-castro-plots"],
     relatedEntitySlugs: ["oswald", "garrison", "clay-shaw", "marcello", "cia", "fbi", "jane-roman"],
-    featuredStorySlug: "mexico-city-to-arrb-releases",
+    featuredStorySlug: "oswald-1959-minsk-to-new-orleans-1963",
     eventIds: [
       "tl-1963-09-27-oswald-mexico-city",
       "tl-1963-10-04-roman-reads-fbi-report",
@@ -1653,7 +1653,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
     updatedAt: UPDATED_AT,
     relatedTopicSlugs: ["new-orleans-1963", "cuba", "fbi", "cia", "mexico-city"],
     relatedEntitySlugs: ["oswald", "cia", "fbi", "jane-roman", "angleton"],
-    featuredStorySlug: "mexico-city-to-arrb-releases",
+    featuredStorySlug: "oswald-1959-minsk-to-new-orleans-1963",
     eventIds: [
       "tl-1963-09-27-oswald-mexico-city",
       "tl-1963-10-04-roman-reads-fbi-report",
@@ -1684,7 +1684,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
         summary: "How September 1963 FPCC reports intersected with the October 8–10 cables.",
         prose: [
           "On October 8, 1963, the CIA Mexico City station dispatched its cable reporting that an American male identifying himself as Lee Oswald had contacted Soviet consular officer Valery V. Kostikov [doc:mexico-city-cable-oct8].",
-          "Counterintelligence Staff routing logs establish that Jane Roman read an FBI report detailing Oswald's September 1963 New Orleans FPCC activity on October 4 [event:tl-1963-10-04-roman-reads-fbi-report]. Six days later, the October 10 Headquarters response cable signed by Roman—alongside the CI routing memorandum initialed by James J. Angleton—stated the Agency had last reported on Oswald in May 1962, omitting those intervening FBI submissions [event:tl-1963-10-10-roman-signs-cable] [doc:angleton-memo-ci-routing].",
+          "Counterintelligence Staff routing logs establish that Jane Roman read an FBI report detailing Oswald's September 1963 New Orleans FPCC activity on October 4 [event:tl-1963-10-04-roman-reads-fbi-report]. Six days later, Roman signed the October 10 Headquarters response cable stating the Agency had last reported on Oswald in May 1962, omitting those intervening FBI submissions [event:tl-1963-10-10-roman-signs-cable]; a companion CI routing memorandum initialed by James J. Angleton logged the underlying Mexico City cable for CI/SIG review [doc:angleton-memo-ci-routing].",
         ],
         keyTakeaways: [
           "FPCC field reporting is the specific thread omitted between the October 4 routing entry and the October 10 Headquarters cable [event:tl-1963-10-04-roman-reads-fbi-report].",
@@ -2155,7 +2155,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
         title: "Executive Order 14176, March 2025, and January 2026",
         summary: "The 63,000-page March 2025 tranche and pending January 2026 manifest.",
         prose: [
-          "Executive Order 14176, signed January 23, 2025 [event:tl-2025-01-23-eo-14176], directed a release plan for remaining withheld JFK-related records. On March 18, 2025, NARA published approximately 63,000 pages [event:tl-2025-03-18-release-6a], predominantly re-releases with lifted redactions across files such as Oswald's 201 file [doc:oswald-201-file-vol1] and segregated HSCA–CIA liaison records [doc:hsca-cia-liaison-file].",
+          "Executive Order 14176, signed January 23, 2025 [event:tl-2025-01-23-eo-14176], directed a release plan for remaining withheld JFK-related records. On March 18, 2025, NARA published approximately 63,000 pages [event:tl-2025-03-18-release-6a], predominantly re-releases with lifted redactions including Oswald's 201 file, Volume I (indexed under the 2025 release set) [doc:oswald-201-file-vol1]; by contrast, earlier segregated HSCA–CIA liaison records illustrate the underlying classification rules reviewed across release waves [doc:hsca-cia-liaison-file].",
           "On January 30, 2026, NARA posted an additional 140 PDFs totaling 11,022 pages [event:tl-2026-01-30-release-7], recorded in the archive timeline as pending manifest reconciliation and corpus ingest.",
         ],
         keyTakeaways: [
@@ -2191,7 +2191,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
         id: "waves-manifest-ingest-lag",
         title: "Reconciling the January 2026 PDF drop against live manifests",
         summary:
-          "Until manifest reconciliation completes for the 140 PDFs posted on January 30, 2026 [event:tl-2026-01-30-release-7], researchers must cross-check NARA postings directly against indexed release sets [doc:fbi-hoover-memo-nov24].",
+          "Until manifest reconciliation completes for the 140 PDFs posted on January 30, 2026 [event:tl-2026-01-30-release-7], researchers must cross-check NARA postings directly against the ARRB transfer baseline [doc:ps-arrb-report] and indexed release sets such as the 2017–2018 Hoover memorandum entry [doc:fbi-hoover-memo-nov24].",
         status: "open",
         documentIds: ["ps-arrb-report", "fbi-hoover-memo-nov24"],
       },
@@ -2349,7 +2349,7 @@ export const JFK_TOPIC_DOSSIERS: ReadonlyArray<TopicDossier<JfkTrackId>> = [
 export const JFK_SEED_TOPICS: ReadonlyArray<TopicSeedEntry> = [];
 
 /**
- * 2 Flagship Scrollytelling Walkthroughs.
+ * 3 Flagship Scrollytelling Walkthroughs.
  */
 export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
   {
@@ -2973,6 +2973,254 @@ export const JFK_STORIES: ReadonlyArray<StoryWalkthrough<JfkTrackId>> = [
       "wc-report-1964",
       "ps-church-book-v",
       "hsca-cia-liaison-file",
+      "hsca-final-report",
+      "ps-arrb-report",
+    ]),
+  },
+  {
+    slug: "oswald-1959-minsk-to-new-orleans-1963",
+    title: "Oswald, 1959–1963: Minsk to New Orleans",
+    subtitle: "From Moscow and Minsk residency through repatriation, Dallas, and summer 1963 New Orleans records",
+    eyebrow: "Biographical & routing walkthrough",
+    summary:
+      "Trace Lee Harvey Oswald's documented paper trail from his 1959 Marine discharge and Moscow embassy appearance through Minsk residency, the June 1962 return, summer 1963 New Orleans FPCC activity, and the September–October lead-in to Mexico City.",
+    readTimeLabel: "7 min read · 6 steps",
+    attributionNote:
+      "Neutral archival walkthrough built from verified NAID references and canonical timeline records. Appearance in a record is not an accusation; competing interpretations are attributed to their originating inquiries.",
+    updatedAt: UPDATED_AT,
+    relatedTopicSlugs: [
+      "oswald-defection-ussr",
+      "cia-201-file-history",
+      "new-orleans-1963",
+      "fair-play-for-cuba",
+      "mexico-city",
+    ],
+    steps: [
+      {
+        id: "omn-step-1-moscow",
+        stepNumber: 1,
+        kicker: "September – October 1959",
+        title: "Marine discharge and the Moscow embassy appearance",
+        prose: [
+          "Lee Harvey Oswald enlisted in the U.S. Marine Corps in October 1956 [event:tl-1956-10-24-oswald-enlists], serving under MOS 6741 in aviation electronics at MCAS Atsugi before his September 11, 1959 release from active duty at MCAS El Toro to the reserve [doc:oswald-marines-service-record].",
+          "On October 31, 1959, he appeared at the U.S. Embassy in Moscow and declared his intent to renounce U.S. citizenship [event:tl-1959-10-31-oswald-moscow]. State Department passport files anchor both his travel documentation and the later July 9, 1961 surrender of his prior passport in Moscow [doc:state-dept-oswald-passport].",
+        ],
+        citationIds: ["oswald-marines-service-record", "state-dept-oswald-passport"],
+        eventIds: ["tl-1956-10-24-oswald-enlists", "tl-1959-10-31-oswald-moscow"],
+        stage: {
+          kind: "timeline-focus",
+          title: "Military service to Moscow",
+          caption: "Canonical timeline anchors preceding the Minsk residency period.",
+          startDate: "1956-10-24",
+          endDate: "1959-10-31",
+          events: [
+            {
+              id: "tl-1956-10-24-oswald-enlists",
+              date: "1956-10-24",
+              title: "Oswald enlists in the U.S. Marine Corps",
+              trackId: "biographical",
+              label: "MOS 6741 aviation electronics (RG 127)",
+            },
+            {
+              id: "tl-1959-10-31-oswald-moscow",
+              date: "1959-10-31",
+              title: "Oswald declares intent to defect",
+              trackId: "biographical",
+              label: "U.S. Embassy, Moscow",
+            },
+          ],
+        },
+      },
+      {
+        id: "omn-step-2-minsk-201",
+        stepNumber: 2,
+        kicker: "1960 – 1961 · Minsk & CIA registry",
+        title: "Minsk residency and the December 1960 CIA 201 file",
+        prose: [
+          "Resettled in Minsk, Belorussian SSR, Oswald worked at the Gorizont radio and television factory and married Marina Nikolaevna Prusakova in April 1961, as later synthesized in the Warren Commission Report [doc:wc-report-1964].",
+          "More than thirteen months after the Moscow embassy visit [event:tl-1959-10-31-oswald-moscow], the CIA opened Volume I of Oswald's 201 personality file on December 9, 1960 [doc:oswald-201-file-vol1]. Later, a 1968 Soviet Russia Division summary recorded defector Yuri Nosenko's statement that the KGB held no operational interest in Oswald during Minsk residency [doc:nosenko-debriefing-summary], an assessment debated within Counterintelligence Staff.",
+        ],
+        citationIds: [
+          "oswald-201-file-vol1",
+          "nosenko-debriefing-summary",
+          "wc-report-1964",
+        ],
+        eventIds: ["tl-1959-10-31-oswald-moscow"],
+        stage: {
+          kind: "document-excerpt",
+          title: "CIA 201 File, Volume I",
+          caption: "Personality file opening entry (RG 263, 2025 release set).",
+          documentId: "oswald-201-file-vol1",
+          attribution: "NAID 104-10004-10156 · Released in part (2025 release set)",
+          excerpt:
+            "Subject LEE HARVEY OSWALD, former U.S. Marine, is reported to have renounced his U.S. citizenship in Moscow on October 31, 1959. A 201 file is opened on this date.",
+        },
+      },
+      {
+        id: "omn-step-3-return-texas",
+        stepNumber: 3,
+        kicker: "June 1962 – April 1963 · Repatriation & Dallas",
+        title: "June 1962 return, FBI arrival interviews, and North Texas",
+        prose: [
+          "Oswald arrived in New York on June 13, 1962, with Marina and infant daughter June, reached Fort Worth on June 14, and underwent his first post-return FBI interview there on June 26, 1962 [event:tl-1962-06-13-oswald-returns] [doc:wc-report-1964].",
+          "Subsequent domestic records in North Texas span the April 10, 1963 shooting at Major General Edwin A. Walker's residence [event:tl-1963-04-10-walker-shooting], reviewed alongside photographic evidence and notes in a 1998 ARRB staff memorandum [doc:arrb-oswald-walker], before the couple relocated to New Orleans later that spring.",
+        ],
+        citationIds: ["wc-report-1964", "arrb-oswald-walker"],
+        eventIds: ["tl-1962-06-13-oswald-returns", "tl-1963-04-10-walker-shooting"],
+        stage: {
+          kind: "comparison-split",
+          title: "Repatriation vs. spring 1963 Dallas records",
+          caption: "Distinct investigative layers between June 1962 and April 1963.",
+          left: {
+            heading: "Repatriation record (June 1962)",
+            items: [
+              "Prior passport surrendered in Moscow on July 9, 1961 [doc:state-dept-oswald-passport].",
+              "June 13, 1962 arrival in New York with Marina and daughter June [event:tl-1962-06-13-oswald-returns].",
+              "Fort Worth arrival on June 14 and first post-return FBI interview on June 26, 1962 [doc:wc-report-1964].",
+            ],
+            sourceNote: "RG 59 Passport File & Warren Commission Report",
+          },
+          right: {
+            heading: "Dallas spring record (April 1963)",
+            items: [
+              "April 10, 1963 rifle shot at Gen. Walker's residence [event:tl-1963-04-10-walker-shooting].",
+              "Backyard photographs, reconnaissance photo, and note reviewed in 1998 [doc:arrb-oswald-walker].",
+              "Relocation from North Texas to New Orleans later that spring [doc:wc-report-1964].",
+            ],
+            sourceNote: "ARRB Staff Memo (NAID 180-10110-10009)",
+          },
+        },
+      },
+      {
+        id: "omn-step-4-new-orleans-fpcc",
+        stepNumber: 4,
+        kicker: "June – August 1963 · New Orleans",
+        title: "Passport reissuance, FPCC leafleting, and exile reporting",
+        prose: [
+          "State Department records document a replacement passport issued to Oswald in New Orleans on June 25, 1963 [doc:state-dept-oswald-passport]. During August 1963, he distributed pro-Castro Fair Play for Cuba Committee handbills on New Orleans streets, prompting local police contact and local media appearances summarized by the Warren Commission [doc:wc-report-1964].",
+          "A November 15, 1963 CIA JMWAVE station report recorded that Miami DRE exile leadership maintained contact with its New Orleans delegate, who reported an August encounter with Oswald [doc:cuba-project-jmwave]. The Commission concluded the local FPCC chapter operated largely as an individual effort, while noting unresolved questions over select handbill addresses.",
+        ],
+        citationIds: [
+          "state-dept-oswald-passport",
+          "cuba-project-jmwave",
+          "wc-report-1964",
+        ],
+        stage: {
+          kind: "document-excerpt",
+          title: "Department of State Passport File",
+          caption: "June 1963 New Orleans reissuance referencing prior Moscow surrender (RG 59).",
+          documentId: "state-dept-oswald-passport",
+          attribution: "NAID 2110042 · Department of State (RG 59)",
+          excerpt:
+            "Passport issued to LEE HARVEY OSWALD on 25 June 1963 at New Orleans, Louisiana. Prior passport surrendered at Moscow, 9 July 1961.",
+        },
+      },
+      {
+        id: "omn-step-5-mexico-lead-in",
+        stepNumber: 5,
+        kicker: "September 27 – October 10, 1963 · Boundary & routing",
+        title: "Departure to Mexico City and the October 4–10 routing gap",
+        prose: [
+          "Leaving New Orleans in late September, Oswald visited the Cuban Consulate and Soviet Embassy in Mexico City [event:tl-1963-09-27-oswald-mexico-city]. Marina Oswald later testified to the Warren Commission that she objected to the trip when he discussed traveling onward to Cuba [doc:marina-oswald-testimony-feb3].",
+          "On October 8, the Mexico City station cabled Headquarters reporting contact with Valery V. Kostikov [doc:mexico-city-cable-oct8]. Routing logs establish that Jane Roman read an FBI report on Oswald's New Orleans activities on October 4 [event:tl-1963-10-04-roman-reads-fbi-report], yet the October 10 reply cable she signed omitted those intervening September reports [event:tl-1963-10-10-roman-signs-cable]; a companion CI routing memorandum initialed by James J. Angleton logged the underlying Mexico City cable for CI/SIG review [doc:angleton-memo-ci-routing].",
+        ],
+        citationIds: [
+          "marina-oswald-testimony-feb3",
+          "mexico-city-cable-oct8",
+          "angleton-memo-ci-routing",
+        ],
+        eventIds: [
+          "tl-1963-09-27-oswald-mexico-city",
+          "tl-1963-10-04-roman-reads-fbi-report",
+          "tl-1963-10-10-roman-signs-cable",
+        ],
+        stage: {
+          kind: "entity-network",
+          title: "New Orleans to Mexico City routing network",
+          caption: "Allowlisted principal and CIA Counterintelligence dossiers linked across late September and October 1963.",
+          nodes: [
+            { id: "oswald", label: "Lee Harvey Oswald", role: "Subject of travel & FPCC reports", href: "/entity/oswald" },
+            { id: "marina-oswald", label: "Marina Oswald", role: "1964 travel testimony", href: "/entity/marina-oswald" },
+            { id: "jane-roman", label: "Jane Roman", role: "CI/Liaison officer", href: "/entity/jane-roman" },
+            { id: "angleton", label: "James J. Angleton", role: "Chief, CI Staff", href: "/entity/angleton" },
+          ],
+          edges: [
+            { from: "New Orleans FBI", to: "Jane Roman", label: "Oct 4 report read; omitted Oct 10" },
+            { from: "Mexico City", to: "CI/SIG", label: "Oct 8 cable & routing memo" },
+          ],
+        },
+      },
+      {
+        id: "omn-step-6-oversight-layers",
+        stepNumber: 6,
+        kicker: "1964 – 1998 · Archival synthesis",
+        title: "How later inquiries reviewed the 1959–1963 paper trail",
+        prose: [
+          "Across three decades of federal review, investigators reassessed the same 1959–1963 record layers under expanding disclosure rules: the 1964 Warren Commission synthesized FBI, State Department, and CIA submissions [doc:wc-report-1964], Senate Church Committee Book V documented interagency sharing omissions including New Orleans and Mexico City traffic [doc:ps-church-book-v], and the 1979 HSCA revisited exile and intelligence files alongside prior claims [doc:hsca-final-report].",
+          "During the 1990s, the Assassination Records Review Board transferred underlying military, consular, and agency files to the National Archives [doc:ps-arrb-report]. Together, those four layers separate contemporaneous 1959–1963 records from later interpretive narratives before the story turns to Dealey Plaza or the 2025 release waves.",
+        ],
+        citationIds: [
+          "wc-report-1964",
+          "ps-church-book-v",
+          "hsca-final-report",
+          "ps-arrb-report",
+        ],
+        stage: {
+          kind: "spatial-diagram",
+          title: "1959–1963 record layers across federal inquiries",
+          caption: "Military, consular, station, and oversight records separated by originating agency and release era.",
+          ariaTitle: "Schematic showing four record layers covering Oswald from 1959 through 1963 and later federal reviews",
+          ariaDesc:
+            "Biographical, operational, investigation, and release lanes organize records from Moscow and Minsk through New Orleans, Mexico City, and the ARRB transfers.",
+          lanes: [
+            {
+              id: "omn-lane-bio",
+              label: "Military & Passport Files",
+              host: "RG 127 / RG 59",
+              detail: "Marine Corps service record (1956–1959), Moscow surrender, and June 1963 reissuance.",
+              tone: "biographical",
+            },
+            {
+              id: "omn-lane-op",
+              label: "Station & CI Registry",
+              host: "RG 263",
+              detail: "Oswald 201 file, Nosenko Minsk debriefing summary, JMWAVE, and October 1963 cables.",
+              tone: "operational",
+            },
+            {
+              id: "omn-lane-inv",
+              label: "Federal Inquiries",
+              host: "RG 272 / RG 46 / RG 233",
+              detail: "Warren Commission Report (1964), Church Book V (1976), and HSCA review (1979).",
+              tone: "investigation",
+            },
+            {
+              id: "omn-lane-rel",
+              label: "ARRB & NARA Collection",
+              host: "RG 541 / NARA",
+              detail: "Staff memoranda, Walker photo review, and centralized public release transfers.",
+              tone: "release",
+            },
+          ],
+          legend: [
+            { label: "Contemporaneous", meaning: "Created during 1956–1963 military, consular, or station actions." },
+            { label: "Retrospective", meaning: "Synthesized later by the Warren Commission, Church Committee, HSCA, or ARRB." },
+          ],
+        },
+      },
+    ],
+    documentRefs: pickDocRefs([
+      "oswald-marines-service-record",
+      "state-dept-oswald-passport",
+      "oswald-201-file-vol1",
+      "nosenko-debriefing-summary",
+      "wc-report-1964",
+      "arrb-oswald-walker",
+      "cuba-project-jmwave",
+      "marina-oswald-testimony-feb3",
+      "mexico-city-cable-oct8",
+      "angleton-memo-ci-routing",
+      "ps-church-book-v",
       "hsca-final-report",
       "ps-arrb-report",
     ]),
