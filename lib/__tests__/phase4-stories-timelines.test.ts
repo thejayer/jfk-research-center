@@ -99,8 +99,8 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
     });
     expect(result.errors).toEqual([]);
     expect(result.valid).toBe(true);
-    expect(result.stats.publishedDossierCount).toBe(17);
-    expect(result.stats.seedTopicCount).toBe(8);
+    expect(result.stats.publishedDossierCount).toBe(25);
+    expect(result.stats.seedTopicCount).toBe(0);
     expect(result.stats.trackCount).toBe(5);
     expect(result.stats.storyCount).toBe(2);
   });
@@ -122,14 +122,55 @@ describe("Phase 4 contracts, 25-topic taxonomy, and stories", () => {
     expect(result.errors.some((e) => e.includes("must have at least one step"))).toBe(true);
   });
 
-  it("covers all 11 core topics, 6 expanded dossiers, and 8 seed topics (25 total) with canonical eventIds", () => {
-    expect(JFK_TOPIC_DOSSIERS.length + JFK_SEED_TOPICS.length).toBe(25);
-    expect(JFK_EXPANDED_DOSSIERS.length).toBe(6);
+  it("covers all 11 core topics and 14 expanded dossiers (25 published, 0 seed) with canonical eventIds", () => {
+    const promotedSlugs = [
+      "oswald-defection-ussr",
+      "new-orleans-1963",
+      "fair-play-for-cuba",
+      "secret-service-motorcade",
+      "cia-201-file-history",
+      "fbi-dallas-field-office",
+      "2017-2025-release-waves",
+      "witness-testimony-index",
+    ] as const;
+    const rawRoutePathRe =
+      /\/(?:timeline|topic|topics|document|entity|entities|search|stories|evidence)(?:[/?#]|$)/;
+    const sitemapUrls = new Set(
+      buildCatalogSitemapEntries({ loginGateEnabled: false }).map((e) => e.url),
+    );
+
+    expect(JFK_TOPIC_DOSSIERS.length).toBe(25);
+    expect(JFK_SEED_TOPICS.length).toBe(0);
+    expect(JFK_EXPANDED_DOSSIERS.length).toBe(14);
+    expect(SITEMAP_EXPANDED_TOPIC_SLUGS.length).toBe(14);
     for (const slug of SITEMAP_TOPIC_SLUGS) {
       expect(getJfkDossier(slug)?.status).toBe("published");
     }
     for (const slug of SITEMAP_EXPANDED_TOPIC_SLUGS) {
       expect(getJfkDossier(slug)?.status).toBe("published");
+    }
+    for (const slug of promotedSlugs) {
+      const dossier = getJfkDossier(slug);
+      expect(dossier?.status).toBe("published");
+      expect(dossier?.chapters.length).toBeGreaterThanOrEqual(3);
+      expect(dossier?.openTensions.length).toBeGreaterThanOrEqual(2);
+      expect(sitemapUrls.has(publicSitemapUrl(`/topic/${slug}`))).toBe(true);
+      const texts = [
+        dossier!.summary,
+        dossier!.lead,
+        ...dossier!.chapters.flatMap((c) => [...c.prose, ...(c.keyTakeaways ?? [])]),
+        ...dossier!.openTensions.map((t) => t.summary),
+      ];
+      for (const text of texts) {
+        expect(text.includes("`")).toBe(false);
+        expect(rawRoutePathRe.test(text)).toBe(false);
+        expect(text.includes("[tl-")).toBe(false);
+      }
+      for (const chapter of dossier!.chapters) {
+        for (const evId of chapter.linkedEventIds ?? []) {
+          expect(evId.startsWith("case-")).toBe(false);
+        }
+      }
     }
     for (const dossier of JFK_TOPIC_DOSSIERS) {
       for (const evId of dossier.eventIds) {

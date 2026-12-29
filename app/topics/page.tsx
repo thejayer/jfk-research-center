@@ -367,9 +367,13 @@ export default async function TopicsPage() {
         }}
       >
         <SectionHeading
-          eyebrow={`${formatNumber(JFK_EXPANDED_DOSSIERS.length)} new dossiers · ${formatNumber(JFK_TOPIC_DOSSIERS.length)} published total`}
-          title="Expanded forensic & comparative dossiers"
-          description="Served from checked-in primary record references with zero live warehouse queries."
+          eyebrow={`${formatNumber(JFK_EXPANDED_DOSSIERS.length)} expanded dossiers · ${formatNumber(JFK_TOPIC_DOSSIERS.length)} published total`}
+          title="Expanded forensic, agency & archival dossiers"
+          description={
+            JFK_SEED_TOPICS.length === 0
+              ? `All ${formatNumber(JFK_TOPIC_DOSSIERS.length)} taxonomy topics are published as chaptered dossiers from checked-in primary record references with zero live warehouse queries.`
+              : "Served from checked-in primary record references with zero live warehouse queries."
+          }
         />
         <div
           style={{
@@ -426,56 +430,58 @@ export default async function TopicsPage() {
         </div>
       </section>
 
-      <section
-        id="topic-roadmap"
-        aria-label="Planned roadmap topics"
-        style={{
-          marginBottom: 48,
-          scrollMarginTop: "calc(var(--header-height) + 20px)",
-        }}
-      >
-        <SectionHeading
-          eyebrow={`${formatNumber(JFK_SEED_TOPICS.length)} planned · ${formatNumber(JFK_TOPIC_DOSSIERS.length + JFK_SEED_TOPICS.length)}-topic taxonomy`}
-          title="Planned dossiers on the roadmap"
-          description="Seed topics queued for future archival citation harvesting and review."
-        />
-        <div
+      {JFK_SEED_TOPICS.length > 0 && (
+        <section
+          id="topic-roadmap"
+          aria-label="Planned roadmap topics"
           style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
-            gap: 12,
+            marginBottom: 48,
+            scrollMarginTop: "calc(var(--header-height) + 20px)",
           }}
         >
-          {JFK_SEED_TOPICS.map((seed) => (
-            <article
-              key={seed.slug}
-              style={{
-                border: "1px dashed var(--border-strong)",
-                borderRadius: "var(--radius-sm)",
-                background: "var(--bg)",
-                padding: "14px 16px",
-                display: "grid",
-                gap: 6,
-              }}
-            >
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                <Badge tone="muted" size="sm">
-                  Seed · Planned
-                </Badge>
-                <span className="muted" style={{ fontSize: "0.72rem" }}>
-                  {seed.group}
-                </span>
-              </div>
-              <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.06rem", margin: 0 }}>
-                {seed.title}
-              </h3>
-              <p className="muted" style={{ fontSize: "0.82rem", lineHeight: 1.45, margin: 0 }}>
-                {seed.summary}
-              </p>
-            </article>
-          ))}
-        </div>
-      </section>
+          <SectionHeading
+            eyebrow={`${formatNumber(JFK_SEED_TOPICS.length)} planned · ${formatNumber(JFK_TOPIC_DOSSIERS.length + JFK_SEED_TOPICS.length)}-topic taxonomy`}
+            title="Planned dossiers on the roadmap"
+            description="Seed topics queued for future archival citation harvesting and review."
+          />
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
+              gap: 12,
+            }}
+          >
+            {JFK_SEED_TOPICS.map((seed) => (
+              <article
+                key={seed.slug}
+                style={{
+                  border: "1px dashed var(--border-strong)",
+                  borderRadius: "var(--radius-sm)",
+                  background: "var(--bg)",
+                  padding: "14px 16px",
+                  display: "grid",
+                  gap: 6,
+                }}
+              >
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                  <Badge tone="muted" size="sm">
+                    Seed · Planned
+                  </Badge>
+                  <span className="muted" style={{ fontSize: "0.72rem" }}>
+                    {seed.group}
+                  </span>
+                </div>
+                <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.06rem", margin: 0 }}>
+                  {seed.title}
+                </h3>
+                <p className="muted" style={{ fontSize: "0.82rem", lineHeight: 1.45, margin: 0 }}>
+                  {seed.summary}
+                </p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section
         aria-label="Evidence and reading paths"

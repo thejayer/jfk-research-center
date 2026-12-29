@@ -179,20 +179,100 @@ function main() {
 
   const errors = [...result.errors];
 
-  // Enforce 25-topic taxonomy: 11 core + 6 expanded = 17 published + 8 seed.
-  if (stories.JFK_TOPIC_DOSSIERS.length !== 17) {
-    errors.push(`Expected 17 published dossiers, got ${stories.JFK_TOPIC_DOSSIERS.length}`);
+  // Enforce 25-topic taxonomy: 11 core + 14 expanded = 25 published + 0 seed.
+  const PROMOTED_SLUGS = [
+    "oswald-defection-ussr",
+    "new-orleans-1963",
+    "fair-play-for-cuba",
+    "secret-service-motorcade",
+    "cia-201-file-history",
+    "fbi-dallas-field-office",
+    "2017-2025-release-waves",
+    "witness-testimony-index",
+  ];
+  if (stories.JFK_TOPIC_DOSSIERS.length !== 25) {
+    errors.push(`Expected 25 published dossiers, got ${stories.JFK_TOPIC_DOSSIERS.length}`);
   }
-  if (stories.JFK_SEED_TOPICS.length !== 8) {
-    errors.push(`Expected 8 seed topics, got ${stories.JFK_SEED_TOPICS.length}`);
+  if (stories.JFK_SEED_TOPICS.length !== 0) {
+    errors.push(`Expected 0 seed topics, got ${stories.JFK_SEED_TOPICS.length}`);
+  }
+  if (stories.JFK_EXPANDED_DOSSIERS.length !== 14) {
+    errors.push(`Expected 14 expanded dossiers, got ${stories.JFK_EXPANDED_DOSSIERS.length}`);
+  }
+  if (sitemap.SITEMAP_EXPANDED_TOPIC_SLUGS.length !== 14) {
+    errors.push(
+      `Expected 14 SITEMAP_EXPANDED_TOPIC_SLUGS entries, got ${sitemap.SITEMAP_EXPANDED_TOPIC_SLUGS.length}`,
+    );
   }
 
-  // Ensure canonical tl-* event IDs only in dossier.eventIds (no duplicate mock-only case-* aliases).
+  // Ensure canonical tl-* event IDs only in dossier.eventIds and linkedEventIds (no case-* aliases),
+  // and verify prose hygiene (zero backticks, zero raw route paths, zero bare [tl- tokens).
+  const RAW_ROUTE_PATH_RE =
+    /\/(?:timeline|topic|topics|document|entity|entities|search|stories|evidence)(?:[/?#]|$)/;
+  const BARE_TL_TOKEN_RE = /\[tl-/;
+  const allEventIds = new Set(tracks.JFK_TIMELINE_EVENTS.map((ev) => ev.id));
+  const checkProseHygiene = (label, text, docRefs) => {
+    if (text.includes("`")) {
+      errors.push(`Literal Markdown backtick at ${label}`);
+    }
+    if (RAW_ROUTE_PATH_RE.test(text)) {
+      errors.push(`Raw route path at ${label}: ${text}`);
+    }
+    if (BARE_TL_TOKEN_RE.test(text)) {
+      errors.push(`Bare [tl- token at ${label} (use [event:tl-...])`);
+    }
+    const cited = contracts.extractCitationIds(text);
+    for (const docId of cited.docIds) {
+      if (!Object.hasOwn(docRefs, docId)) {
+        errors.push(`Unknown [doc:${docId}] at ${label}`);
+      }
+    }
+    for (const evId of cited.eventIds) {
+      if (evId.startsWith("case-")) {
+        errors.push(`Mock-only [event:${evId}] at ${label}`);
+      }
+      if (!allEventIds.has(evId)) {
+        errors.push(`Unknown [event:${evId}] at ${label}`);
+      }
+    }
+  };
+  const dossierBySlug = new Map(stories.JFK_TOPIC_DOSSIERS.map((d) => [d.slug, d]));
+  for (const slug of PROMOTED_SLUGS) {
+    const dossier = dossierBySlug.get(slug);
+    if (!dossier) {
+      errors.push(`Missing promoted dossier: ${slug}`);
+      continue;
+    }
+    if (dossier.chapters.length < 3) {
+      errors.push(`Promoted dossier ${slug} has ${dossier.chapters.length} chapters (expected >= 3)`);
+    }
+    if (dossier.openTensions.length < 2) {
+      errors.push(`Promoted dossier ${slug} has ${dossier.openTensions.length} openTensions (expected >= 2)`);
+    }
+  }
   for (const dossier of stories.JFK_TOPIC_DOSSIERS) {
     for (const evId of dossier.eventIds) {
       if (evId.startsWith("case-")) {
         errors.push(`Dossier ${dossier.slug} eventIds contains mock-only alias: ${evId}`);
       }
+    }
+    checkProseHygiene(`${dossier.slug}.summary`, dossier.summary, dossier.documentRefs);
+    checkProseHygiene(`${dossier.slug}.lead`, dossier.lead, dossier.documentRefs);
+    for (const chapter of dossier.chapters) {
+      for (const evId of chapter.linkedEventIds ?? []) {
+        if (evId.startsWith("case-")) {
+          errors.push(`Dossier ${dossier.slug} chapter ${chapter.id} linkedEventIds contains mock-only alias: ${evId}`);
+        }
+      }
+      chapter.prose.forEach((p, idx) =>
+        checkProseHygiene(`${dossier.slug}.${chapter.id}.prose[${idx}]`, p, dossier.documentRefs),
+      );
+      (chapter.keyTakeaways ?? []).forEach((k, idx) =>
+        checkProseHygiene(`${dossier.slug}.${chapter.id}.keyTakeaways[${idx}]`, k, dossier.documentRefs),
+      );
+    }
+    for (const tension of dossier.openTensions) {
+      checkProseHygiene(`${dossier.slug}.${tension.id}.summary`, tension.summary, dossier.documentRefs);
     }
   }
 
